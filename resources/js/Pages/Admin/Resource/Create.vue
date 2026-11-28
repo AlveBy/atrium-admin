@@ -13,6 +13,7 @@ import AdminTabPanel from '../../../Components/Admin/Tabs/AdminTabPanel.vue'
 import FormField from '../../../Components/Admin/Fields/FormField.vue'
 import ContentLocaleSwitcher from '../../../Components/Admin/Fields/ContentLocaleSwitcher.vue'
 import { useContentLocale, initialValue, fieldHasError } from '../../../Support/contentLocale'
+import { onlyChanged } from '../../../Support/ownValues'
 
 const props = defineProps({
     routeName: String,
@@ -54,7 +55,9 @@ provide('aiModule', props.routeName?.replace(/^admin\./, '') || null)
 // Use form.submit(method, url) rather than form.post()/form.put(): a field
 // named e.g. "post" shadows the like-named method on the form object and the
 // submit would fail with "form.post is not a function".
+const changedOnly = onlyChanged(allFields(), initialData)
 const submit = () => {
+    if (changedOnly) form.transform(changedOnly)
     form.submit('post', route(`${props.routeName}.store`))
 }
 

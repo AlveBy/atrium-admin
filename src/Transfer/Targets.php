@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Atrium\Admin\Transfer;
 
+use Atrium\Admin\Contracts\KeepsOwnValue;
 use Atrium\Admin\Facades\Hook;
 use Atrium\Admin\Fields\BelongsToManyField;
 use Atrium\Admin\Fields\DisplayField;
@@ -199,11 +200,12 @@ final class Targets
 
     /**
      * Fields a cell of text cannot fill: read-only ones, links to many
-     * records, a tree of several choices, maps, documents, page layouts.
+     * records, a tree of several choices, maps, documents, page layouts,
+     * fields with rows of their own.
      */
     private static function skipped(Field $field): bool
     {
-        foreach ([DisplayField::class, BelongsToManyField::class, TreeField::class, FileField::class, LinkField::class, MapField::class, LayoutField::class] as $class) {
+        foreach ([DisplayField::class, KeepsOwnValue::class, BelongsToManyField::class, TreeField::class, FileField::class, LinkField::class, MapField::class, LayoutField::class] as $class) {
             if ($field instanceof $class) {
                 return true;
             }

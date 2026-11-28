@@ -23,6 +23,9 @@ import LinkField from './LinkField.vue'
 import RelationSearch from './RelationSearch.vue'
 import FormBuilderField from './FormBuilderField.vue'
 import LayoutField from './LayoutField.vue'
+import SeoPreviewField from './SeoPreviewField.vue'
+import MenuPlacesField from './MenuPlacesField.vue'
+import OldAddressesField from './OldAddressesField.vue'
 import FileManager from '../FileManager.vue'
 import { ajaxHeaders, sessionExpiredMessage } from '../../../Support/csrf'
 import { t } from '@atrium/Support/i18n'
@@ -59,6 +62,9 @@ const fieldComponents = {
     link: markRaw(LinkField),
     formBuilder: markRaw(FormBuilderField),
     layout: markRaw(LayoutField),
+    seoPreview: markRaw(SeoPreviewField),
+    menuPlaces: markRaw(MenuPlacesField),
+    oldAddresses: markRaw(OldAddressesField),
 }
 
 // Check if field has a specialized component

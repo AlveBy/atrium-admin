@@ -20,6 +20,7 @@ use Atrium\Admin\Auth\Permissions;
 use Atrium\Admin\Cache\RecordCache;
 use Atrium\Admin\Columns\Column;
 use Atrium\Admin\Contracts\Administrable;
+use Atrium\Admin\Contracts\KeepsOwnValue;
 use Atrium\Admin\Extensions\Panels;
 use Atrium\Admin\Facades\Hook;
 use Atrium\Admin\Fields\BelongsToField;
@@ -925,14 +926,15 @@ abstract class AdminController extends Controller
         // appears in $fillable.
         $relations = $this->extractRelationValues($validated);
         $seo = $this->extractSeoValues($validated);
+        $fields = $this->contextFields($context);
+        $own = $this->extractOwnValues($validated, $fields);
 
         $history = app(ActivityLog::class);
         $logged = $history->enabledFor($this->model);
-        $fields = $this->contextFields($context);
         $schedule = app(PublishingSchedule::class);
         $planned = $schedule->extract($fields, $validated);
 
-        $saved = DB::transaction(function () use ($item, $validated, $relations, $seo, $templates, $template, $planned, $schedule, $history, $logged, $fields): Model {
+        $saved = DB::transaction(function () use ($item, $validated, $relations, $seo, $own, $templates, $template, $planned, $schedule, $history, $logged, $fields): Model {
             // A retry after a deadlock starts again from the record as it
             // came: a rolled back insert leaves the model thinking it exists.
             $record = clone $item;
@@ -940,12 +942,16 @@ abstract class AdminController extends Controller
 
             // The save logs itself below; a button that saves through here
             // must not log it a second time.
-            $history->quietly(function () use ($record, $validated, $relations, $seo, $templates, $template, $planned, $schedule): void {
+            $history->quietly(function () use ($record, $validated, $relations, $seo, $own, $templates, $template, $planned, $schedule): void {
                 $record->fill($validated);
                 $record->save();
 
                 $this->syncRelations($record, $relations);
                 $this->persistSeoValues($record, $seo);
+
+                foreach ($own as [$field, $value]) {
+                    $field->writeValue($record, $value);
+                }
 
                 // Before the history reads the record as it is now.
                 if ($template !== null) {
@@ -1683,6 +1689,32 @@ abstract class AdminController extends Controller
         $item->updateSeoMeta($seo);
     }
 
+    /**
+     * Pull the values of the fields that keep their own rows (KeepsOwnValue)
+     * out of the payload, by reference: they are no columns of the record. A
+     * field the request did not send is left out, and so left as it is.
+     *
+     * @param  array<string,mixed>  $data
+     * @param  array<int,Field>  $fields
+     * @return array<int,array{0:Field&KeepsOwnValue,1:mixed}>
+     */
+    private function extractOwnValues(array &$data, array $fields): array
+    {
+        $own = [];
+
+        foreach ($fields as $field) {
+            if (! $field instanceof KeepsOwnValue || ! array_key_exists($field->getName(), $data)) {
+                continue;
+            }
+
+            // An empty list reaches the server as nothing (a multipart form).
+            $own[] = [$field, $data[$field->getName()] ?? []];
+            unset($data[$field->getName()]);
+        }
+
+        return $own;
+    }
+
     protected function prepareItemData(?Model $item): ?array
     {
         if (! $item) {
@@ -1710,10 +1742,13 @@ abstract class AdminController extends Controller
             }
         }
 
-        // Read-only HTML fields are drawn from the record here.
+        // Read-only HTML fields are drawn from the record here, and fields
+        // with rows of their own read them.
         foreach ($fields as $field) {
             if ($field instanceof DisplayField) {
                 $data[$field->getName()] = $field->render($item);
+            } elseif ($field instanceof KeepsOwnValue && $field->shouldShowOnEdit()) {
+                $data[$field->getName()] = $field->readValue($item);
             }
         }
 

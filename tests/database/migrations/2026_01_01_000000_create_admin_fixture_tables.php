@@ -27,6 +27,13 @@ return new class extends Migration
             $table->timestamps();
         });
 
+        // The rows a field keeps of its own, outside the record's table.
+        Schema::create('post_keywords', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('post_id');
+            $table->string('word');
+        });
+
         Schema::create('tasks', function (Blueprint $table): void {
             $table->id();
             $table->string('title');
@@ -229,7 +236,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        foreach (['holidays', 'meetings', 'tickets', 'tasks', 'kit_post', 'kit_note', 'kit_page', 'kit_topic', 'kits', 'sections', 'bundle_topic', 'bundle_post', 'bundles', 'leaflets', 'topics', 'guides', 'chapters', 'api_aisles', 'remarks', 'articles', 'gadget_label', 'gadgets', 'pages', 'notes', 'stories', 'parcels', 'posts'] as $table) {
+        foreach (['holidays', 'meetings', 'tickets', 'tasks', 'kit_post', 'kit_note', 'kit_page', 'kit_topic', 'kits', 'sections', 'bundle_topic', 'bundle_post', 'bundles', 'leaflets', 'topics', 'guides', 'chapters', 'api_aisles', 'remarks', 'articles', 'gadget_label', 'gadgets', 'pages', 'notes', 'stories', 'parcels', 'post_keywords', 'posts'] as $table) {
             Schema::dropIfExists($table);
         }
     }

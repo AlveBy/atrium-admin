@@ -10,8 +10,10 @@ declare(strict_types=1);
 namespace Atrium\Admin\Api;
 
 use Atrium\Admin\Builder\Layout;
+use Atrium\Admin\Contracts\KeepsOwnValue;
 use Atrium\Admin\Facades\Hook;
 use Atrium\Admin\Fields\Field;
+use Atrium\Admin\Fields\SeoPreviewField;
 use Atrium\Admin\Fields\TextField;
 use Atrium\Admin\Http\Controllers\AdminController;
 use Atrium\Admin\Support\ContentLanguages;
@@ -81,7 +83,8 @@ final class ApiDocumentation
         $fields = [];
 
         foreach (AdminController::fieldsOf($model) as $field) {
-            if (! $field->shouldShowOnCreate() && ! $field->shouldShowOnEdit()) {
+            // The preview of a snippet is the panel's own: no value at all.
+            if ($field instanceof SeoPreviewField || (! $field->shouldShowOnCreate() && ! $field->shouldShowOnEdit())) {
                 continue;
             }
 
@@ -146,6 +149,11 @@ final class ApiDocumentation
             'belongsToMany' => $this->relationSchema($doc, $props['options'] ?? [], true, $props['model'] ?? null),
             default => $doc,
         };
+
+        if ($field instanceof KeepsOwnValue) {
+            $value = $field->valueSchema();
+            $doc = $this->set($doc, $value['schema'], $value['note']);
+        }
 
         // What validation enforces, not the input's maxlength hint (255).
         if ($field instanceof TextField) {

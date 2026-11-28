@@ -14,6 +14,7 @@ import AdminTabPanel from '../../../Components/Admin/Tabs/AdminTabPanel.vue'
 import FormField from '../../../Components/Admin/Fields/FormField.vue'
 import ContentLocaleSwitcher from '../../../Components/Admin/Fields/ContentLocaleSwitcher.vue'
 import { useContentLocale, initialValue, fieldHasError } from '../../../Support/contentLocale'
+import { onlyChanged } from '../../../Support/ownValues'
 import { recordActionHref, runRecordAction } from '../../../Support/recordActions'
 
 const props = defineProps({
@@ -89,15 +90,22 @@ const formData = computed(() => ({
     ...form.data()
 }))
 provide('formData', formData)
-// A layout field with a page editor is changed there: this form does not send it.
 provide('builders', computed(() => props.builders))
-form.transform((data) => Object.fromEntries(Object.entries(data).filter(([name]) => !props.builders[name])))
 // The module key the AI buttons send (alveby/atrium-ai).
 provide('aiModule', props.routeName?.replace(/^admin\./, '') || null)
 
 // Use form.submit(method, url) rather than form.post()/form.put(): a field
 // named e.g. "post" shadows the like-named method on the form object and the
 // submit would fail with "form.post is not a function".
+// What is not sent: a layout field with a page editor, which is changed there,
+// and a field with rows of its own that was left as it was. One transform for
+// both: a second call would replace the first.
+const changedOnly = onlyChanged(allFields(), initialData)
+form.transform((data) => {
+    const sent = Object.fromEntries(Object.entries(data).filter(([name]) => !props.builders[name]))
+
+    return changedOnly ? changedOnly(sent) : sent
+})
 const submit = () => {
     form.submit('put', route(`${props.routeName}.update`, props.item.id))
 }

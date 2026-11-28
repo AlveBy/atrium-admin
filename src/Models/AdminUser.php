@@ -28,6 +28,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Laravel\Sanctum\Contracts\HasAbilities;
 use Laravel\Sanctum\HasApiTokens;
 
 class AdminUser extends Authenticatable implements Administrable
@@ -63,6 +64,15 @@ class AdminUser extends Authenticatable implements Administrable
             'list_views' => 'array',
             'two_factor_expires_at' => 'datetime',
         ];
+    }
+
+    /**
+     * The API token the administrator acts through; null when they are signed
+     * in with a session, which Sanctum's own annotation leaves out.
+     */
+    public function apiToken(): ?HasAbilities
+    {
+        return $this->currentAccessToken();
     }
 
     /**

@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Atrium\Admin\Fields;
 
+use Atrium\Admin\Contracts\KeepsOwnValue;
 use Illuminate\Contracts\Support\Arrayable;
 use JsonSerializable;
 
@@ -432,7 +433,18 @@ abstract class Field implements Arrayable, JsonSerializable
             'tab' => $this->tab,
             'tabOrder' => $this->tabOrder,
             'ai' => method_exists($this, 'getAi') ? $this->getAi() : null,
-        ], $this->getFieldProps());
+        ], $this->sendsOnlyChanges(), $this->getFieldProps());
+    }
+
+    /**
+     * Rows of their own may be edited elsewhere while a form is open: the
+     * form sends such a value only when it was changed on it.
+     *
+     * @return array{sendOnlyChanges?:true}
+     */
+    private function sendsOnlyChanges(): array
+    {
+        return $this instanceof KeepsOwnValue ? ['sendOnlyChanges' => true] : [];
     }
 
     /**

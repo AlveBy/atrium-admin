@@ -245,6 +245,25 @@ final class Permissions
     }
 
     /**
+     * Whether whoever the request acts for may do $action in $module: the
+     * administrator signed in, or the owner of an API token, within what the
+     * token was issued for. Null when nobody is signed in (the API
+     * documentation, a console command). For the fields one module adds to
+     * another module's form.
+     */
+    public function currentMay(string $module, string $action): ?bool
+    {
+        $user = auth()->guard(config()->string('atrium.auth.guard', 'admin'))->user();
+
+        if (! $user instanceof AdminUser) {
+            return null;
+        }
+
+        return $user->hasAdminPermission("{$module}.{$action}")
+            && ($user->apiToken() === null || $user->tokenCan($module.':'.($action === self::VIEW ? 'read' : 'write')));
+    }
+
+    /**
      * Uploading files is part of creating and editing records, in any module,
      * and of a module's settings.
      */
