@@ -71,6 +71,24 @@ return [
         'failed' => 'Não foi possível mostrar a pré-visualização.',
         'selected' => 'Selecionado: :place',
     ],
+    'screens' => [
+        'label' => 'Largura da tela',
+        'on' => [
+            'desktop' => 'No computador',
+            'tablet' => 'No tablet',
+            'phone' => 'No celular',
+        ],
+        'hint' => [
+            'desktop' => 'Tablets e celulares seguem estas configurações enquanto não tiverem as próprias.',
+            'tablet' => 'Para telas de até 1024 pixels de largura. O que não for definido segue o computador; os celulares seguem estas configurações.',
+            'phone' => 'Para telas de até 640 pixels de largura. O que não for definido segue o tablet e o computador. Uma coluna ocupa toda a largura enquanto a largura dela não for definida aqui.',
+        ],
+        'every' => 'Em todas as telas',
+        'inherit' => 'Não definido: :value',
+        'as_structure' => 'Como na estrutura',
+        'order_hint' => 'Move apenas na tela. O teclado e os leitores de tela mantêm a ordem da estrutura.',
+        'hidden' => 'Oculto nesta tela',
+    ],
     'said' => [
         'added' => 'Adicionado: :place',
         'moved' => 'Movido, agora em: :place',

@@ -76,6 +76,24 @@ return [
         'failed' => 'The preview could not be drawn.',
         'selected' => 'Selected: :place',
     ],
+    'screens' => [
+        'label' => 'Screen width',
+        'on' => [
+            'desktop' => 'On a desktop',
+            'tablet' => 'On a tablet',
+            'phone' => 'On a phone',
+        ],
+        'hint' => [
+            'desktop' => 'Tablets and phones follow these settings unless they have their own.',
+            'tablet' => 'For screens up to 1024 pixels wide. What is not set follows the desktop; phones follow these settings.',
+            'phone' => 'For screens up to 640 pixels wide. What is not set follows the tablet and the desktop. A column takes the whole width unless its width is set here.',
+        ],
+        'every' => 'On every screen',
+        'inherit' => 'Not set: :value',
+        'as_structure' => 'As in the structure',
+        'order_hint' => 'Moves it on the screen only. The keyboard and screen readers keep the order of the structure.',
+        'hidden' => 'Hidden on this screen',
+    ],
     'said' => [
         'added' => 'Added: :place',
         'moved' => 'Moved, now at: :place',

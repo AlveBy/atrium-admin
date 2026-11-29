@@ -71,6 +71,24 @@ return [
         'failed' => 'Oldindan koʻrishni chizib boʻlmadi.',
         'selected' => 'Tanlandi: :place',
     ],
+    'screens' => [
+        'label' => 'Ekran kengligi',
+        'on' => [
+            'desktop' => 'Kompyuterda',
+            'tablet' => 'Planshetda',
+            'phone' => 'Telefonda',
+        ],
+        'hint' => [
+            'desktop' => 'Planshet va telefonlarda oʻz sozlamalari boʻlmaguncha shu sozlamalar ishlaydi.',
+            'tablet' => 'Kengligi 1024 pikselgacha boʻlgan ekranlar uchun. Berilmagani kompyuterdagidek boʻladi; telefonlarda shu sozlamalar ishlaydi.',
+            'phone' => 'Kengligi 640 pikselgacha boʻlgan ekranlar uchun. Berilmagani planshet va kompyuterdagidek boʻladi. Bu yerda kengligi berilmaguncha ustun butun kenglikni egallaydi.',
+        ],
+        'every' => 'Barcha ekranlarda',
+        'inherit' => 'Berilmagan: :value',
+        'as_structure' => 'Tuzilishdagidek',
+        'order_hint' => 'Faqat ekrandagi oʻrnini oʻzgartiradi. Klaviatura va ekrandan oʻqish dasturlari tuzilish tartibini saqlaydi.',
+        'hidden' => 'Shu ekranda yashirilgan',
+    ],
     'said' => [
         'added' => 'Qoʻshildi: :place',
         'moved' => 'Koʻchirildi, endi: :place',

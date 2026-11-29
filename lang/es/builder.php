@@ -71,6 +71,24 @@ return [
         'failed' => 'No se pudo mostrar la vista previa.',
         'selected' => 'Seleccionado: :place',
     ],
+    'screens' => [
+        'label' => 'Ancho de pantalla',
+        'on' => [
+            'desktop' => 'En el escritorio',
+            'tablet' => 'En la tableta',
+            'phone' => 'En el teléfono',
+        ],
+        'hint' => [
+            'desktop' => 'Las tabletas y los teléfonos siguen estos ajustes mientras no tengan los suyos.',
+            'tablet' => 'Para pantallas de hasta 1024 píxeles de ancho. Lo que no se indique sigue al escritorio; los teléfonos siguen estos ajustes.',
+            'phone' => 'Para pantallas de hasta 640 píxeles de ancho. Lo que no se indique sigue a la tableta y al escritorio. Una columna ocupa todo el ancho mientras no se indique aquí su anchura.',
+        ],
+        'every' => 'En todas las pantallas',
+        'inherit' => 'Sin indicar: :value',
+        'as_structure' => 'Como en la estructura',
+        'order_hint' => 'Solo lo mueve en la pantalla. El teclado y los lectores de pantalla mantienen el orden de la estructura.',
+        'hidden' => 'Oculto en esta pantalla',
+    ],
     'said' => [
         'added' => 'Añadido: :place',
         'moved' => 'Movido, ahora en: :place',

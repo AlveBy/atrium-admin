@@ -71,6 +71,24 @@ return [
         'failed' => 'L’aperçu n’a pas pu être affiché.',
         'selected' => 'Sélection : :place',
     ],
+    'screens' => [
+        'label' => 'Largeur d’écran',
+        'on' => [
+            'desktop' => 'Sur ordinateur',
+            'tablet' => 'Sur tablette',
+            'phone' => 'Sur téléphone',
+        ],
+        'hint' => [
+            'desktop' => 'Les tablettes et les téléphones suivent ces réglages tant qu’ils n’ont pas les leurs.',
+            'tablet' => 'Pour les écrans jusqu’à 1024 pixels de large. Ce qui n’est pas défini suit l’ordinateur ; les téléphones suivent ces réglages.',
+            'phone' => 'Pour les écrans jusqu’à 640 pixels de large. Ce qui n’est pas défini suit la tablette et l’ordinateur. Une colonne occupe toute la largeur tant que sa largeur n’est pas définie ici.',
+        ],
+        'every' => 'Sur tous les écrans',
+        'inherit' => 'Non défini : :value',
+        'as_structure' => 'Comme dans la structure',
+        'order_hint' => 'Ne déplace l’élément qu’à l’écran. Le clavier et les lecteurs d’écran gardent l’ordre de la structure.',
+        'hidden' => 'Masqué sur cet écran',
+    ],
     'said' => [
         'added' => 'Ajouté : :place',
         'moved' => 'Déplacé, désormais : :place',

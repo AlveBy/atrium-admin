@@ -6,6 +6,7 @@
 
 import { computed, ref, watch } from 'vue'
 import FormField from '../Fields/FormField.vue'
+import ScreenSettings from './ScreenSettings.vue'
 import { SMALL_BUTTON } from './classes'
 import { blocksOf, columnsOf, locate, object, sectionsOf } from '../../../Support/layoutTree'
 import { initialValue } from '../../../Support/contentLocale'
@@ -13,10 +14,9 @@ import { t } from '@atrium/Support/i18n'
 
 /*
  * The settings of the selected node: the fields of a block's type, of a
- * section or of a column, and for a block the column it is in.
- *
- * Settings per screen width (step S4 of the site builder) belong in this
- * panel, beside the ones below.
+ * section or of a column, those of the chosen screen width, and for a block the
+ * column it is in. On a tablet and a phone the settings of the width come
+ * first, and what holds on every screen follows.
  */
 const props = defineProps({
     tree: { type: [Object, Array, String], default: null },
@@ -24,6 +24,8 @@ const props = defineProps({
     types: { type: Array, required: true },
     sectionFields: { type: Array, required: true },
     columnFields: { type: Array, required: true },
+    screen: { type: String, required: true },
+    screenFields: { type: Object, required: true },
     typeLabel: { type: Function, required: true },
     maxBlocks: { type: Number, required: true },
     // What the server said about the selected node.
@@ -31,15 +33,22 @@ const props = defineProps({
     disabled: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['set', 'move'])
+const emit = defineEmits(['set', 'set-screen', 'move'])
 
 const found = computed(() => (props.selected ? locate(props.tree, props.selected) : null))
 const type = computed(() => props.types.find((item) => item.type === found.value?.node.type))
 const noErrors = {}
 
+const perScreen = computed(() => props.screenFields[props.screen]?.[found.value?.kind] ?? [])
+const narrow = computed(() => props.screen !== 'desktop')
+
 const fields = computed(() => {
     if (found.value?.kind === 'section') return props.sectionFields
-    if (found.value?.kind === 'column') return props.columnFields
+
+    if (found.value?.kind === 'column') {
+        // A width the chosen screen sets is not also edited for the desktop.
+        return props.columnFields.filter((field) => !perScreen.value.some((own) => own.name === field.name))
+    }
 
     return type.value?.fields ?? []
 })
@@ -88,15 +97,36 @@ watch(() => [props.selected, found.value?.column?.id], () => { chosen.value = fo
             </p>
 
             <!-- Keyed by the node: an editor of text starts anew for each. -->
-            <div :key="found.node.id" class="mt-3 space-y-4">
-                <div v-for="entry in entries" :key="entry.field.name" :dusk="`layout-setting-${entry.setting}`">
-                    <FormField
-                        :field="entry.field"
-                        :model-value="entry.value"
-                        :errors="noErrors"
-                        @update:model-value="emit('set', { id: found.node.id, name: entry.setting, value: $event })"
-                    />
+            <div :key="found.node.id" class="mt-3 flex flex-col gap-5">
+                <ScreenSettings
+                    v-if="narrow && perScreen.length"
+                    :node="found.node"
+                    :screen="screen"
+                    :fields="perScreen"
+                    :disabled="disabled"
+                    @set="emit('set-screen', $event)"
+                />
+
+                <div v-if="entries.length" class="space-y-4">
+                    <h3 v-if="narrow" class="text-sm font-semibold text-fg">{{ t('builder.screens.every') }}</h3>
+                    <div v-for="entry in entries" :key="entry.field.name" :dusk="`layout-setting-${entry.setting}`">
+                        <FormField
+                            :field="entry.field"
+                            :model-value="entry.value"
+                            :errors="noErrors"
+                            @update:model-value="emit('set', { id: found.node.id, name: entry.setting, value: $event })"
+                        />
+                    </div>
                 </div>
+
+                <ScreenSettings
+                    v-if="!narrow && perScreen.length"
+                    :node="found.node"
+                    :screen="screen"
+                    :fields="perScreen"
+                    :disabled="disabled"
+                    @set="emit('set-screen', $event)"
+                />
             </div>
 
             <div v-if="found.kind === 'block' && !disabled && places.length > 1" class="mt-5 border-t border-line pt-3">

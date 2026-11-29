@@ -8,6 +8,7 @@ import { computed, nextTick, ref, useSlots } from 'vue'
 import Palette from './Palette.vue'
 import Outline from './Outline.vue'
 import Settings from './Settings.vue'
+import ScreenSwitcher from './ScreenSwitcher.vue'
 import * as layout from '../../../Support/layoutTree'
 import { initialValue } from '../../../Support/contentLocale'
 import { t } from '@atrium/Support/i18n'
@@ -15,7 +16,9 @@ import { t } from '@atrium/Support/i18n'
 /*
  * The block editor: the palette and the structure of the page, the settings of
  * what is selected, and, when given one, a preview between them. Every change
- * emits the whole tree, and nothing is emitted until something changes.
+ * emits the whole tree, and nothing is emitted until something changes. The
+ * screen width chosen here is the one the preview shows and the settings per
+ * width are written for.
  *
  * Whatever is done with the mouse has a button: adding, ordering, moving to
  * another column and deleting. What happened is said to screen readers, and
@@ -26,6 +29,8 @@ const props = defineProps({
     types: { type: Array, default: () => [] },
     sectionFields: { type: Array, default: () => [] },
     columnFields: { type: Array, default: () => [] },
+    // What a node may set per screen width: { desktop: { section, column, block }, … }.
+    screenFields: { type: Object, default: () => ({}) },
     maxSections: { type: Number, default: 100 },
     maxColumns: { type: Number, default: 12 },
     maxBlocks: { type: Number, default: 100 },
@@ -43,6 +48,7 @@ const emit = defineEmits(['update:modelValue', 'update:selected'])
 const slots = useSlots()
 const root = ref(null)
 const said = ref('')
+const screen = ref('desktop')
 const tree = computed(() => props.modelValue)
 
 function typeLabel(block) {
@@ -190,6 +196,10 @@ function removeNode(id) {
 function setSetting({ id, name, value }) {
     emit('update:modelValue', layout.setSetting(tree.value, props.version, id, name, value))
 }
+
+function setScreenSetting({ id, name, value }) {
+    emit('update:modelValue', layout.setScreenSetting(tree.value, props.version, id, screen.value, name, value))
+}
 </script>
 
 <template>
@@ -207,6 +217,7 @@ function setSetting({ id, name, value }) {
                 :selected="selected"
                 :failed="failed"
                 :drawn="drawn"
+                :screen="screen"
                 :type-label="typeLabel"
                 :max-sections="maxSections"
                 :max-columns="maxColumns"
@@ -222,12 +233,16 @@ function setSetting({ id, name, value }) {
         </div>
 
         <div v-if="slots.preview" class="min-w-0 lg:sticky lg:top-20 lg:col-start-2 lg:row-start-1 lg:row-span-2">
-            <slot name="preview" :type-label="typeLabel" :place-of="placeOf" />
+            <ScreenSwitcher v-model="screen" class="mb-3" />
+            <slot name="preview" :type-label="typeLabel" :place-of="placeOf" :screen="screen" />
         </div>
 
         <div class="min-w-0" :class="slots.preview ? 'lg:col-start-1 lg:row-start-2 xl:col-start-3 xl:row-start-1' : ''">
+            <ScreenSwitcher v-if="!slots.preview" v-model="screen" class="mb-3" />
             <Settings
                 :tree="tree"
+                :screen="screen"
+                :screen-fields="screenFields"
                 :selected="selected"
                 :types="types"
                 :section-fields="sectionFields"
@@ -237,6 +252,7 @@ function setSetting({ id, name, value }) {
                 :problem="selected && selected === failed ? problem : null"
                 :disabled="disabled"
                 @set="setSetting"
+                @set-screen="setScreenSetting"
                 @move="moveBlock"
             />
         </div>

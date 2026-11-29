@@ -266,6 +266,7 @@ const banner = 'mb-3 rounded-md border px-4 py-2 text-sm font-medium'
             :types="field.types"
             :section-fields="field.sectionFields"
             :column-fields="field.columnFields"
+            :screen-fields="field.screenFields"
             :max-sections="field.maxSections"
             :max-columns="field.maxColumns"
             :max-blocks="field.maxBlocks"
@@ -274,12 +275,13 @@ const banner = 'mb-3 rounded-md border px-4 py-2 text-sm font-medium'
             :problem="problem"
             :drawn="drawn"
         >
-            <template v-if="urls.preview" #preview="{ placeOf }">
+            <template v-if="urls.preview" #preview="{ placeOf, screen }">
                 <Preview
                     :url="urls.preview"
                     :tree="tree"
                     :language="locale"
                     :selected="selected"
+                    :screen="screen"
                     :label-of="(id) => t('builder.preview.selected', { place: placeOf(tree, id) })"
                     @select="selected = $event"
                     @drawn="drawn = $event"

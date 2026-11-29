@@ -12,6 +12,12 @@
  */
 export const GRID = 12;
 
+/** The screen widths, widest first: a narrower one follows the wider unless it has its own. */
+export const SCREENS = ['desktop', 'tablet', 'phone'];
+
+/** What a node has when no screen says otherwise. */
+const DEFAULTS = { visibility: 'shown', padding: 'medium', gap: 'medium' };
+
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 /** An empty PHP array arrives as [] where the tree means an empty object. */
@@ -166,6 +172,58 @@ export function setSetting(tree, version, id, name, value) {
     return changed(tree, version, (next) => {
         const [items, index] = siblings(next, found);
         items[index].settings = { ...object(items[index].settings), [name]: value };
+    });
+}
+
+/**
+ * What a node has on a screen: set there, or on a wider screen. The width of
+ * a column is its own `span` on a desktop, and on a phone it is the whole row
+ * until the phone has one. Null for a place nobody asked for.
+ */
+export function valueOn(node, screen, name) {
+    const own = (at) => object(object(node.screens)[at])[name];
+
+    if (name === 'span') {
+        const wide = object(node.settings).span ?? GRID;
+
+        return screen === 'desktop' ? wide : own(screen) ?? (screen === 'phone' ? GRID : wide);
+    }
+
+    return SCREENS.slice(0, SCREENS.indexOf(screen) + 1)
+        .reduce((value, at) => own(at) ?? value, DEFAULTS[name] ?? null);
+}
+
+/** What a node would have on a screen that set nothing itself. */
+export function inheritedOn(node, screen, name) {
+    return valueOn({ ...node, screens: { ...object(node.screens), [screen]: {} } }, screen, name);
+}
+
+/**
+ * Sets what a node has on one screen. An empty value takes the setting away,
+ * and with the last one the screen and `screens`: the node is as it was.
+ */
+export function setScreenSetting(tree, version, id, screen, name, value) {
+    const found = locate(tree, id);
+
+    return changed(tree, version, (next) => {
+        const [items, index] = siblings(next, found);
+        const node = items[index];
+        const settings = { ...object(object(node.screens)[screen]), [name]: value };
+        const screens = { ...object(node.screens), [screen]: settings };
+
+        if (value === '' || value === null) {
+            delete settings[name];
+        }
+
+        if (!Object.keys(settings).length) {
+            delete screens[screen];
+        }
+
+        if (Object.keys(screens).length) {
+            node.screens = screens;
+        } else {
+            delete node.screens;
+        }
     });
 }
 

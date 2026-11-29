@@ -71,6 +71,24 @@ return [
         'failed' => 'Die Vorschau konnte nicht dargestellt werden.',
         'selected' => 'Ausgewählt: :place',
     ],
+    'screens' => [
+        'label' => 'Bildschirmbreite',
+        'on' => [
+            'desktop' => 'Auf dem Desktop',
+            'tablet' => 'Auf dem Tablet',
+            'phone' => 'Auf dem Smartphone',
+        ],
+        'hint' => [
+            'desktop' => 'Tablets und Smartphones übernehmen diese Einstellungen, solange sie keine eigenen haben.',
+            'tablet' => 'Für Bildschirme bis 1024 Pixel Breite. Was nicht gesetzt ist, folgt dem Desktop; Smartphones folgen diesen Einstellungen.',
+            'phone' => 'Für Bildschirme bis 640 Pixel Breite. Was nicht gesetzt ist, folgt dem Tablet und dem Desktop. Eine Spalte nimmt die ganze Breite ein, solange ihre Breite hier nicht gesetzt ist.',
+        ],
+        'every' => 'Auf allen Bildschirmen',
+        'inherit' => 'Nicht gesetzt: :value',
+        'as_structure' => 'Wie im Aufbau',
+        'order_hint' => 'Verschiebt nur auf dem Bildschirm. Tastatur und Screenreader behalten die Reihenfolge des Aufbaus.',
+        'hidden' => 'Auf diesem Bildschirm ausgeblendet',
+    ],
     'said' => [
         'added' => 'Hinzugefügt: :place',
         'moved' => 'Verschoben, jetzt: :place',

@@ -8,13 +8,14 @@ import { onBeforeUnmount, onMounted, onUpdated, ref } from 'vue'
 import LayoutControls from '../Fields/LayoutControls.vue'
 import { BLOCKS, sortable } from './sortable'
 import { SMALL_BUTTON } from './classes'
-import { blocksOf, columnsOf, object, sectionsOf } from '../../../Support/layoutTree'
+import { blocksOf, columnsOf, sectionsOf, valueOn } from '../../../Support/layoutTree'
 import { t } from '@atrium/Support/i18n'
 
 /*
  * The page as a list: its sections, their columns and the blocks in them.
  * A node is picked here, moved with its arrow buttons and deleted; a block is
- * also dragged to any column of any section.
+ * also dragged to any column of any section. A column's width and the hidden
+ * mark are those of the chosen screen.
  */
 const props = defineProps({
     tree: { type: [Object, Array, String], default: null },
@@ -23,6 +24,7 @@ const props = defineProps({
     failed: { type: String, default: null },
     // Ids drawn in the preview, or null where there is none.
     drawn: { type: Array, default: null },
+    screen: { type: String, required: true },
     typeLabel: { type: Function, required: true },
     maxSections: { type: Number, required: true },
     maxColumns: { type: Number, required: true },
@@ -68,7 +70,8 @@ onMounted(attach)
 onUpdated(attach)
 onBeforeUnmount(() => sorters.forEach((sorter) => sorter.destroy()))
 
-const span = (column) => object(column.settings).span ?? 12
+const span = (column) => valueOn(column, props.screen, 'span')
+const hidden = (node) => valueOn(node, props.screen, 'visibility') === 'hidden'
 const missing = (block) => props.drawn !== null && !props.drawn.includes(block.id)
 const nameButton = 'flex min-w-0 flex-1 items-center gap-1.5 rounded px-1 py-0.5 text-left text-fg hover:bg-hover focus:outline-none focus:ring-2 focus:ring-focus'
 // Selected: a thick border and a mark, not a colour alone.
@@ -90,6 +93,7 @@ const frame = (id, plain) => (props.selected === id ? 'border-2 border-accent' :
                     <button type="button" :class="[nameButton, 'font-semibold']" :aria-current="selected === section.id ? 'true' : null" :data-control="`select:${section.id}`" :dusk="`layout-select-section-${s}`" @click="emit('select', section.id)">
                         <span v-if="selected === section.id" aria-hidden="true">▶</span>
                         <span class="truncate">{{ t('fields.layout.section', { section: s + 1 }) }}</span>
+                        <span v-if="hidden(section)" class="text-xs font-normal text-muted" :dusk="`layout-hidden-section-${s}`">⊘ {{ t('builder.screens.hidden') }}</span>
                         <span v-if="failed === section.id" class="text-sm font-semibold text-danger">⚠ {{ t('builder.has_error') }}</span>
                     </button>
                     <LayoutControls
@@ -136,6 +140,8 @@ const frame = (id, plain) => (props.selected === id ? 'border-2 border-accent' :
                             />
                         </div>
 
+                        <p v-if="hidden(column)" class="mt-1 text-xs text-muted" :dusk="`layout-hidden-column-${s}-${c}`">⊘ {{ t('builder.screens.hidden') }}</p>
+
                         <!-- The drop target stays when it is empty: a dashed box that says what goes there. -->
                         <ol
                             :data-column="column.id"
@@ -173,6 +179,7 @@ const frame = (id, plain) => (props.selected === id ? 'border-2 border-accent' :
                                     />
                                 </div>
                                 <p v-if="failed === block.id" class="mt-1 text-sm font-semibold text-danger" :dusk="`layout-block-failed-${s}-${c}-${b}`">⚠ {{ t('builder.has_error') }}</p>
+                                <p v-if="hidden(block)" class="mt-1 text-xs text-muted" :dusk="`layout-hidden-block-${s}-${c}-${b}`">⊘ {{ t('builder.screens.hidden') }}</p>
                                 <p v-if="missing(block)" class="mt-1 text-xs text-muted" :dusk="`layout-block-missing-${s}-${c}-${b}`">○ {{ t('builder.not_drawn') }}</p>
                             </li>
                             <li v-if="!blocksOf(column).length" class="flex min-h-10 items-center justify-center rounded-md border-2 border-dashed border-field px-2 text-center text-xs text-muted" :dusk="`layout-drop-${s}-${c}`">

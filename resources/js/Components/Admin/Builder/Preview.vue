@@ -12,21 +12,27 @@ import { t } from '@atrium/Support/i18n'
  * The page as the site draws it: the server renders the tree of the editor
  * with the theme, and a frame shows the result. A click picks the node under
  * it; links and forms of the page do nothing here, and its scripts do not run
- * (the server forbids them).
+ * (the server forbids them). The frame is as wide as the chosen screen, so the
+ * page lays itself out as it would there.
  */
 const props = defineProps({
     url: { type: String, required: true },
     tree: { type: [Object, Array, String], default: null },
     language: { type: String, required: true },
     selected: { type: String, default: null },
+    screen: { type: String, default: 'desktop' },
     // What the mark on the selected node says.
     labelOf: { type: Function, required: true },
 })
 
 const emit = defineEmits(['select', 'drawn'])
 
-/** The narrowest page drawn; a smaller frame shows it scaled down. */
-const PAGE = 800
+/**
+ * The width of the page drawn for each screen; a smaller frame shows it scaled
+ * down. A desktop is as wide as the frame, and never narrow enough to count as
+ * a tablet (builder/layout.css of the theme).
+ */
+const PAGES = { desktop: 1100, tablet: 768, phone: 375 }
 const PAUSE = 400
 const NODES = '[data-block-id], [data-column-id], [data-section-id]'
 // A dashed frame with a light edge around it, seen on any background, and the
@@ -42,12 +48,14 @@ const frame = ref(null)
 const html = ref('')
 const state = ref('loading')
 const error = ref('')
-const width = ref(PAGE)
+const width = ref(PAGES.desktop)
 
-const scale = computed(() => Math.min(1, width.value / PAGE))
+const page = computed(() => (props.screen === 'desktop' ? Math.max(width.value, PAGES.desktop) : PAGES[props.screen]))
+const scale = computed(() => Math.min(1, width.value / page.value))
 const size = computed(() => ({
-    width: `${Math.max(width.value, PAGE)}px`,
+    width: `${page.value}px`,
     height: `${100 / scale.value}%`,
+    left: `${Math.max(0, (width.value - page.value * scale.value) / 2)}px`,
     transform: `scale(${scale.value})`,
 }))
 
@@ -157,7 +165,7 @@ watch(() => [JSON.stringify(props.tree ?? null), props.language], schedule)
 watch(() => props.selected, () => mark(true))
 
 onMounted(() => {
-    observer = new ResizeObserver(([entry]) => { width.value = entry.contentRect.width || PAGE })
+    observer = new ResizeObserver(([entry]) => { width.value = entry.contentRect.width || PAGES.desktop })
     observer.observe(box.value)
     draw()
 })
@@ -189,8 +197,10 @@ onBeforeUnmount(() => {
                 :style="size"
                 :title="t('builder.preview.title')"
                 sandbox="allow-same-origin allow-scripts"
-                class="absolute left-0 top-0 origin-top-left border-0"
+                class="absolute top-0 origin-top-left border-0"
+                :class="screen === 'desktop' ? '' : 'ring-1 ring-field'"
                 dusk="builder-frame"
+                :data-screen="screen"
                 @load="loaded"
             />
         </div>

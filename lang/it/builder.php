@@ -71,6 +71,24 @@ return [
         'failed' => 'Impossibile mostrare l’anteprima.',
         'selected' => 'Selezionato: :place',
     ],
+    'screens' => [
+        'label' => 'Larghezza dello schermo',
+        'on' => [
+            'desktop' => 'Su computer',
+            'tablet' => 'Su tablet',
+            'phone' => 'Su telefono',
+        ],
+        'hint' => [
+            'desktop' => 'Tablet e telefoni seguono queste impostazioni finché non ne hanno di proprie.',
+            'tablet' => 'Per schermi larghi fino a 1024 pixel. Ciò che non è impostato segue il computer; i telefoni seguono queste impostazioni.',
+            'phone' => 'Per schermi larghi fino a 640 pixel. Ciò che non è impostato segue il tablet e il computer. Una colonna occupa tutta la larghezza finché la sua larghezza non è impostata qui.',
+        ],
+        'every' => 'Su tutti gli schermi',
+        'inherit' => 'Non impostato: :value',
+        'as_structure' => 'Come nella struttura',
+        'order_hint' => 'Lo sposta solo sullo schermo. La tastiera e i lettori di schermo mantengono l’ordine della struttura.',
+        'hidden' => 'Nascosto su questo schermo',
+    ],
     'said' => [
         'added' => 'Aggiunto: :place',
         'moved' => 'Spostato, ora in: :place',

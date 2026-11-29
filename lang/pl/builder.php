@@ -71,6 +71,24 @@ return [
         'failed' => 'Nie udało się wyświetlić podglądu.',
         'selected' => 'Zaznaczono: :place',
     ],
+    'screens' => [
+        'label' => 'Szerokość ekranu',
+        'on' => [
+            'desktop' => 'Na komputerze',
+            'tablet' => 'Na tablecie',
+            'phone' => 'Na telefonie',
+        ],
+        'hint' => [
+            'desktop' => 'Tablety i telefony przejmują te ustawienia, dopóki nie mają własnych.',
+            'tablet' => 'Dla ekranów o szerokości do 1024 pikseli. To, czego nie ustawiono, jest jak na komputerze; telefony przejmują te ustawienia.',
+            'phone' => 'Dla ekranów o szerokości do 640 pikseli. To, czego nie ustawiono, jest jak na tablecie i komputerze. Kolumna zajmuje całą szerokość, dopóki nie ustawisz tu jej szerokości.',
+        ],
+        'every' => 'Na wszystkich ekranach',
+        'inherit' => 'Nie ustawiono: :value',
+        'as_structure' => 'Jak w strukturze',
+        'order_hint' => 'Przesuwa tylko na ekranie. Klawiatura i czytniki ekranu zachowują kolejność ze struktury.',
+        'hidden' => 'Ukryte na tym ekranie',
+    ],
     'said' => [
         'added' => 'Dodano: :place',
         'moved' => 'Przeniesiono, teraz: :place',

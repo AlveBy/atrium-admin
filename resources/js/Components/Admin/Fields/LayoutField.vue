@@ -24,6 +24,7 @@ const props = defineProps({
     types: { type: Array, default: () => [] },
     sectionFields: { type: Array, default: () => [] },
     columnFields: { type: Array, default: () => [] },
+    screenFields: { type: Object, default: () => ({}) },
     maxSections: { type: Number, default: 100 },
     maxColumns: { type: Number, default: 12 },
     maxBlocks: { type: Number, default: 100 },
@@ -80,6 +81,7 @@ const selected = ref(null)
             :types="types"
             :section-fields="sectionFields"
             :column-fields="columnFields"
+            :screen-fields="screenFields"
             :max-sections="maxSections"
             :max-columns="maxColumns"
             :max-blocks="maxBlocks"

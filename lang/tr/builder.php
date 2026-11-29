@@ -71,6 +71,24 @@ return [
         'failed' => 'Önizleme çizilemedi.',
         'selected' => 'Seçili: :place',
     ],
+    'screens' => [
+        'label' => 'Ekran genişliği',
+        'on' => [
+            'desktop' => 'Bilgisayarda',
+            'tablet' => 'Tablette',
+            'phone' => 'Telefonda',
+        ],
+        'hint' => [
+            'desktop' => 'Tabletler ve telefonlar, kendi ayarları olmadıkça bu ayarları kullanır.',
+            'tablet' => '1024 piksel genişliğe kadar olan ekranlar için. Ayarlanmayanlar bilgisayardaki gibidir; telefonlar bu ayarları kullanır.',
+            'phone' => '640 piksel genişliğe kadar olan ekranlar için. Ayarlanmayanlar tablet ve bilgisayardaki gibidir. Genişliği burada ayarlanmadıkça bir sütun tüm genişliği kaplar.',
+        ],
+        'every' => 'Tüm ekranlarda',
+        'inherit' => 'Ayarlanmadı: :value',
+        'as_structure' => 'Yapıdaki gibi',
+        'order_hint' => 'Yalnızca ekrandaki yerini değiştirir. Klavye ve ekran okuyucular yapıdaki sırayı korur.',
+        'hidden' => 'Bu ekranda gizli',
+    ],
     'said' => [
         'added' => 'Eklendi: :place',
         'moved' => 'Taşındı, yeni yeri: :place',
