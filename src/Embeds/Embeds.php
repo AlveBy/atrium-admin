@@ -83,6 +83,18 @@ final class Embeds
             : preg_replace_callback(self::PLACEHOLDER, fn (array $match): string => $this->one($match[0]), $html) ?? $html;
     }
 
+    /**
+     * The text without its placeholders and with nothing drawn in their
+     * places: for a reader that cannot use a form or a block, such as
+     * structured data.
+     */
+    public function strip(Htmlable|string|null $html): string
+    {
+        $html = (string) $html;
+
+        return preg_replace(self::PLACEHOLDER, '', $html) ?? $html;
+    }
+
     private function one(string $placeholder): string
     {
         preg_match_all(self::ATTRIBUTE, $placeholder, $found, PREG_SET_ORDER);

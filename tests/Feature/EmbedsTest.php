@@ -91,6 +91,24 @@ final class EmbedsTest extends TestCase
         $this->assertSame('', $this->embeds()->render(''));
     }
 
+    public function test_stripping_takes_the_placeholders_out_and_draws_nothing(): void
+    {
+        $post = $this->makePost('Hello');
+        $html = '<p>Before</p>'.$this->placeholder('post', $post->id).'<DIV data-id="9" data-atrium-embed="gone"> </DIV><p>After</p>';
+
+        $this->assertSame('<p>Before</p><p>After</p>', $this->embeds()->strip($html));
+        $this->assertSame('<p>Before</p><p>After</p>', $this->embeds()->strip(new HtmlString($html)));
+    }
+
+    public function test_stripping_leaves_a_text_without_placeholders_as_it_is(): void
+    {
+        $html = '<p>Plain <div data-other="post" data-id="1"></div></p>';
+
+        $this->assertSame($html, $this->embeds()->strip($html));
+        $this->assertSame('', $this->embeds()->strip(null));
+        $this->assertSame('', $this->embeds()->strip(''));
+    }
+
     public function test_html_that_is_htmlable_is_taken_too(): void
     {
         $post = $this->makePost('Hello');
@@ -340,6 +358,7 @@ final class EmbedsTest extends TestCase
 
         try {
             $this->assertSame($html, $this->embeds()->render($html));
+            $this->assertSame($html, $this->embeds()->strip($html));
         } finally {
             ini_set('pcre.jit', (string) $jit);
             ini_set('pcre.backtrack_limit', (string) $limit);
