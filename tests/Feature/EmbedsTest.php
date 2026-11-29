@@ -16,10 +16,14 @@ use Atrium\Admin\Models\AdminRole;
 use Atrium\Admin\Models\AdminUser;
 use Atrium\Admin\Tests\Fixtures\Post;
 use Atrium\Admin\Tests\Fixtures\PostEmbed;
+use Atrium\Admin\Tests\Fixtures\ViewEmbed;
 use Atrium\Admin\Tests\TestCase;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\HtmlString;
+use Illuminate\View\ViewException;
 use Inertia\Testing\AssertableInertia;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
@@ -210,6 +214,85 @@ final class EmbedsTest extends TestCase
         $this->assertSame('<p>a</p>', $this->embeds()->render('<p>a</p>'.$this->placeholder('broken', 1)));
 
         Exceptions::assertReported(fn (RuntimeException $error): bool => $error->getMessage() === 'it failed');
+    }
+
+    /**
+     * @return array<string,array{string,string,int}>
+     */
+    public static function failingViews(): array
+    {
+        return [
+            'a view that fails' => ['broken', '', 1],
+            'a failure the embed catches itself' => ['fallback', '<aside>FALLBACK</aside>', 0],
+        ];
+    }
+
+    #[DataProvider('failingViews')]
+    public function test_an_embed_whose_view_fails_leaves_the_page_around_it_whole(string $id, string $shown, int $reported): void
+    {
+        Exceptions::fake();
+        Hook::register(Embeds::REGISTRY, 'view', new ViewEmbed);
+        $this->app['view']->addNamespace('acme', dirname(__DIR__).'/Fixtures/views');
+        $texts = [$this->placeholder('view', 1), $this->placeholder('view', $id), $this->placeholder('view', 2)];
+        Route::get('embedded', fn () => view('acme::embeds.page', ['texts' => $texts]));
+
+        $content = (string) $this->get('embedded')->assertOk()->getContent();
+
+        // The title and both pushes, the open component and loop, and the
+        // style marked @once: each as if nothing had failed.
+        $this->assertSame(
+            '<title>Aboutus</title><main><divclass="box">'
+            .'<li>1:<style>.view{}</style><aside>VIEW1</aside></li>'
+            .'<li>2:'.$shown.'</li>'
+            .'<li>3:<aside>VIEW2</aside>last</li>'
+            .'</div></main><script>before</script><script>after</script><footer></footer>',
+            preg_replace('/\s+/', '', $content),
+        );
+        Exceptions::assertReportedCount($reported);
+    }
+
+    public function test_a_text_drawn_outside_a_view_prints_once_what_its_embeds_mark_so(): void
+    {
+        Exceptions::fake();
+        Hook::register(Embeds::REGISTRY, 'view', new ViewEmbed);
+        $broken = $this->placeholder('view', 'broken');
+
+        $html = $this->embeds()->render($broken.$this->placeholder('view', 1).$broken.$this->placeholder('view', 2));
+
+        $this->assertSame('<style>.view {}</style><aside>VIEW 1</aside><aside>VIEW 2</aside>', $html);
+        $this->assertTrue(view()->doneRendering());
+        Exceptions::assertReported(fn (ViewException $error): bool => str_contains($error->getMessage(), 'broken view'));
+        // The next text starts afresh.
+        $this->assertSame('<style>.view {}</style><aside>VIEW 3</aside>', $this->embeds()->render($this->placeholder('view', 3)));
+    }
+
+    public function test_a_text_without_placeholders_leaves_the_views_as_they_are(): void
+    {
+        View::startSection('title', 'Kept');
+
+        $this->embeds()->render('<p>Plain text</p>');
+
+        $this->assertSame('Kept', View::yieldContent('title'));
+    }
+
+    public function test_an_error_that_gets_out_leaves_no_render_open(): void
+    {
+        Hook::register(Embeds::REGISTRY, 'lost', new class extends PostEmbed
+        {
+            public function available(): bool
+            {
+                throw new RuntimeException('no database');
+            }
+        });
+
+        try {
+            $this->embeds()->render($this->placeholder('lost', 1));
+            $this->fail('The error was swallowed.');
+        } catch (RuntimeException $error) {
+            $this->assertSame('no database', $error->getMessage());
+        }
+
+        $this->assertTrue(view()->doneRendering());
     }
 
     public function test_a_type_whose_module_is_off_and_a_stranger_in_the_registry_are_not_used(): void
