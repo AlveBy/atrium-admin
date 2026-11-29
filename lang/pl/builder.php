@@ -89,10 +89,19 @@ return [
         'order_hint' => 'Przesuwa tylko na ekranie. Klawiatura i czytniki ekranu zachowują kolejność ze struktury.',
         'hidden' => 'Ukryte na tym ekranie',
     ],
+    'templates' => [
+        'title' => 'Zacznij stronę',
+        'hint' => 'Pusta strona lub gotowy szablon. Szablon jest kopiowany na stronę: zastąp jego teksty i obrazy własnymi.',
+        'empty' => 'Pusta',
+        'empty_hint' => 'Dodaj sekcje i bloki samodzielnie.',
+        'copying' => 'Kopiowanie szablonu…',
+        'unknown' => 'Ten szablon nie jest już dostępny. Wczytaj stronę ponownie.',
+    ],
     'said' => [
         'added' => 'Dodano: :place',
         'moved' => 'Przeniesiono, teraz: :place',
         'removed' => 'Usunięto: :place',
+        'template' => 'Dodano szablon: :place',
     ],
     'count' => [
         'sections' => ':count sekcja|:count sekcje|:count sekcji',

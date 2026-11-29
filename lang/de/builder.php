@@ -89,10 +89,19 @@ return [
         'order_hint' => 'Verschiebt nur auf dem Bildschirm. Tastatur und Screenreader behalten die Reihenfolge des Aufbaus.',
         'hidden' => 'Auf diesem Bildschirm ausgeblendet',
     ],
+    'templates' => [
+        'title' => 'Seite beginnen',
+        'hint' => 'Eine leere Seite oder eine fertige Vorlage. Die Vorlage wird auf die Seite kopiert: Ersetzen Sie Texte und Bilder durch Ihre eigenen.',
+        'empty' => 'Leer',
+        'empty_hint' => 'Abschnitte und Blöcke selbst hinzufügen.',
+        'copying' => 'Vorlage wird kopiert…',
+        'unknown' => 'Diese Vorlage ist nicht mehr verfügbar. Laden Sie die Seite neu.',
+    ],
     'said' => [
         'added' => 'Hinzugefügt: :place',
         'moved' => 'Verschoben, jetzt: :place',
         'removed' => 'Entfernt: :place',
+        'template' => 'Vorlage hinzugefügt: :place',
     ],
     'count' => [
         'sections' => ':count Abschnitt|:count Abschnitte',

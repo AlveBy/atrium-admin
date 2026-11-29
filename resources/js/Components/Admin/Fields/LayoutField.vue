@@ -29,6 +29,7 @@ const props = defineProps({
     maxColumns: { type: Number, default: 12 },
     maxBlocks: { type: Number, default: 100 },
     version: { type: Number, default: 1 },
+    landingTemplates: { type: Array, default: () => [] },
     required: { type: Boolean, default: false },
     disabled: { type: Boolean, default: false },
     error: { type: String, default: null },
@@ -86,6 +87,7 @@ const selected = ref(null)
             :max-columns="maxColumns"
             :max-blocks="maxBlocks"
             :version="version"
+            :templates="landingTemplates"
             :disabled="disabled"
             @update:model-value="emit('update:modelValue', $event)"
         />

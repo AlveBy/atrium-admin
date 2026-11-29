@@ -10,9 +10,12 @@ declare(strict_types=1);
 namespace Atrium\Admin\Fields;
 
 use Atrium\Admin\Builder\BlockTypes;
+use Atrium\Admin\Builder\LandingTemplates;
 use Atrium\Admin\Builder\Layout;
 use Atrium\Admin\Builder\LayoutValidator;
 use Closure;
+use Illuminate\Support\Facades\File;
+use Symfony\Component\Mime\MimeTypes;
 
 /**
  * A page built of blocks: sections, their columns and the blocks in them
@@ -22,7 +25,7 @@ use Closure;
  *     LayoutField::make('layout')->label('Blocks')
  *
  * The blocks on offer are those of the registry, with the fields they are set
- * up with.
+ * up with; an empty page is offered the landing templates to start from.
  */
 class LayoutField extends Field
 {
@@ -62,6 +65,7 @@ class LayoutField extends Field
             'maxColumns' => Layout::MAX_COLUMNS,
             'maxBlocks' => Layout::MAX_BLOCKS,
             'version' => Layout::VERSION,
+            'landingTemplates' => $this->landingTemplates(),
         ];
     }
 
@@ -95,6 +99,30 @@ class LayoutField extends Field
                 $fail($problem);
             }
         };
+    }
+
+    /**
+     * What the editor shows to choose from, in the panel's language; the
+     * tree of one is asked for when it is chosen.
+     *
+     * @return array<int,array{template:string,name:string,description:string,picture:string}>
+     */
+    private function landingTemplates(): array
+    {
+        $templates = [];
+
+        foreach (app(LandingTemplates::class)->all() as $key => $template) {
+            $type = MimeTypes::getDefault()->getMimeTypes(File::extension($template->picture))[0] ?? 'application/octet-stream';
+            $templates[] = [
+                'template' => (string) $key,
+                'name' => LandingTemplates::line($template->name),
+                'description' => LandingTemplates::line($template->description),
+                // Inside the page: the file may lie anywhere, nothing publishes it.
+                'picture' => "data:{$type};base64,".base64_encode(File::get($template->picture)),
+            ];
+        }
+
+        return $templates;
     }
 
     /**

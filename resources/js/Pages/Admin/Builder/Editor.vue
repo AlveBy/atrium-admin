@@ -19,7 +19,7 @@ import { t } from '../../../Support/i18n'
 /*
  * The page editor of a record's layout field. What is edited here stays here
  * until it is saved as a draft (kept, not on the site) or published (saved to
- * the record). An earlier version opens into the editor, to be published like
+ * the record); a template chosen for an empty page is saved as a draft at once. An earlier version opens into the editor, to be published like
  * any other change.
  */
 const props = defineProps({
@@ -271,6 +271,8 @@ const banner = 'mb-3 rounded-md border px-4 py-2 text-sm font-medium'
             :max-columns="field.maxColumns"
             :max-blocks="field.maxBlocks"
             :version="field.version"
+            :templates="field.landingTemplates"
+            @template="send('draft')"
             :failed="failed"
             :problem="problem"
             :drawn="drawn"

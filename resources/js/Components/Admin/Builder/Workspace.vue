@@ -9,6 +9,7 @@ import Palette from './Palette.vue'
 import Outline from './Outline.vue'
 import Settings from './Settings.vue'
 import ScreenSwitcher from './ScreenSwitcher.vue'
+import TemplateChooser from './TemplateChooser.vue'
 import * as layout from '../../../Support/layoutTree'
 import { initialValue } from '../../../Support/contentLocale'
 import { t } from '@atrium/Support/i18n'
@@ -23,6 +24,9 @@ import { t } from '@atrium/Support/i18n'
  * Whatever is done with the mouse has a button: adding, ordering, moving to
  * another column and deleting. What happened is said to screen readers, and
  * the keyboard stays on the node that moved.
+ *
+ * While the page is empty, and until "Empty" is chosen, the landing templates
+ * are offered above it; `template` is emitted after the tree of one.
  */
 const props = defineProps({
     modelValue: { type: [Object, Array, String], default: null },
@@ -35,6 +39,8 @@ const props = defineProps({
     maxColumns: { type: Number, default: 12 },
     maxBlocks: { type: Number, default: 100 },
     version: { type: Number, default: 1 },
+    // The landing templates an empty page is offered.
+    templates: { type: Array, default: () => [] },
     disabled: { type: Boolean, default: false },
     selected: { type: String, default: null },
     // The node the server refused, and why.
@@ -43,13 +49,16 @@ const props = defineProps({
     drawn: { type: Array, default: null },
 })
 
-const emit = defineEmits(['update:modelValue', 'update:selected'])
+const emit = defineEmits(['update:modelValue', 'update:selected', 'template'])
 
 const slots = useSlots()
 const root = ref(null)
 const said = ref('')
 const screen = ref('desktop')
 const tree = computed(() => props.modelValue)
+
+const startedEmpty = ref(false)
+const choosing = computed(() => !props.disabled && !startedEmpty.value && props.templates.length > 0 && !layout.sectionsOf(tree.value).length)
 
 function typeLabel(block) {
     return props.types.find((item) => item.type === block.type)?.label || block.type
@@ -86,6 +95,19 @@ function focus(...controls) {
 }
 
 const select = (id) => emit('update:selected', id)
+
+function startEmpty() {
+    startedEmpty.value = true
+    focus('add-section')
+}
+
+/** The copy of a template becomes the page's tree. */
+function startFrom({ tree: next, name }) {
+    emit('update:modelValue', next)
+    announce('template', name)
+    focus(`select:${layout.sectionsOf(next)[0]?.id}`, 'add-section')
+    emit('template')
+}
 
 /** The settings a new node starts with: those its fields have a default for. */
 function defaults(fields) {
@@ -203,6 +225,7 @@ function setScreenSetting({ id, name, value }) {
 </script>
 
 <template>
+    <TemplateChooser v-if="choosing" class="mb-4" :templates="templates" @empty="startEmpty" @chosen="startFrom" />
     <div
         ref="root"
         class="grid items-start gap-4"

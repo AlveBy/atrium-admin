@@ -89,10 +89,19 @@ return [
         'order_hint' => 'Solo lo mueve en la pantalla. El teclado y los lectores de pantalla mantienen el orden de la estructura.',
         'hidden' => 'Oculto en esta pantalla',
     ],
+    'templates' => [
+        'title' => 'Empezar la página',
+        'hint' => 'Una página vacía o una plantilla lista. La plantilla se copia en la página: sustituya sus textos e imágenes por los suyos.',
+        'empty' => 'Vacía',
+        'empty_hint' => 'Añada usted las secciones y los bloques.',
+        'copying' => 'Copiando la plantilla…',
+        'unknown' => 'Esta plantilla ya no está disponible. Vuelva a cargar la página.',
+    ],
     'said' => [
         'added' => 'Añadido: :place',
         'moved' => 'Movido, ahora en: :place',
         'removed' => 'Eliminado: :place',
+        'template' => 'Plantilla añadida: :place',
     ],
     'count' => [
         'sections' => ':count sección|:count secciones',

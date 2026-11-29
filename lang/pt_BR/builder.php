@@ -89,10 +89,19 @@ return [
         'order_hint' => 'Move apenas na tela. O teclado e os leitores de tela mantêm a ordem da estrutura.',
         'hidden' => 'Oculto nesta tela',
     ],
+    'templates' => [
+        'title' => 'Começar a página',
+        'hint' => 'Uma página vazia ou um modelo pronto. O modelo é copiado para a página: troque os textos e as imagens pelos seus.',
+        'empty' => 'Vazia',
+        'empty_hint' => 'Adicione você mesmo as seções e os blocos.',
+        'copying' => 'Copiando o modelo…',
+        'unknown' => 'Este modelo não está mais disponível. Recarregue a página.',
+    ],
     'said' => [
         'added' => 'Adicionado: :place',
         'moved' => 'Movido, agora em: :place',
         'removed' => 'Removido: :place',
+        'template' => 'Modelo adicionado: :place',
     ],
     'count' => [
         'sections' => ':count seção|:count seções',

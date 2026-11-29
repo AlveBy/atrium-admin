@@ -89,10 +89,19 @@ return [
         'order_hint' => 'Faqat ekrandagi oʻrnini oʻzgartiradi. Klaviatura va ekrandan oʻqish dasturlari tuzilish tartibini saqlaydi.',
         'hidden' => 'Shu ekranda yashirilgan',
     ],
+    'templates' => [
+        'title' => 'Sahifani boshlash',
+        'hint' => 'Boʻsh sahifa yoki tayyor shablon. Shablon sahifaga nusxalanadi: matn va rasmlarini oʻzingizniki bilan almashtiring.',
+        'empty' => 'Boʻsh',
+        'empty_hint' => 'Boʻlim va bloklarni oʻzingiz qoʻshing.',
+        'copying' => 'Shablon nusxalanmoqda…',
+        'unknown' => 'Bu shablon endi mavjud emas. Sahifani qayta yuklang.',
+    ],
     'said' => [
         'added' => 'Qoʻshildi: :place',
         'moved' => 'Koʻchirildi, endi: :place',
         'removed' => 'Oʻchirildi: :place',
+        'template' => 'Shablon qoʻshildi: :place',
     ],
     'count' => [
         'sections' => ':count ta seksiya',

@@ -89,10 +89,19 @@ return [
         'order_hint' => 'Yalnızca ekrandaki yerini değiştirir. Klavye ve ekran okuyucular yapıdaki sırayı korur.',
         'hidden' => 'Bu ekranda gizli',
     ],
+    'templates' => [
+        'title' => 'Sayfaya başlayın',
+        'hint' => 'Boş bir sayfa ya da hazır bir şablon. Şablon sayfaya kopyalanır: metinlerini ve görsellerini kendinizinkilerle değiştirin.',
+        'empty' => 'Boş',
+        'empty_hint' => 'Bölümleri ve blokları kendiniz ekleyin.',
+        'copying' => 'Şablon kopyalanıyor…',
+        'unknown' => 'Bu şablon artık kullanılamıyor. Sayfayı yeniden yükleyin.',
+    ],
     'said' => [
         'added' => 'Eklendi: :place',
         'moved' => 'Taşındı, yeni yeri: :place',
         'removed' => 'Silindi: :place',
+        'template' => 'Şablon eklendi: :place',
     ],
     'count' => [
         'sections' => ':count bölüm',

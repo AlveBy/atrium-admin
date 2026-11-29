@@ -89,10 +89,19 @@ return [
         'order_hint' => '只改变屏幕上的位置。键盘和屏幕阅读器仍按结构顺序。',
         'hidden' => '在此屏幕上隐藏',
     ],
+    'templates' => [
+        'title' => '开始创建页面',
+        'hint' => '选择空白页面或现成模板。模板会复制到页面中：请把其中的文字和图片换成您自己的。',
+        'empty' => '空白',
+        'empty_hint' => '自行添加分区和区块。',
+        'copying' => '正在复制模板…',
+        'unknown' => '该模板已不可用。请重新加载页面。',
+    ],
     'said' => [
         'added' => '已添加：:place',
         'moved' => '已移动，现在位于：:place',
         'removed' => '已删除：:place',
+        'template' => '已添加模板：:place',
     ],
     'count' => [
         'sections' => ':count 个分区',

@@ -20,6 +20,7 @@ use Atrium\Admin\Http\Controllers\ExportController;
 use Atrium\Admin\Http\Controllers\FileManagerController;
 use Atrium\Admin\Http\Controllers\HistoryController;
 use Atrium\Admin\Http\Controllers\ImportController;
+use Atrium\Admin\Http\Controllers\LandingTemplateController;
 use Atrium\Admin\Http\Controllers\LinkController;
 use Atrium\Admin\Http\Controllers\LocaleController;
 use Atrium\Admin\Http\Controllers\ModuleController;
@@ -82,6 +83,9 @@ Route::prefix(config('atrium.prefix', 'admin'))
 
             // What the editor's "Insert" button offers: forms, blocks and other embeds
             Route::get('embeds/{type}', EmbedController::class)->where('type', '[A-Za-z0-9_-]+')->name('admin.embeds');
+
+            // The tree an empty page of the site builder starts with, from a template
+            Route::post('site-builder/template', LandingTemplateController::class)->name('admin.site-builder.template');
 
             // The site the panel works with (header switch)
             Route::post('site', [SiteController::class, 'update'])->name('admin.site');

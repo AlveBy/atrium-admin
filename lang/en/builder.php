@@ -94,10 +94,19 @@ return [
         'order_hint' => 'Moves it on the screen only. The keyboard and screen readers keep the order of the structure.',
         'hidden' => 'Hidden on this screen',
     ],
+    'templates' => [
+        'title' => 'Start the page',
+        'hint' => 'An empty page or a ready template. The template is copied into the page: replace its texts and pictures with your own.',
+        'empty' => 'Empty',
+        'empty_hint' => 'Add sections and blocks yourself.',
+        'copying' => 'Copying the template…',
+        'unknown' => 'This template is not available any more. Reload the page.',
+    ],
     'said' => [
         'added' => 'Added: :place',
         'moved' => 'Moved, now at: :place',
         'removed' => 'Removed: :place',
+        'template' => 'Added the template: :place',
     ],
     'count' => [
         'sections' => ':count section|:count sections',
