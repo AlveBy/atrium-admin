@@ -43,10 +43,21 @@ class LayoutField extends Field
             ];
         }
 
+        $screenFields = [];
+
+        foreach (Layout::SCREENS as $screen) {
+            $screenFields[$screen] = [
+                'section' => $this->settingsOf(Layout::screenFields('section', $screen)),
+                'column' => $this->settingsOf(Layout::screenFields('column', $screen)),
+                'block' => $this->settingsOf(Layout::screenFields('block', $screen)),
+            ];
+        }
+
         return [
             'types' => $types,
             'sectionFields' => $this->settingsOf(Layout::sectionFields()),
             'columnFields' => $this->settingsOf(Layout::columnFields()),
+            'screenFields' => $screenFields,
             'maxSections' => Layout::MAX_SECTIONS,
             'maxColumns' => Layout::MAX_COLUMNS,
             'maxBlocks' => Layout::MAX_BLOCKS,

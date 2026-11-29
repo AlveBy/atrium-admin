@@ -15,9 +15,9 @@ use Atrium\Admin\Support\ContentLanguages;
 use Illuminate\Support\Facades\Validator;
 
 /**
- * Checks a page's tree before it is saved: its shape, and every block's
- * settings against the fields of its type. The first problem is told with
- * its place.
+ * Checks a page's tree before it is saved: its shape, the settings of every
+ * node per screen width, and every block's settings against the fields of its
+ * type. The first problem is told with its place.
  *
  * A block that arrives exactly as it is stored is not checked again, so a
  * page stays editable when a module was removed or a chosen record deleted
@@ -88,9 +88,10 @@ final class LayoutValidator
     private function section(mixed $section, int $number): ?string
     {
         $place = ['section' => $number];
-        $problem = $this->node($section, ['id', 'settings', 'columns'])
+        $problem = $this->node($section, ['id', 'settings', 'screens', 'columns'])
             ?? $this->children($section['columns'] ?? null, Layout::MAX_COLUMNS)
-            ?? $this->settings($section['settings'] ?? [], Layout::sectionFields());
+            ?? $this->settings($section['settings'] ?? [], Layout::sectionFields())
+            ?? $this->screens($section['screens'] ?? [], 'section');
 
         if ($problem !== null) {
             return $this->at('section', $place, $problem, $section);
@@ -112,9 +113,10 @@ final class LayoutValidator
      */
     private function column(mixed $column, array $place): ?string
     {
-        $problem = $this->node($column, ['id', 'settings', 'blocks'])
+        $problem = $this->node($column, ['id', 'settings', 'screens', 'blocks'])
             ?? $this->children($column['blocks'] ?? null, Layout::MAX_BLOCKS)
-            ?? $this->settings($column['settings'] ?? [], Layout::columnFields());
+            ?? $this->settings($column['settings'] ?? [], Layout::columnFields())
+            ?? $this->screens($column['screens'] ?? [], 'column');
 
         if ($problem !== null) {
             return $this->at('column', $place, $problem, $column);
@@ -138,7 +140,9 @@ final class LayoutValidator
     {
         $key = is_array($block) && is_string($block['type'] ?? null) ? $block['type'] : '';
         $type = $this->types->get($key);
-        $problem = $this->node($block, ['id', 'type', 'settings']);
+        // The screens are of the layout, not of the type: always checked.
+        $problem = $this->node($block, ['id', 'type', 'settings', 'screens'])
+            ?? $this->screens($block['screens'] ?? [], 'block');
 
         if ($problem === null && ($this->kept[$block['id']] ?? null) !== $this->fingerprint($block)) {
             $problem = match (true) {
@@ -150,6 +154,28 @@ final class LayoutValidator
         }
 
         return $problem === null ? null : $this->at('block', $place + ['type' => $type?->label() ?? $key], $problem, $block);
+    }
+
+    /**
+     * The settings per screen width: a map of screens, each a map of settings.
+     *
+     * @param  'section'|'column'|'block'  $level
+     */
+    private function screens(mixed $screens, string $level): ?string
+    {
+        if (! $this->isMap($screens) || ! $this->only($screens, Layout::SCREENS)) {
+            return $this->say('invalid');
+        }
+
+        foreach (Layout::SCREENS as $screen) {
+            $problem = $this->settings($screens[$screen] ?? [], Layout::screenFields($level, $screen));
+
+            if ($problem !== null) {
+                return __('atrium::fields.layout.at', ['place' => __("atrium::fields.layout.screens.{$screen}"), 'problem' => $problem]);
+            }
+        }
+
+        return null;
     }
 
     /**

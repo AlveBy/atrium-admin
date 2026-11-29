@@ -141,7 +141,7 @@ final class ApiDocumentation
             'image', 'file' => $this->set($doc, ['type' => 'string'], 'File URL: upload the file via POST /files and use `url` from the response.'),
             'gallery' => $this->set($doc, ['type' => 'array', 'items' => ['type' => 'string']], 'List of file URLs, each uploaded via POST /files.'),
             'repeatable' => $this->set($doc, ['type' => 'array', 'items' => $this->repeatableItem($props['itemType'] ?? 'text')], $this->repeatableNote($props['itemType'] ?? 'text')),
-            'layout' => $this->set($doc, $this->layoutSchema(), 'The tree of a page built from blocks: {"version": 1, "sections": [{"id", "settings", "columns": [{"id", "settings", "blocks": [{"id", "type", "settings"}]}]}]} (docs/site-builder.md). Ids are unique within the tree; block types and their settings come from the installed modules.'),
+            'layout' => $this->set($doc, $this->layoutSchema(), 'The tree of a page built from blocks: {"version": 1, "sections": [{"id", "settings", "columns": [{"id", "settings", "blocks": [{"id", "type", "settings"}]}]}]} (docs/site-builder.md). Ids are unique within the tree; block types and their settings come from the installed modules. Any node may have "screens": its settings on a desktop, a tablet and a phone.'),
             'select' => $this->optionsSchema($doc, $props['options'] ?? [], false),
             'multiSelect' => $this->optionsSchema($doc, $props['options'] ?? [], true),
             'treeSelect' => $this->relationSchema($doc, $this->flattenTree($props['options'] ?? []), $props['multiple'], $props['modelClass'] ?? null),

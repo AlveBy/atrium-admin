@@ -190,7 +190,141 @@ final class SiteBuilderTest extends TestCase
         $this->assertSame([1.0, 12.0], [$span['min'], $span['max']]);
     }
 
+    /**
+     * @return array<string,array{'section'|'column'|'block','desktop'|'tablet'|'phone',array<int,string>}>
+     */
+    public static function screenSettings(): array
+    {
+        return [
+            'a section on a desktop' => ['section', 'desktop', ['visibility', 'order', 'padding', 'gap']],
+            'a section on a tablet' => ['section', 'tablet', ['visibility', 'order', 'padding', 'gap']],
+            'a section on a phone' => ['section', 'phone', ['visibility', 'order', 'padding', 'gap']],
+            // On a desktop the width of a column is the span of its settings.
+            'a column on a desktop' => ['column', 'desktop', ['visibility', 'order', 'gap']],
+            'a column on a tablet' => ['column', 'tablet', ['span', 'visibility', 'order', 'gap']],
+            'a column on a phone' => ['column', 'phone', ['span', 'visibility', 'order', 'gap']],
+            'a block on a desktop' => ['block', 'desktop', ['visibility', 'order']],
+            'a block on a phone' => ['block', 'phone', ['visibility', 'order']],
+        ];
+    }
+
+    /**
+     * @param  'section'|'column'|'block'  $level
+     * @param  'desktop'|'tablet'|'phone'  $screen
+     * @param  array<int,string>  $names
+     */
+    #[DataProvider('screenSettings')]
+    public function test_what_a_node_may_set_for_a_screen(string $level, string $screen, array $names): void
+    {
+        $fields = array_map(static fn (Field $field): array => $field->toArray(), Layout::screenFields($level, $screen));
+
+        $this->assertSame($names, array_column($fields, 'name'));
+
+        foreach ($fields as $field) {
+            $this->assertNull($field['default'] ?? null, "{$field['name']} follows the wider screen until it is set.");
+        }
+    }
+
+    public function test_the_settings_of_a_screen_are_choices_and_places(): void
+    {
+        $column = array_column(array_map(static fn (Field $field): array => $field->toArray(), Layout::screenFields('column', 'phone')), null, 'name');
+        $section = array_column(array_map(static fn (Field $field): array => $field->toArray(), Layout::screenFields('section', 'phone')), null, 'name');
+        $block = array_column(array_map(static fn (Field $field): array => $field->toArray(), Layout::screenFields('block', 'phone')), null, 'name');
+        $spaces = [['value' => 'none', 'label' => 'None'], ['value' => 'small', 'label' => 'Small'], ['value' => 'medium', 'label' => 'Medium'], ['value' => 'large', 'label' => 'Large']];
+
+        $this->assertSame(['number', 'Width in columns of 12', 1.0, 12.0], [$column['span']['type'], $column['span']['label'], $column['span']['min'], $column['span']['max']]);
+        $this->assertSame(['select', 'Visibility'], [$column['visibility']['type'], $column['visibility']['label']]);
+        $this->assertSame([['value' => 'shown', 'label' => 'Shown'], ['value' => 'hidden', 'label' => 'Hidden']], $column['visibility']['options']);
+        $this->assertSame(['number', 'Place on this screen', 1.0], [$column['order']['type'], $column['order']['label'], $column['order']['min']]);
+        $this->assertSame([100.0, 12.0, 100.0], [$section['order']['max'], $column['order']['max'], $block['order']['max']]);
+        $this->assertSame(['Space above and below', $spaces], [$section['padding']['label'], $section['padding']['options']]);
+        $this->assertSame(['Space between columns', $spaces], [$section['gap']['label'], $section['gap']['options']]);
+        $this->assertSame(['Space between blocks', $spaces], [$column['gap']['label'], $column['gap']['options']]);
+    }
+
     // ---- what is let into a tree ----
+
+    public function test_a_tree_set_up_for_each_screen_is_let_in(): void
+    {
+        $each = static fn (array $settings): array => ['desktop' => $settings, 'tablet' => $settings, 'phone' => $settings];
+        $block = self::note() + ['screens' => $each(['visibility' => 'hidden', 'order' => 100])];
+        $column = ['id' => 'c1', 'screens' => [
+            'desktop' => ['visibility' => 'shown', 'order' => 1, 'gap' => 'none'],
+            'tablet' => ['span' => 12, 'order' => 12, 'gap' => 'small'],
+            'phone' => ['span' => 1, 'visibility' => null, 'order' => null, 'gap' => 'large'],
+        ], 'blocks' => [$block]];
+        $section = ['id' => 's1', 'screens' => $each(['visibility' => 'hidden', 'order' => 100, 'padding' => 'large', 'gap' => 'medium']), 'columns' => [$column]];
+
+        $this->assertNull($this->problem(['version' => 1, 'sections' => [$section]]));
+        // No screens, or a screen without settings, is the same as none.
+        $this->assertNull($this->problem(['version' => 1, 'sections' => [['id' => 's1', 'screens' => [], 'columns' => []]]]));
+        $this->assertNull($this->problem(['version' => 1, 'sections' => [['id' => 's1', 'screens' => ['phone' => []], 'columns' => []]]]));
+    }
+
+    public function test_the_screens_of_a_block_are_checked_even_when_its_settings_are_not(): void
+    {
+        $gone = ['id' => 'b1', 'type' => 'price', 'settings' => []];
+        $stored = self::tree([$gone]);
+
+        // The type was removed: the block may still be hidden or moved.
+        $this->assertNull($this->problem(self::tree([$gone + ['screens' => ['phone' => ['visibility' => 'hidden']]]]), $stored));
+
+        $broken = self::tree([$gone + ['screens' => ['phone' => ['visibility' => 'blinking']]]]);
+        $problem = 'Section 1, column 1, block 1 (price): Phone: The selected Visibility is invalid.';
+
+        $this->assertSame($problem, $this->problem($broken, $broken));
+        $this->assertSame($problem, app(LayoutValidator::class)->problem($broken, $stored, false));
+    }
+
+    /**
+     * @return array<string,array{0:array<array-key,mixed>,1:string}>
+     */
+    public static function brokenScreens(): array
+    {
+        $section = static fn (mixed $screens): array => ['version' => 1, 'sections' => [['id' => 's1', 'screens' => $screens, 'columns' => []]]];
+        $column = static fn (mixed $screens): array => ['version' => 1, 'sections' => [['id' => 's1', 'columns' => [['id' => 'c1', 'screens' => $screens, 'blocks' => []]]]]];
+        $block = static fn (mixed $screens): array => self::tree([self::note() + ['screens' => $screens]]);
+        $inBlock = 'Section 1, column 1, block 1 (Note): ';
+
+        return [
+            'screens that are text' => [$section('phone'), 'Section 1: '.self::BROKEN],
+            'screens that are a list' => [$section([['visibility' => 'hidden']]), 'Section 1: '.self::BROKEN],
+            'a screen nobody has' => [$section(['watch' => []]), 'Section 1: '.self::BROKEN],
+            'a screen that is text' => [$section(['phone' => 'hidden']), 'Section 1: Phone: '.self::BROKEN],
+            'a screen that is a list' => [$section(['tablet' => ['hidden']]), 'Section 1: Tablet: '.self::BROKEN],
+            'a setting of the whole width' => [$section(['desktop' => ['width' => 'full']]), 'Section 1: Desktop: There is no setting “width”.'],
+            'a span of a section' => [$section(['phone' => ['span' => 6]]), 'Section 1: Phone: There is no setting “span”.'],
+            'a visibility nobody offers' => [$section(['tablet' => ['visibility' => 'faded']]), 'Section 1: Tablet: The selected Visibility is invalid.'],
+            'a padding nobody offers' => [$section(['phone' => ['padding' => 'huge']]), 'Section 1: Phone: The selected Space above and below is invalid.'],
+            'a gap between columns nobody offers' => [$section(['phone' => ['gap' => '3rem']]), 'Section 1: Phone: The selected Space between columns is invalid.'],
+            'a place before the first' => [$section(['phone' => ['order' => 0]]), 'Section 1: Phone: The Place on this screen field must be at least 1.'],
+            'a place after the last section' => [$section(['phone' => ['order' => 101]]), 'Section 1: Phone: The Place on this screen field must not be greater than 100.'],
+            'half a place' => [$section(['phone' => ['order' => 1.5]]), 'Section 1: Phone: The Place on this screen field must be an integer.'],
+            'the widest screen first' => [$section(['phone' => ['order' => 0], 'desktop' => ['order' => 101]]), 'Section 1: Desktop: The Place on this screen field must not be greater than 100.'],
+            'screens of a column that are text' => [$column('phone'), 'Section 1, column 1: '.self::BROKEN],
+            'a span of a column on a desktop' => [$column(['desktop' => ['span' => 6]]), 'Section 1, column 1: Desktop: There is no setting “span”.'],
+            'a span too wide for a phone' => [$column(['phone' => ['span' => 13]]), 'Section 1, column 1: Phone: The Width in columns of 12 field must not be greater than 12.'],
+            'a place after the last column' => [$column(['phone' => ['order' => 13]]), 'Section 1, column 1: Phone: The Place on this screen field must not be greater than 12.'],
+            'a padding of a column' => [$column(['phone' => ['padding' => 'small']]), 'Section 1, column 1: Phone: There is no setting “padding”.'],
+            'a gap between blocks nobody offers' => [$column(['phone' => ['gap' => 'huge']]), 'Section 1, column 1: Phone: The selected Space between blocks is invalid.'],
+            'screens of a block that are text' => [$block('phone'), $inBlock.self::BROKEN],
+            'a gap of a block' => [$block(['phone' => ['gap' => 'small']]), $inBlock.'Phone: There is no setting “gap”.'],
+            'a place after the last block' => [$block(['phone' => ['order' => 101]]), $inBlock.'Phone: The Place on this screen field must not be greater than 100.'],
+            // The settings of a section and a column come before their screens; the screens of a block before its settings.
+            'a section badly set up twice' => [['version' => 1, 'sections' => [['id' => 's1', 'settings' => ['height' => 1], 'screens' => 'x', 'columns' => []]]], 'Section 1: There is no setting “height”.'],
+            'a column badly set up twice' => [['version' => 1, 'sections' => [['id' => 's1', 'columns' => [['id' => 'c1', 'settings' => ['height' => 1], 'screens' => 'x', 'blocks' => []]]]]], 'Section 1, column 1: There is no setting “height”.'],
+            'a block badly set up twice' => [self::tree([self::note([]) + ['screens' => ['phone' => ['gap' => 'small']]]]), $inBlock.'Phone: There is no setting “gap”.'],
+        ];
+    }
+
+    /**
+     * @param  array<array-key,mixed>  $layout
+     */
+    #[DataProvider('brokenScreens')]
+    public function test_a_screen_set_up_wrong_is_told_with_its_place(array $layout, string $problem): void
+    {
+        $this->assertSame($problem, $this->problem($layout));
+    }
 
     public function test_a_whole_tree_is_let_in(): void
     {
@@ -582,6 +716,21 @@ final class SiteBuilderTest extends TestCase
         $this->assertArrayNotHasKey('translatable', $props['types'][0]['fields'][1]);
         $this->assertSame(['width', 'tone'], array_column($props['sectionFields'], 'name'));
         $this->assertSame(['span'], array_column($props['columnFields'], 'name'));
+        $this->assertSame(['desktop', 'tablet', 'phone'], array_keys($props['screenFields']));
+
+        foreach ($props['screenFields'] as $screen => $fields) {
+            $this->assertSame(['section', 'column', 'block'], array_keys($fields));
+
+            foreach ($fields as $level => $settings) {
+                $this->assertSame(
+                    array_map(static fn (Field $field): string => $field->getName(), Layout::screenFields($level, $screen)),
+                    array_column($settings, 'name'),
+                );
+            }
+        }
+
+        $this->assertSame(['visibility', 'order', 'gap'], array_column($props['screenFields']['desktop']['column'], 'name'));
+        $this->assertSame(['span', 'visibility', 'order', 'gap'], array_column($props['screenFields']['phone']['column'], 'name'));
         $this->assertSame([100, 12, 100, 1], [$props['maxSections'], $props['maxColumns'], $props['maxBlocks'], $props['version']]);
     }
 
@@ -643,6 +792,7 @@ final class SiteBuilderTest extends TestCase
         ]], $fields['layout']['schema']);
         $this->assertStringStartsWith('The tree of a page built from blocks: {"version": 1, "sections": [', $fields['layout']['note']);
         $this->assertStringContainsString('(docs/site-builder.md)', $fields['layout']['note']);
+        $this->assertStringContainsString('"screens"', $fields['layout']['note']);
         $this->assertStringContainsString('| `layout` | object |', $documentation->markdown(['landings']));
     }
 }
