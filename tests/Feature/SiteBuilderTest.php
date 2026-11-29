@@ -314,6 +314,8 @@ final class SiteBuilderTest extends TestCase
             'a section badly set up twice' => [['version' => 1, 'sections' => [['id' => 's1', 'settings' => ['height' => 1], 'screens' => 'x', 'columns' => []]]], 'Section 1: There is no setting “height”.'],
             'a column badly set up twice' => [['version' => 1, 'sections' => [['id' => 's1', 'columns' => [['id' => 'c1', 'settings' => ['height' => 1], 'screens' => 'x', 'blocks' => []]]]]], 'Section 1, column 1: There is no setting “height”.'],
             'a block badly set up twice' => [self::tree([self::note([]) + ['screens' => ['phone' => ['gap' => 'small']]]]), $inBlock.'Phone: There is no setting “gap”.'],
+            // Who the block is comes before how it looks.
+            'a block with an id taken and bad screens' => [self::tree([self::note(id: 'c1') + ['screens' => 'phone']]), $inBlock.'The identifier “c1” is used twice.'],
         ];
     }
 
