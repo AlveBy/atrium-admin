@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Atrium\Admin\Builder;
 
 use Atrium\Admin\Fields\Field;
+use Closure;
 
 /**
  * A kind of block of the site builder: what the editor asks for and how the
@@ -40,6 +41,42 @@ abstract class BlockType
     }
 
     /**
+     * The setting the rest of the settings depend on, or null: the fields of
+     * a list of records depend on the module it lists.
+     */
+    public function variantBy(): ?string
+    {
+        return null;
+    }
+
+    /**
+     * The further settings per value of variantBy(). A function for each, so
+     * that only the chosen one's fields are made.
+     *
+     * @return array<array-key,Closure(): array<int,Field>>
+     */
+    public function variants(): array
+    {
+        return [];
+    }
+
+    /**
+     * Every field a block with these settings is made of: fields() and those
+     * of the chosen value of variantBy().
+     *
+     * @param  array<array-key,mixed>  $settings
+     * @return array<int,Field>
+     */
+    final public function fieldsFor(array $settings): array
+    {
+        $by = $this->variantBy();
+        $value = $by === null ? null : ($settings[$by] ?? null);
+        $variant = is_string($value) || is_int($value) ? ($this->variants()[$value] ?? null) : null;
+
+        return $variant === null ? $this->fields() : [...$this->fields(), ...$variant()];
+    }
+
+    /**
      * The settings that are written per content language: the tree keeps
      * `{"en": …, "de": …}` for them and the view gets the visitor's one.
      *
@@ -62,6 +99,18 @@ abstract class BlockType
     public function data(array $settings): ?array
     {
         return $settings;
+    }
+
+    /**
+     * data() for a type that has to know where its block is on the page, or
+     * what else the page holds. This is what the site calls.
+     *
+     * @param  array<string,mixed>  $settings
+     * @return array<string,mixed>|null
+     */
+    public function dataFor(array $settings, BlockContext $context): ?array
+    {
+        return $this->data($settings);
     }
 
     /**

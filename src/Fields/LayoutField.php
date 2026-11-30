@@ -39,10 +39,19 @@ class LayoutField extends Field
         $types = [];
 
         foreach (app(BlockTypes::class)->all() as $key => $type) {
+            $variants = [];
+
+            foreach ($type->variants() as $value => $fields) {
+                $variants[$value] = $this->settingsOf($fields(), $type->translatable());
+            }
+
             $types[] = [
                 'type' => (string) $key,
                 'label' => $type->label(),
                 'fields' => $this->settingsOf($type->fields(), $type->translatable()),
+                'variantBy' => $type->variantBy(),
+                // An object in JSON whatever the values are.
+                'variants' => (object) $variants,
             ];
         }
 

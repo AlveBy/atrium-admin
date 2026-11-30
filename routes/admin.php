@@ -12,6 +12,7 @@ use Atrium\Admin\History\Revisions;
 use Atrium\Admin\Http\Controllers\AdminUserController;
 use Atrium\Admin\Http\Controllers\ApiTokenController;
 use Atrium\Admin\Http\Controllers\Auth\LoginController;
+use Atrium\Admin\Http\Controllers\BlockRecordsController;
 use Atrium\Admin\Http\Controllers\BuilderController;
 use Atrium\Admin\Http\Controllers\CacheController;
 use Atrium\Admin\Http\Controllers\DashboardController;
@@ -83,6 +84,9 @@ Route::prefix(config('atrium.prefix', 'admin'))
 
             // What the editor's "Insert" button offers: forms, blocks and other embeds
             Route::get('embeds/{type}', EmbedController::class)->where('type', '[A-Za-z0-9_-]+')->name('admin.embeds');
+
+            // The records a block of the site builder chooses from
+            Route::get('site-builder/records', BlockRecordsController::class)->name('admin.site-builder.records');
 
             // The tree an empty page of the site builder starts with, from a template
             Route::post('site-builder/template', LandingTemplateController::class)->name('admin.site-builder.template');

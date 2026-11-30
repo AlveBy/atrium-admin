@@ -71,6 +71,12 @@ class CheckboxField extends Field
         return $this;
     }
 
+    /** The string the column holds when the box is on, null for a boolean. */
+    public function getCheckedValue(): ?string
+    {
+        return $this->checkedValue;
+    }
+
     protected function getFieldProps(): array
     {
         return [

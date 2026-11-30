@@ -149,11 +149,29 @@ final class LayoutValidator
                 $key === '' => $this->say('invalid'),
                 ! $this->complete => $this->isMap($block['settings'] ?? []) ? null : $this->say('invalid'),
                 $type === null => $this->say('unknown_type', ['type' => $key]),
-                default => $this->settings($block['settings'] ?? [], $type->fields(), $type->translatable()),
+                default => $this->blockSettings($block['settings'] ?? [], $type),
             };
         }
 
         return $problem === null ? null : $this->at('block', $place + ['type' => $type?->label() ?? $key], $problem, $block);
+    }
+
+    /**
+     * A block's settings against the fields of its type. The setting the rest
+     * depend on is told first: with a wrong one they are all unknown.
+     */
+    private function blockSettings(mixed $settings, BlockType $type): ?string
+    {
+        $given = is_array($settings) ? $settings : [];
+
+        foreach ($type->fields() as $field) {
+            if ($field->getName() === $type->variantBy()
+                && ($problem = $this->value($field, $given, $field->getName(), $field->getLabel(), true)) !== null) {
+                return $problem;
+            }
+        }
+
+        return $this->settings($settings, $type->fieldsFor($given), $type->translatable());
     }
 
     /**

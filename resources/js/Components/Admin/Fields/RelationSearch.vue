@@ -4,7 +4,7 @@
  * Copyright (c) 2026 AlveBy. Licensed under the MIT License, see LICENSE.
  */
 
-import { computed, nextTick, onBeforeUnmount, reactive, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { ajaxHeaders } from '@atrium/Support/csrf'
 import { t } from '@atrium/Support/i18n'
 
@@ -16,7 +16,9 @@ import { t } from '@atrium/Support/i18n'
  *
  * A combobox in the WAI-ARIA sense: arrows move through the list, Enter
  * picks, Escape closes it. The chosen records are chips above the box;
- * `selected` names the ones chosen before the form was opened.
+ * `selected` names the ones chosen before the form was opened; one it does
+ * not name (a block's setting has no record to bring names from) is asked for
+ * by its value.
  */
 const props = defineProps({
     modelValue: { type: [Array, String, Number, null], default: null },
@@ -68,22 +70,35 @@ let ticket = 0
 const listId = computed(() => `${props.inputId}-options`)
 const optionId = (index) => `${props.inputId}-option-${index}`
 
+/** One page of the records for a text; their names are remembered. */
+async function request(text, number) {
+    const params = new URLSearchParams({ q: text, page: String(number) })
+    const separator = props.searchUrl.includes('?') ? '&' : '?'
+    const response = await fetch(`${props.searchUrl}${separator}${params}`, { headers: ajaxHeaders(), credentials: 'same-origin' })
+    if (!response.ok) throw new Error(String(response.status))
+    const body = await response.json()
+    const rows = Array.isArray(body.data) ? body.data : []
+    rows.forEach((row) => names.set(String(row.value), row.label))
+
+    return { rows, more: body.more === true }
+}
+
+// Without an answer the chip keeps the number.
+onMounted(() => values.value
+    .filter((value) => !names.has(String(value)))
+    .forEach((value) => request(String(value), 1).catch(() => {})))
+
 async function load(next) {
     const mine = ++ticket
     loading.value = true
     failed.value = false
 
     try {
-        const params = new URLSearchParams({ q: query.value, page: String(next) })
-        const separator = props.searchUrl.includes('?') ? '&' : '?'
-        const response = await fetch(`${props.searchUrl}${separator}${params}`, { headers: ajaxHeaders(), credentials: 'same-origin' })
-        if (!response.ok) throw new Error(String(response.status))
-        const body = await response.json()
+        const found = await request(query.value, next)
         if (mine !== ticket) return
-        const rows = Array.isArray(body.data) ? body.data : []
-        rows.forEach((row) => names.set(String(row.value), row.label))
+        const rows = found.rows
         results.value = next === 1 ? rows : [...results.value, ...rows]
-        more.value = body.more === true
+        more.value = found.more
         page.value = next
     } catch (e) {
         if (mine !== ticket) return

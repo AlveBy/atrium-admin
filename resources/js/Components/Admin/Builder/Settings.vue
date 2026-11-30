@@ -16,7 +16,9 @@ import { t } from '@atrium/Support/i18n'
  * The settings of the selected node: the fields of a block's type, of a
  * section or of a column, those of the chosen screen width, and for a block the
  * column it is in. On a tablet and a phone the settings of the width come
- * first, and what holds on every screen follows.
+ * first, and what holds on every screen follows. A type may have further
+ * fields for the value of one of its settings (the module of a list), and
+ * fields of one `group` stand together under its name, folded away.
  */
 const props = defineProps({
     tree: { type: [Object, Array, String], default: null },
@@ -50,15 +52,31 @@ const fields = computed(() => {
         return props.columnFields.filter((field) => !perScreen.value.some((own) => own.name === field.name))
     }
 
-    return type.value?.fields ?? []
+    const block = type.value
+    if (!block) return []
+
+    const chosen = object(found.value.node.settings)[block.variantBy]
+    const variant = Object.hasOwn(object(block.variants), chosen) ? block.variants[chosen] : []
+
+    return [...block.fields, ...variant.map((field) => ({ ...field, variant: chosen }))]
 })
 
 /** A node's fields, under names of their own: two text blocks do not share inputs. */
 const entries = computed(() => fields.value.map((field) => ({
+    // Two choices may have a setting of one name: each has an input of its own.
+    key: `${field.variant ?? ''}:${field.name}`,
     setting: field.name,
+    group: field.attributes?.group ?? '',
     field: { ...field, name: `layout-${found.value.node.id}-${field.name}`, disabled: field.disabled || props.disabled },
     value: initialValue(field, object(found.value.node.settings)[field.name]),
 })))
+
+/** The fields of no group as they come, then each group with how many of its are set. */
+const groups = computed(() => [...new Set(['', ...entries.value.map((entry) => entry.group)])].map((name) => {
+    const own = entries.value.filter((entry) => entry.group === name)
+
+    return { name, entries: own, set: own.filter((entry) => entry.value !== '' && entry.value !== null).length }
+}))
 
 const title = computed(() => {
     const at = found.value
@@ -109,14 +127,26 @@ watch(() => [props.selected, found.value?.column?.id], () => { chosen.value = fo
 
                 <div v-if="entries.length" class="space-y-4">
                     <h3 v-if="narrow" class="text-sm font-semibold text-fg">{{ t('builder.screens.every') }}</h3>
-                    <div v-for="entry in entries" :key="entry.field.name" :dusk="`layout-setting-${entry.setting}`">
-                        <FormField
-                            :field="entry.field"
-                            :model-value="entry.value"
-                            :errors="noErrors"
-                            @update:model-value="emit('set', { id: found.node.id, name: entry.setting, value: $event })"
-                        />
-                    </div>
+                    <component
+                        :is="group.name ? 'details' : 'div'"
+                        v-for="group in groups"
+                        :key="group.name"
+                        class="space-y-4"
+                        :class="{ 'rounded-md border border-field px-3 py-2': group.name }"
+                        :dusk="group.name ? 'layout-setting-group' : undefined"
+                    >
+                        <summary v-if="group.name" class="cursor-pointer rounded text-sm font-semibold text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+                            {{ group.set ? `${group.name} (${group.set})` : group.name }}
+                        </summary>
+                        <div v-for="entry in group.entries" :key="entry.key" :dusk="`layout-setting-${entry.setting}`">
+                            <FormField
+                                :field="entry.field"
+                                :model-value="entry.value"
+                                :errors="noErrors"
+                                @update:model-value="emit('set', { id: found.node.id, name: entry.setting, value: $event })"
+                            />
+                        </div>
+                    </component>
                 </div>
 
                 <ScreenSettings

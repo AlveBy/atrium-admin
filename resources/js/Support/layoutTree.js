@@ -176,6 +176,24 @@ export function setSetting(tree, version, id, name, value) {
 }
 
 /**
+ * Chooses what the further settings of a block depend on (a block type's
+ * `variantBy`). Those of the choice before go with it; the `shared` ones,
+ * which every choice has, stay. Choosing the same again changes nothing.
+ */
+export function setVariant(tree, version, id, name, value, shared) {
+    const found = locate(tree, id);
+
+    return changed(tree, version, (next) => {
+        const [items, index] = siblings(next, found);
+        const settings = object(items[index].settings);
+        const kept = settings[name] === value
+            ? settings
+            : Object.fromEntries(Object.entries(settings).filter(([key]) => shared.includes(key)));
+        items[index].settings = { ...kept, [name]: value };
+    });
+}
+
+/**
  * What a node has on a screen: set there, or on a wider screen. The width of
  * a column is its own `span` on a desktop, and on a phone it is the whole row
  * until the phone has one. Null for a place nobody asked for.

@@ -23,7 +23,8 @@ export function useContentLocale(fields) {
     // The switch only makes sense with something to switch: a translatable
     // field, or a block of a layout field with a translatable setting.
     const showSwitcher = computed(() => locales.value.length > 1 && fields().some((field) => field.translatable
-        || field.types?.some?.((type) => type.fields?.some((setting) => setting.translatable))));
+        || field.types?.some?.((type) => [type.fields ?? [], ...Object.values(type.variants ?? {})]
+            .some((settings) => settings.some((setting) => setting.translatable)))));
 
     return { locale, locales, showSwitcher };
 }

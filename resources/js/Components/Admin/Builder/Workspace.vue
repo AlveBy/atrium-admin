@@ -216,7 +216,12 @@ function removeNode(id) {
 }
 
 function setSetting({ id, name, value }) {
-    emit('update:modelValue', layout.setSetting(tree.value, props.version, id, name, value))
+    const node = layout.locate(tree.value, id)?.node
+    const type = props.types.find((item) => item.type === node?.type)
+
+    emit('update:modelValue', type?.variantBy === name
+        ? layout.setVariant(tree.value, props.version, id, name, value, type.fields.map((field) => field.name))
+        : layout.setSetting(tree.value, props.version, id, name, value))
 }
 
 function setScreenSetting({ id, name, value }) {
