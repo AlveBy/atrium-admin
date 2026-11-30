@@ -20,6 +20,7 @@ use Atrium\Admin\Tests\Fixtures\Post;
 use Atrium\Admin\Tests\TestCase;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Str;
 
 /**
@@ -222,6 +223,15 @@ final class EventCatalogueTest extends TestCase
     {
         $this->assertSame(':module: a record was created', Event::make('acme.x')->label('atrium::events.created')->labelText());
         $this->assertSame('acme.x', Event::make('acme.x')->labelText());
+    }
+
+    public function test_a_label_named_like_a_translation_file_stays_as_written(): void
+    {
+        // What a disk that ignores case does, on any disk: __('Orders') reads
+        // lang/en/orders.php and answers with the whole file.
+        Lang::addLines(['Orders.title' => 'Orders'], 'en');
+
+        $this->assertSame('Orders', Event::make('acme.x')->label('Orders')->labelText());
     }
 
     public function test_the_site_is_the_subjects_own(): void

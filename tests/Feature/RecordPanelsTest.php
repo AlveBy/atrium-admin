@@ -19,6 +19,7 @@ use Atrium\Admin\Tests\Fixtures\Post;
 use Atrium\Admin\Tests\TestCase;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\Lang;
 use Inertia\Testing\AssertableInertia;
 use InvalidArgumentException;
 
@@ -107,6 +108,16 @@ final class RecordPanelsTest extends TestCase
 
         $this->assertSame('Сохранить', Panel::make('acme.saved')->label('atrium::common.save')->labelText());
         $this->assertSame('acme.raw', Panel::make('acme.raw')->labelText());
+    }
+
+    public function test_a_label_named_like_a_translation_file_stays_as_written(): void
+    {
+        // What a disk that ignores case does, on any disk: __('Time') reads
+        // lang/en/time.php and answers with the whole file.
+        Lang::addLines(['Time.title' => 'Time'], 'en');
+        Hook::register('atrium.ui.panels', 'acme.time', Panel::make('acme.time')->label('Time')->html('acme::panel'));
+
+        $this->assertSame(['Time'], array_column($this->panelsOnThePost($this->admin()), 'label'));
     }
 
     public function test_a_panel_with_a_permission_is_only_for_those_who_have_it(): void

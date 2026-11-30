@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Atrium\Admin\Extensions;
 
 use Atrium\Admin\Models\AdminUser;
+use Atrium\Admin\Support\Menu;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
 
@@ -158,6 +159,6 @@ final class Panel
     /** The heading in the language of the panel. */
     public function labelText(): string
     {
-        return (string) __($this->label);
+        return Menu::translated($this->label);
     }
 }

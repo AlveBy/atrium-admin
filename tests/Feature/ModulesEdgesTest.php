@@ -15,6 +15,7 @@ use Atrium\Admin\Modules\Modules;
 use Atrium\Admin\Support\PublicUrl;
 use Atrium\Admin\Tests\Fixtures\Handbook;
 use Atrium\Admin\Tests\TestCase;
+use Illuminate\Support\Facades\Lang;
 use stdClass;
 
 final class ModulesEdgesTest extends TestCase
@@ -24,6 +25,20 @@ final class ModulesEdgesTest extends TestCase
         PublicUrl::forgetPaths();
 
         parent::tearDown();
+    }
+
+    public function test_a_title_that_is_a_translation_key_is_translated(): void
+    {
+        $this->assertSame('Trash', (new Module('acme/bin', title: 'atrium::menu.trash'))->label());
+    }
+
+    public function test_a_title_named_like_a_translation_file_stays_as_written(): void
+    {
+        // What a disk that ignores case does, on any disk: __('Orders') reads
+        // lang/en/orders.php and answers with the whole file.
+        Lang::addLines(['Orders.title' => 'Orders'], 'en');
+
+        $this->assertSame('Orders', (new Module('acme/shop', title: 'Orders'))->label());
     }
 
     public function test_a_module_without_a_demo_has_nothing_to_seed(): void

@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Atrium\Admin\Extensions;
 
+use Atrium\Admin\Support\Menu;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
 
@@ -102,7 +103,7 @@ final class Event
 
     public function labelText(): string
     {
-        return (string) __($this->label);
+        return Menu::translated($this->label);
     }
 
     /**

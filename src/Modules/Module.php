@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Atrium\Admin\Modules;
 
+use Atrium\Admin\Support\Menu;
 use Illuminate\Support\Str;
 
 /**
@@ -118,7 +119,7 @@ final class Module
      */
     public function label(): string
     {
-        return $this->title !== '' ? (string) __($this->title) : Str::headline($this->key());
+        return $this->title !== '' ? Menu::translated($this->title) : Str::headline($this->key());
     }
 
     /**

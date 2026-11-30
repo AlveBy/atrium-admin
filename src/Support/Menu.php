@@ -115,7 +115,7 @@ final class Menu
     }
 
     /**
-     * A menu label in the language of the panel: a translation key is
+     * A label in the language of the panel: a translation key is
      * translated, plain text stays as it is. So does a label that names a
      * translation file — "Articles" and lang/en/articles.php on a disk that
      * ignores case, as on macOS — for which __() answers with the whole file.
