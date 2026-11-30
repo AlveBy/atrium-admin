@@ -12,6 +12,7 @@ namespace Atrium\Admin\Api;
 use Atrium\Admin\Http\Controllers\AdminController;
 use Atrium\Admin\Http\Controllers\ResourceController;
 use Atrium\Admin\Resources\ResourceRegistry;
+use Atrium\Admin\Support\Menu;
 use Illuminate\Routing\Router;
 use ReflectionClass;
 
@@ -101,7 +102,7 @@ final class ApiResources
      *
      * People do not recognise the model label — they look for a section by its
      * menu entry. A module that is not in the menu is labelled by its model.
-     * Menu labels may be translation keys, hence __().
+     * Menu labels may be translation keys, hence Menu::translated().
      */
     public function label(string $key): string
     {
@@ -109,12 +110,12 @@ final class ApiResources
 
         foreach (config('atrium.menu', []) as $item) {
             if (($item['route'] ?? null) === $route) {
-                return __($item['label']);
+                return Menu::translated($item['label']);
             }
 
             foreach ($item['children'] ?? [] as $child) {
                 if (($child['route'] ?? null) === $route) {
-                    return __($item['label']).' / '.__($child['label']);
+                    return Menu::translated($item['label']).' / '.Menu::translated($child['label']);
                 }
             }
         }

@@ -115,8 +115,19 @@ final class Menu
     }
 
     /**
-     * Labels may be translation keys; plain text passes through __() as is.
-     *
+     * A menu label in the language of the panel: a translation key is
+     * translated, plain text stays as it is. So does a label that names a
+     * translation file — "Articles" and lang/en/articles.php on a disk that
+     * ignores case, as on macOS — for which __() answers with the whole file.
+     */
+    public static function translated(string $label): string
+    {
+        $line = __($label);
+
+        return is_string($line) ? $line : $label;
+    }
+
+    /**
      * @param  array<int, array<string, mixed>>  $items
      * @return array<int, array<string, mixed>>
      */
@@ -124,7 +135,7 @@ final class Menu
     {
         return array_map(function (array $item): array {
             if (is_string($item['label'] ?? null)) {
-                $item['label'] = __($item['label']);
+                $item['label'] = self::translated($item['label']);
             }
 
             if (is_array($item['children'] ?? null)) {
