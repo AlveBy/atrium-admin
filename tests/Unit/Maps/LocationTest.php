@@ -122,6 +122,7 @@ final class LocationTest extends TestCase
             'two corners' => [[[1, 2], [3, 4]]],
             'a corner that is no point' => [[[1, 2], [3, 4], [5, 6], 'here']],
             'a corner off the globe' => [[[1, 2], [3, 4], [91, 6], [7, 8]]],
+            'corners written as two digits' => [['12', '34', '56']],
         ];
     }
 
