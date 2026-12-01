@@ -48,7 +48,7 @@ final class Templates
     /** @var array<class-string<Model>,Closure():array<string,string>> */
     private array $sources = [];
 
-    /** @var array<string,array<string,string>> the views found by module */
+    /** @var array<string,array<string,array<string,string>>> the views found, by module and the roots looked in */
     private array $found = [];
 
     /** The choice in the form being saved. */
@@ -290,7 +290,9 @@ final class Templates
     {
         $module = $this->module($model);
         $given = isset($this->sources[$model]) ? ($this->sources[$model])() : [];
-        $files = $this->found[$module] ??= $this->discover($module);
+        // The roots may depend on the site: what was found is kept for each set of them.
+        $prefixes = $this->prefixes();
+        $files = $this->found[$module][implode('|', $prefixes)] ??= $this->discover($module, $prefixes);
         $config = config('atrium.templates.'.$module, []);
         $views = [];
 
@@ -310,13 +312,14 @@ final class Templates
      * Key => view of the files of the module's folder and of the shared one,
      * in every root: the first to have a key keeps it.
      *
+     * @param  array<int,string>  $prefixes
      * @return array<string,string>
      */
-    private function discover(string $module): array
+    private function discover(string $module, array $prefixes): array
     {
         $found = [];
 
-        foreach ($this->prefixes() as $prefix) {
+        foreach ($prefixes as $prefix) {
             foreach ([$module, self::SHARED] as $folder) {
                 foreach ($this->names($prefix, $folder) as $name) {
                     $found[$name] ??= $prefix.'templates.'.$folder.'.'.$name;

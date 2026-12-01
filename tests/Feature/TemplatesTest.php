@@ -242,6 +242,30 @@ final class TemplatesTest extends TestCase
         $this->assertSame(['wide', 'late'], array_keys($this->templates()->available(Post::class)));
     }
 
+    public function test_roots_that_depend_on_the_request_are_looked_in_each_time_they_change(): void
+    {
+        foreach (['one', 'two'] as $name) {
+            mkdir($this->views."/{$name}/templates/posts", 0777, true);
+            file_put_contents($this->views."/{$name}/templates/posts/{$name}.blade.php", '{{-- Template: Own --}}');
+            view()->addNamespace($name, $this->views.'/'.$name);
+        }
+
+        $root = 'one::';
+        $this->templates()->roots(static function () use (&$root): array {
+            return [$root];
+        });
+
+        $this->assertSame(['one'], array_keys($this->templates()->available(Post::class)));
+        // Each module has a folder of its own under the same roots.
+        $this->assertSame([], $this->templates()->available(Label::class));
+
+        $root = 'two::';
+        $this->assertSame(['two'], array_keys($this->templates()->available(Post::class)));
+
+        $root = 'one::';
+        $this->assertSame(['one'], array_keys($this->templates()->available(Post::class)));
+    }
+
     public function test_the_templates_are_looked_for_again_after_forget(): void
     {
         $this->template('templates/posts/wide');
