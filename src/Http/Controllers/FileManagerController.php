@@ -96,7 +96,7 @@ class FileManagerController extends Controller
         }
 
         $disk = config('atrium.uploads.disk', 'public');
-        $directory = config('atrium.uploads.directory', 'uploads').'/'.date('Y/m');
+        $directory = config('atrium.uploads.directory', 'uploads').'/'.now()->format('Y/m');
 
         $path = $file->storeAs($directory, Str::uuid().'.'.$extension, $disk);
 
