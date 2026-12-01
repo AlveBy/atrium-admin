@@ -186,7 +186,8 @@ export function setVariant(tree, version, id, name, value, shared) {
     return changed(tree, version, (next) => {
         const [items, index] = siblings(next, found);
         const settings = object(items[index].settings);
-        const kept = settings[name] === value
+        // Nothing stored and the empty choice are one and the same.
+        const kept = (settings[name] ?? '') === (value ?? '')
             ? settings
             : Object.fromEntries(Object.entries(settings).filter(([key]) => shared.includes(key)));
         items[index].settings = { ...kept, [name]: value };

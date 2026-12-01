@@ -483,12 +483,20 @@ return [
     | Map Settings
     |--------------------------------------------------------------------------
     |
-    | API keys for map services.
+    | The provider and the keys are set per site on the "Maps" screen of the
+    | panel; the keys here serve the sites that left them empty. The addresses
+    | say where the browser takes maps from: change them for a tile server or
+    | an address search of your own (docs/maps.md).
     |
     */
     'maps' => [
         'yandex_api_key' => env('YANDEX_MAPS_API_KEY'),
         'google_api_key' => env('GOOGLE_MAPS_API_KEY'),
+        'osm_tiles' => env('ATRIUM_MAPS_TILES'),
+        'osm_attribution' => env('ATRIUM_MAPS_ATTRIBUTION'),
+        'osm_search' => env('ATRIUM_MAPS_SEARCH'),
+        'yandex_script' => env('ATRIUM_MAPS_YANDEX_SCRIPT'),
+        'google_script' => env('ATRIUM_MAPS_GOOGLE_SCRIPT'),
     ],
 
     /*

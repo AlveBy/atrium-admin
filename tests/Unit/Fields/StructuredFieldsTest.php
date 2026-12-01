@@ -79,45 +79,65 @@ final class StructuredFieldsTest extends FieldTestCase
         $this->assertSame($passes, $this->passes(SlugField::make('code'), $value));
     }
 
-    public function test_a_map_shows_yandex_around_moscow_by_default(): void
+    public function test_a_map_shows_openstreetmap_around_moscow_by_default(): void
     {
-        config(['atrium.maps.yandex_api_key' => 'yandex-key', 'atrium.maps.google_api_key' => 'google-key']);
-
         $field = MapField::make('location');
         $array = $field->toArray();
 
         $this->assertSame('map', $field->getType());
-        $this->assertSame('yandex', $array['mapType']);
+        $this->assertSame('osm', $array['map']['provider']);
+        $this->assertNull($array['map']['apiKey']);
         $this->assertSame(55.7558, $array['defaultLat']);
         $this->assertSame(37.6173, $array['defaultLng']);
         $this->assertSame(10, $array['defaultZoom']);
         $this->assertTrue($array['searchEnabled']);
-        $this->assertSame('yandex-key', $array['apiKey']);
+        $this->assertFalse($array['areaEnabled']);
         $this->assertSame(['nullable'], $field->getValidationRules());
     }
 
     /**
-     * @return array<string, array{\Closure(MapField):MapField, string, string|null}>
+     * @return array<string, array{\Closure(MapField):MapField, string, string, string|null}>
      */
     public static function providers(): array
     {
         return [
-            'google' => [fn (MapField $f): MapField => $f->google(), 'google', 'google-key'],
-            'yandex again' => [fn (MapField $f): MapField => $f->google()->yandex(), 'yandex', 'yandex-key'],
-            'by name' => [fn (MapField $f): MapField => $f->mapType('google'), 'google', 'google-key'],
-            'an unknown one gets the google key' => [fn (MapField $f): MapField => $f->mapType('osm'), 'osm', 'google-key'],
+            'google' => [fn (MapField $f): MapField => $f->google(), 'google', 'google', 'google-key'],
+            'yandex' => [fn (MapField $f): MapField => $f->yandex(), 'yandex', 'yandex', 'yandex-key'],
+            'the last said wins' => [fn (MapField $f): MapField => $f->google()->yandex(), 'yandex', 'yandex', 'yandex-key'],
+            'by name' => [fn (MapField $f): MapField => $f->mapType('google'), 'google', 'google', 'google-key'],
+            'openstreetmap needs no key' => [fn (MapField $f): MapField => $f->google()->osm(), 'osm', 'osm', null],
+            'an unknown one is not taken' => [fn (MapField $f): MapField => $f->mapType('here'), 'osm', 'osm', null],
         ];
     }
 
     #[DataProvider('providers')]
-    public function test_the_map_gets_the_key_of_its_provider(\Closure $configure, string $type, ?string $key): void
+    public function test_the_map_gets_its_provider_and_only_that_ones_key(\Closure $configure, string $chosen, string $provider, ?string $key): void
     {
         config(['atrium.maps.yandex_api_key' => 'yandex-key', 'atrium.maps.google_api_key' => 'google-key']);
 
         $array = $configure(MapField::make('location'))->toArray();
 
-        $this->assertSame($type, $array['mapType']);
-        $this->assertSame($key, $array['apiKey']);
+        $this->assertSame($chosen, $array['map']['chosen']);
+        $this->assertSame($provider, $array['map']['provider']);
+        $this->assertSame($key, $array['map']['apiKey']);
+    }
+
+    public function test_a_map_whose_provider_has_no_key_is_openstreetmap(): void
+    {
+        config(['atrium.maps.yandex_api_key' => null, 'atrium.maps.google_api_key' => '']);
+
+        $yandex = MapField::make('location')->yandex()->toArray()['map'];
+        $google = MapField::make('location')->google()->toArray()['map'];
+
+        $this->assertSame(['osm', 'yandex', null], [$yandex['provider'], $yandex['chosen'], $yandex['apiKey']]);
+        $this->assertSame(['osm', 'google', null], [$google['provider'], $google['chosen'], $google['apiKey']]);
+    }
+
+    public function test_a_map_takes_an_area_when_asked_to(): void
+    {
+        $this->assertTrue(MapField::make('location')->area()->toArray()['areaEnabled']);
+        $this->assertFalse(MapField::make('location')->area()->area(false)->toArray()['areaEnabled']);
+        $this->assertTrue(MapField::make('location')->searchEnabled(false)->searchEnabled()->toArray()['searchEnabled']);
     }
 
     public function test_a_map_takes_its_centre_zoom_and_search(): void
@@ -139,13 +159,14 @@ final class StructuredFieldsTest extends FieldTestCase
             'JSON' => ['{"lat":53.9,"lng":27.56,"address":"Минск"}', ['lat' => 53.9, 'lng' => 27.56, 'address' => 'Минск']],
             'already an array' => [['lat' => 1.5, 'lng' => 2.5], ['lat' => 1.5, 'lng' => 2.5]],
             'null' => [null, null],
-            'a Bitrix comma string is not JSON' => ['61.79862,34.368981', null],
+            'a Bitrix comma string stays as it is' => ['61.79862,34.368981', '61.79862,34.368981'],
+            'text that is no point' => ['Petrozavodsk', null],
             'empty string' => ['', null],
         ];
     }
 
     #[DataProvider('points')]
-    public function test_a_map_point_is_saved_as_an_array(mixed $value, mixed $expected): void
+    public function test_a_map_point_is_transformed_without_losing_it(mixed $value, mixed $expected): void
     {
         $this->assertSame($expected, MapField::make('location')->transformValue($value));
     }

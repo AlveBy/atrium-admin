@@ -102,8 +102,8 @@ final class ApiDocumentation
      * A field as an API client sees it: what JSON to send and what it means.
      *
      * Field properties are picked selectively rather than the whole toArray():
-     * it contains, for example, the maps API key, which has no place in public
-     * documentation.
+     * it contains, for example, the maps API key (a map field's `map`), which
+     * has no place in public documentation.
      *
      * @return array<string,mixed>
      */
@@ -137,7 +137,7 @@ final class ApiDocumentation
             'slug' => $this->set($doc, ['type' => 'string', 'pattern' => '^[a-z0-9-]+$'], 'For the page URL: Latin letters, digits and hyphens. Empty — built from the name.'),
             'content', 'wysiwyg' => $this->set($doc, ['type' => 'string'], 'HTML: p, h2, h3, ul, ol, li, a, b, i, img, table.'),
             'color' => $this->set($doc, ['type' => 'string'], 'Colour, e.g. #1e88e5.'),
-            'map' => $this->set($doc, ['type' => 'string'], 'Coordinates "latitude,longitude", e.g. 51.5074,-0.1278.'),
+            'map' => $this->mapSchema($doc, $props['areaEnabled']),
             'image', 'file' => $this->set($doc, ['type' => 'string'], 'File URL: upload the file via POST /files and use `url` from the response.'),
             'gallery' => $this->set($doc, ['type' => 'array', 'items' => ['type' => 'string']], 'List of file URLs, each uploaded via POST /files.'),
             'repeatable' => $this->set($doc, ['type' => 'array', 'items' => $this->repeatableItem($props['itemType'] ?? 'text')], $this->repeatableNote($props['itemType'] ?? 'text')),
@@ -217,6 +217,13 @@ final class ApiDocumentation
         }
 
         return $doc;
+    }
+
+    private function mapSchema(array $doc, bool $area): array
+    {
+        return $area
+            ? $this->set($doc, ['type' => 'object'], 'A point and the area around it: {"lat": 51.5074, "lng": -0.1278, "area": [[51.50, -0.13], [51.51, -0.12], [51.50, -0.11]]}.')
+            : $this->set($doc, ['type' => 'string'], 'Coordinates "latitude,longitude", e.g. 51.5074,-0.1278.');
     }
 
     private function repeatableItem(string $itemType): array

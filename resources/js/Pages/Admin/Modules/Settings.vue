@@ -6,7 +6,9 @@
 
 /**
  * A module's settings: the fields of its ModuleSettings class. For a module
- * with per-site settings, those of the site chosen in the header.
+ * with per-site settings, those of the site chosen in the header. The panel's
+ * own settings (the maps) use it too; they have no package and no way back
+ * to the list of modules.
  */
 import { computed, provide, ref } from 'vue'
 import { useForm, router, Link, Head } from '@inertiajs/vue3'
@@ -47,6 +49,9 @@ const run = (action) => {
     })
 }
 
+// Where "back" and "cancel" lead: the modules, or the dashboard for the panel's own settings.
+const back = computed(() => route(props.module.name ? 'admin.modules.index' : 'admin.dashboard'))
+
 const submit = () => {
     form.submit('put', route('admin.modules.settings.update', props.module.key), { preserveScroll: true })
 }
@@ -54,8 +59,8 @@ const submit = () => {
 
 <template>
     <Head :title="title" />
-    <div class="mb-6">
-        <Link :href="route('admin.modules.index')" class="text-muted hover:text-accent">{{ $t('menu.modules') }}</Link>
+    <div v-if="module.name" class="mb-6">
+        <Link :href="back" class="text-muted hover:text-accent">{{ $t('menu.modules') }}</Link>
     </div>
 
     <div class="max-w-4xl">
@@ -88,7 +93,7 @@ const submit = () => {
                         >{{ action.label }}</AdminButton>
                     </div>
                     <div class="flex items-center space-x-3">
-                        <AdminButton :href="route('admin.modules.index')" variant="secondary">{{ $t('common.cancel') }}</AdminButton>
+                        <AdminButton :href="back" variant="secondary">{{ $t('common.cancel') }}</AdminButton>
                         <AdminButton data-action="save" type="submit" :loading="form.processing">{{ $t('common.save') }}</AdminButton>
                     </div>
                 </div>

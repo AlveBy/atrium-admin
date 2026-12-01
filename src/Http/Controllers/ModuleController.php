@@ -167,12 +167,14 @@ class ModuleController extends Controller
     {
         [$found, $declaration] = $this->resolve($request, $module);
         $siteId = $this->settings->siteId($declaration);
+        $label = $found?->label() ?? __("atrium::{$module}.title");
 
         $secrets = $declaration->secrets();
-        $masks = $this->masks($declaration, $found->key(), $siteId);
+        $masks = $this->masks($declaration, $module, $siteId);
 
         return Inertia::render('Admin/Modules/Settings', [
-            'module' => ['key' => $found->key(), 'name' => $found->name, 'label' => $found->label()],
+            // No package behind the settings of the panel itself.
+            'module' => ['key' => $module, 'name' => $found?->name, 'label' => $label],
             'description' => $declaration->description(),
             'fields' => array_map(static function (Field $field) use ($masks): array {
                 $props = $field->toArray();
@@ -181,9 +183,9 @@ class ModuleController extends Controller
             }, $declaration->fields()),
             'actions' => $declaration instanceof HasActions ? $declaration->actions() : [],
             // A secret never goes back to the screen: its mask is the placeholder.
-            'values' => (object) array_diff_key($this->settings->stored($found->key(), $siteId), array_flip($secrets)),
+            'values' => (object) array_diff_key($this->settings->stored($module, $siteId), array_flip($secrets)),
             'site' => $declaration->perSite ? app(Sites::class)->find($siteId)?->only(['id', 'name']) : null,
-            'title' => __('atrium::modules.settings_title', ['module' => $found->label()]),
+            'title' => __('atrium::modules.settings_title', ['module' => $label]),
         ]);
     }
 
@@ -216,9 +218,12 @@ class ModuleController extends Controller
             }
         }
 
-        $this->settings->save($found->key(), $values);
+        $this->settings->save($module, $values);
 
-        return redirect()->route('admin.modules.settings', $found->key())->with('success', __('atrium::modules.saved'));
+        // The panel's own settings have a screen of their own in the menu: back to the one sent from.
+        $screen = $found === null ? back() : redirect()->route('admin.modules.settings', $module);
+
+        return $screen->with('success', __('atrium::modules.saved'));
     }
 
     /**
@@ -307,14 +312,16 @@ class ModuleController extends Controller
     }
 
     /**
-     * @return array{0:Module,1:ModuleSettings}
+     * The settings of a key and the module they are of (null for the panel's own).
+     *
+     * @return array{0:?Module,1:ModuleSettings}
      */
     private function resolve(Request $request, string $key): array
     {
         $module = $this->modules->findByKey($key);
         $declaration = $this->settings->declaration($key);
 
-        abort_if($module === null || $declaration === null, 404);
+        abort_if($declaration === null, 404);
         abort_unless($this->permissions->canSetUp($this->user($request), $key), 403, __('atrium::permissions.forbidden'));
 
         return [$module, $declaration];

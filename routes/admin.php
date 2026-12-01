@@ -32,6 +32,7 @@ use Atrium\Admin\Http\Controllers\RoleController;
 use Atrium\Admin\Http\Controllers\SiteController;
 use Atrium\Admin\Http\Controllers\ThemeController;
 use Atrium\Admin\Http\Controllers\TrashController;
+use Atrium\Admin\Maps\Maps;
 use Atrium\Admin\Models\AdminUser;
 use Atrium\Admin\Resources\ResourceRegistry;
 use Atrium\Admin\Transfer\Availability;
@@ -129,6 +130,9 @@ Route::prefix(config('atrium.prefix', 'admin'))
 
             // Roles of administrators — superadmins only
             Route::resource('roles', RoleController::class)->except(['show'])->names('admin.roles');
+
+            // The maps' providers and keys: settings of the panel itself — superadmins only
+            Route::get('map-settings', [ModuleController::class, 'settings'])->defaults('module', Maps::MODULE)->name('admin.map-settings.index');
 
             // Installed module packages and their settings
             Route::get('modules', [ModuleController::class, 'index'])->name('admin.modules.index');

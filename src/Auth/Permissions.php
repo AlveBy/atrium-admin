@@ -317,7 +317,8 @@ final class Permissions
             return self::NOBODY;
         }
 
-        if (str_starts_with($routeName, 'admin.roles.') || str_starts_with($routeName, 'admin.cache.')) {
+        // A hyphen, so that no module's routes are caught.
+        if (str_starts_with($routeName, 'admin.roles.') || str_starts_with($routeName, 'admin.cache.') || str_starts_with($routeName, 'admin.map-settings.')) {
             return self::SUPERADMIN;
         }
 

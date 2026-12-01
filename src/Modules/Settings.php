@@ -10,6 +10,8 @@ declare(strict_types=1);
 namespace Atrium\Admin\Modules;
 
 use Atrium\Admin\Cache\RecordCache;
+use Atrium\Admin\Maps\Maps;
+use Atrium\Admin\Maps\MapSettings;
 use Atrium\Admin\Models\Site;
 use Atrium\Admin\Support\Sites;
 use Illuminate\Contracts\Encryption\DecryptException;
@@ -32,6 +34,9 @@ use Illuminate\Support\Facades\DB;
 final class Settings
 {
     public const TABLE = 'admin_module_settings';
+
+    /** Settings of the panel itself, by key; an installed module of that key comes first. */
+    private const CORE = [Maps::MODULE => MapSettings::class];
 
     /** @var array<string,array<int,array<string,mixed>>> module key => site id (0: every site) => values */
     private array $stored = [];
@@ -160,7 +165,7 @@ final class Settings
     }
 
     /**
-     * The settings an installed module declares, or null.
+     * The settings an installed module (or the panel itself) declares, or null.
      */
     public function declaration(string $module): ?ModuleSettings
     {
@@ -170,6 +175,7 @@ final class Settings
 
         $found = $this->modules->findByKey($module);
         $class = $found !== null && $this->modules->isInstalled($found->name) ? $found->settings : null;
+        $class ??= self::CORE[$module] ?? null;
         $declaration = $class !== null && is_subclass_of($class, ModuleSettings::class) ? app($class) : null;
 
         return $this->declarations[$module] = $declaration;

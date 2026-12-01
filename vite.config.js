@@ -19,7 +19,8 @@ export default defineConfig({
     publicDir: 'public',
     plugins: [
         laravel({
-            input: ['resources/js/app.js'],
+            // The admin, and the script of the maps on a site's pages.
+            input: ['resources/js/app.js', 'resources/js/maps/site.js'],
             publicDirectory: '.',
             buildDirectory: 'dist',
             hotFile: '../../public/vendor/atrium/hot',

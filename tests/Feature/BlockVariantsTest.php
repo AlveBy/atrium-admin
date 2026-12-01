@@ -96,6 +96,19 @@ final class BlockVariantsTest extends TestCase
         $this->assertSame($made, $this->switch->made);
     }
 
+    public function test_nothing_chosen_is_the_variant_without_a_name(): void
+    {
+        foreach ([[], ['kind' => ''], ['kind' => null]] as $settings) {
+            $switch = new SwitchBlock(['', 'text']);
+
+            $this->assertSame(['kind', 'common', 'count'], self::names($switch->fieldsFor($settings)));
+            $this->assertSame([''], $switch->made);
+        }
+
+        $this->assertSame(['kind', 'common', 'title', 'length'], self::names((new SwitchBlock(['', 'text']))->fieldsFor(['kind' => 'text'])));
+        $this->assertSame(['kind', 'common'], self::names((new SwitchBlock(['', 'text']))->fieldsFor(['kind' => 'video'])));
+    }
+
     public function test_the_settings_of_a_block_are_checked_against_the_chosen_variant(): void
     {
         $this->assertNull($this->problem(['kind' => 'text', 'title' => ['en' => 'Hi'], 'length' => 3, 'common' => 'yes']));

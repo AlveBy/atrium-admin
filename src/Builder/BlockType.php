@@ -70,7 +70,8 @@ abstract class BlockType
     final public function fieldsFor(array $settings): array
     {
         $by = $this->variantBy();
-        $value = $by === null ? null : ($settings[$by] ?? null);
+        // Nothing chosen is the variant "", for a type that has one.
+        $value = $by === null ? null : ($settings[$by] ?? '');
         $variant = is_string($value) || is_int($value) ? ($this->variants()[$value] ?? null) : null;
 
         return $variant === null ? $this->fields() : [...$this->fields(), ...$variant()];

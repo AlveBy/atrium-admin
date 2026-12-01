@@ -23,8 +23,9 @@ use Illuminate\Support\Facades\Route;
  * the menu config; listing it in `atrium.menu` only decides where and under
  * which label.
  *
- * The activity log and the trash follow, and the "Modules" entry (installed
- * packages and their settings) comes last when a module package is installed.
+ * The activity log, the trash and the maps' settings follow, and the "Modules"
+ * entry (installed packages and their settings) comes last when a module
+ * package is installed.
  *
  * Given an administrator, it leaves out what their roles do not open, and a
  * group whose entries are all gone.
@@ -70,6 +71,11 @@ final class Menu
         // What was deleted, to bring back.
         if (! in_array('admin.trash.index', $listed, true)) {
             $menu[] = ['label' => 'atrium::menu.trash', 'route' => 'admin.trash.index', 'icon' => 'trash'];
+        }
+
+        // The maps' providers and keys.
+        if (! in_array('admin.map-settings.index', $listed, true)) {
+            $menu[] = ['label' => 'atrium::maps.title', 'route' => 'admin.map-settings.index', 'icon' => 'globe'];
         }
 
         // The installed module packages and their settings, last.

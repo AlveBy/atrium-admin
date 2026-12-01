@@ -56,7 +56,8 @@ const fields = computed(() => {
     const block = type.value
     if (!block) return []
 
-    const chosen = object(found.value.node.settings)[block.variantBy]
+    // Nothing chosen is the variant "", for a type that has one.
+    const chosen = object(found.value.node.settings)[block.variantBy] ?? ''
     const variant = Object.hasOwn(object(block.variants), chosen) ? block.variants[chosen] : []
 
     return [...block.fields, ...variant.map((field) => ({ ...field, variant: chosen })), ...props.blockFields]
