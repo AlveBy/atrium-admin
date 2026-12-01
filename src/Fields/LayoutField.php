@@ -67,6 +67,7 @@ class LayoutField extends Field
 
         return [
             'types' => $types,
+            'blockFields' => $this->settingsOf(app(BlockTypes::class)->fields()),
             'sectionFields' => $this->settingsOf(Layout::sectionFields()),
             'columnFields' => $this->settingsOf(Layout::columnFields()),
             'screenFields' => $screenFields,
@@ -102,7 +103,7 @@ class LayoutField extends Field
                 return;
             }
 
-            $problem = app(LayoutValidator::class)->problem($value, $context?->record?->getAttribute($this->getColumn()));
+            $problem = app(LayoutValidator::class)->problem($value, $context?->record?->getAttribute($this->getColumn()), record: $context?->record);
 
             if ($problem !== null) {
                 $fail($problem);

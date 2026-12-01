@@ -9,7 +9,9 @@ declare(strict_types=1);
 
 namespace Atrium\Admin\Builder;
 
+use Atrium\Admin\Fields\Field;
 use Atrium\Admin\Hooks\Hooks;
+use Closure;
 
 /**
  * The block types of the site builder, by key. Types are a registry of the
@@ -19,6 +21,13 @@ final class BlockTypes
 {
     /** The hook registry that modules put their block types in. */
     public const REGISTRY = 'atrium.site.blocks';
+
+    /**
+     * The hook registry of the settings every block gets, whatever its type:
+     * closures that make a Field each. The record whose tree is checked is in
+     * the field's FieldContext.
+     */
+    public const FIELDS = 'atrium.site.block.fields';
 
     public function __construct(private readonly Hooks $hooks) {}
 
@@ -38,5 +47,18 @@ final class BlockTypes
     public function get(string $key): ?BlockType
     {
         return $this->all()[$key] ?? null;
+    }
+
+    /**
+     * The settings every block gets.
+     *
+     * @return array<int,Field>
+     */
+    public function fields(): array
+    {
+        return array_values(array_map(
+            static fn (Closure $make): Field => $make(),
+            array_filter($this->hooks->registered(self::FIELDS), static fn (mixed $make): bool => $make instanceof Closure),
+        ));
     }
 }

@@ -12,6 +12,7 @@ namespace Atrium\Admin\Builder;
 use Atrium\Admin\Fields\Field;
 use Atrium\Admin\Fields\FieldContext;
 use Atrium\Admin\Support\ContentLanguages;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Validator;
 
 /**
@@ -37,6 +38,9 @@ final class LayoutValidator
     /** The id of the node the last problem is in. */
     private ?string $failed = null;
 
+    /** The record whose tree is checked. */
+    private ?Model $record = null;
+
     public function __construct(
         private readonly BlockTypes $types,
         private readonly ContentLanguages $languages,
@@ -48,10 +52,12 @@ final class LayoutValidator
      * @param  array<array-key,mixed>  $layout
      * @param  mixed  $stored  the tree the record holds now
      * @param  bool  $complete  false for a draft: the tree has to be sound, its blocks may still be unfinished
+     * @param  Model|null  $record  whose tree it is, for the settings that depend on it
      */
-    public function problem(array $layout, mixed $stored = null, bool $complete = true): ?string
+    public function problem(array $layout, mixed $stored = null, bool $complete = true, ?Model $record = null): ?string
     {
         $this->complete = $complete;
+        $this->record = $record;
         $this->failed = null;
         $this->ids = [];
         $this->kept = $this->fingerprints($stored);
@@ -171,7 +177,8 @@ final class LayoutValidator
             }
         }
 
-        return $this->settings($settings, $type->fieldsFor($given), $type->translatable());
+        return $this->settings($settings, [...$type->fieldsFor($given), ...$this->types->fields()], $type->translatable())
+            ?? $type->settingsProblem($given);
     }
 
     /**
@@ -295,7 +302,9 @@ final class LayoutValidator
     {
         $name = $field->getName();
         $value = $values[$key] ?? null;
-        $rules = $field->getValidationRules(FieldContext::create($value, array_key_exists($key, $values)));
+        // A setting of a block is new each time it is checked; the record is
+        // the one whose tree the block is in.
+        $rules = $field->getValidationRules(new FieldContext(FieldContext::CREATE, $this->record, $value, array_key_exists($key, $values)));
 
         if (! $mayRequire) {
             $rules = ['nullable', ...array_filter($rules, static fn (mixed $rule): bool => $rule !== 'required' && $rule !== 'nullable')];

@@ -88,6 +88,18 @@ abstract class BlockType
     }
 
     /**
+     * What is wrong with settings whose fields are each in order but do not
+     * go together, such as one that names another; null when they do. Asked
+     * when the page is published, with the translatable ones still as stored.
+     *
+     * @param  array<array-key,mixed>  $settings
+     */
+    public function settingsProblem(array $settings): ?string
+    {
+        return null;
+    }
+
+    /**
      * What the view gets, made of the stored settings (translatable ones are
      * already in the visitor's language, or null). Null when there is nothing
      * to draw: the block is left out of the page, its files too. Settings can

@@ -266,6 +266,7 @@ const banner = 'mb-3 rounded-md border px-4 py-2 text-sm font-medium'
             :types="field.types"
             :section-fields="field.sectionFields"
             :column-fields="field.columnFields"
+            :block-fields="field.blockFields"
             :screen-fields="field.screenFields"
             :max-sections="field.maxSections"
             :max-columns="field.maxColumns"

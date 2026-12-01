@@ -13,9 +13,9 @@ import { initialValue } from '../../../Support/contentLocale'
 import { t } from '@atrium/Support/i18n'
 
 /*
- * The settings of the selected node: the fields of a block's type, of a
- * section or of a column, those of the chosen screen width, and for a block the
- * column it is in. On a tablet and a phone the settings of the width come
+ * The settings of the selected node: the fields of a block's type and those
+ * every block has, of a section or of a column, those of the chosen screen
+ * width, and for a block the column it is in. On a tablet and a phone the settings of the width come
  * first, and what holds on every screen follows. A type may have further
  * fields for the value of one of its settings (the module of a list), and
  * fields of one `group` stand together under its name, folded away.
@@ -26,6 +26,7 @@ const props = defineProps({
     types: { type: Array, required: true },
     sectionFields: { type: Array, required: true },
     columnFields: { type: Array, required: true },
+    blockFields: { type: Array, required: true },
     screen: { type: String, required: true },
     screenFields: { type: Object, required: true },
     typeLabel: { type: Function, required: true },
@@ -58,7 +59,7 @@ const fields = computed(() => {
     const chosen = object(found.value.node.settings)[block.variantBy]
     const variant = Object.hasOwn(object(block.variants), chosen) ? block.variants[chosen] : []
 
-    return [...block.fields, ...variant.map((field) => ({ ...field, variant: chosen }))]
+    return [...block.fields, ...variant.map((field) => ({ ...field, variant: chosen })), ...props.blockFields]
 })
 
 /** A node's fields, under names of their own: two text blocks do not share inputs. */

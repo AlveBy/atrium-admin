@@ -157,7 +157,7 @@ final class BuilderController extends Controller
                 return $this->conflict('draft', $draft, $published);
             }
 
-            $refusal = $this->refusal($data['tree'], $published, complete: false);
+            $refusal = $this->refusal($data['tree'], $record, $published, complete: false);
 
             if ($refusal !== null) {
                 return $refusal;
@@ -214,7 +214,7 @@ final class BuilderController extends Controller
             }
 
             // The form checks the tree too; asked first, to say which node is wrong.
-            $refusal = $this->refusal($data['tree'], $published, complete: true);
+            $refusal = $this->refusal($data['tree'], $record, $published, complete: true);
 
             if ($refusal !== null) {
                 return $refusal;
@@ -322,14 +322,14 @@ final class BuilderController extends Controller
      *
      * @param  array<array-key,mixed>|null  $tree
      */
-    private function refusal(?array $tree, mixed $published, bool $complete): ?JsonResponse
+    private function refusal(?array $tree, Model $record, mixed $published, bool $complete): ?JsonResponse
     {
         if ($tree === null) {
             return null;
         }
 
         $validator = app(LayoutValidator::class);
-        $problem = $validator->problem($tree, $published, $complete);
+        $problem = $validator->problem($tree, $published, $complete, $record);
 
         return $problem === null ? null : response()->json(['message' => $problem, 'node' => $validator->failedAt()], 422);
     }

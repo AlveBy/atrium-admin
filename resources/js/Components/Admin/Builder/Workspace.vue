@@ -33,6 +33,8 @@ const props = defineProps({
     types: { type: Array, default: () => [] },
     sectionFields: { type: Array, default: () => [] },
     columnFields: { type: Array, default: () => [] },
+    // The settings every block has besides those of its type.
+    blockFields: { type: Array, default: () => [] },
     // What a node may set per screen width: { desktop: { section, column, block }, … }.
     screenFields: { type: Object, default: () => ({}) },
     maxSections: { type: Number, default: 100 },
@@ -122,7 +124,7 @@ const newSection = () => ({ id: layout.newId('s'), settings: defaults(props.sect
 function newBlock(key) {
     const type = props.types.find((item) => item.type === key)
 
-    return { id: layout.newId('b'), type: type.type, settings: defaults(type.fields) }
+    return { id: layout.newId('b'), type: type.type, settings: defaults([...type.fields, ...props.blockFields]) }
 }
 
 const columnIsFull = (columnId) => layout.blocksOf(layout.locate(tree.value, columnId)?.column).length >= props.maxBlocks
@@ -220,7 +222,7 @@ function setSetting({ id, name, value }) {
     const type = props.types.find((item) => item.type === node?.type)
 
     emit('update:modelValue', type?.variantBy === name
-        ? layout.setVariant(tree.value, props.version, id, name, value, type.fields.map((field) => field.name))
+        ? layout.setVariant(tree.value, props.version, id, name, value, [...type.fields, ...props.blockFields].map((field) => field.name))
         : layout.setSetting(tree.value, props.version, id, name, value))
 }
 
@@ -275,6 +277,7 @@ function setScreenSetting({ id, name, value }) {
                 :types="types"
                 :section-fields="sectionFields"
                 :column-fields="columnFields"
+                :block-fields="blockFields"
                 :type-label="typeLabel"
                 :max-blocks="maxBlocks"
                 :problem="selected && selected === failed ? problem : null"
