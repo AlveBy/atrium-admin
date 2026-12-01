@@ -26,6 +26,7 @@ import LayoutField from './LayoutField.vue'
 import SeoPreviewField from './SeoPreviewField.vue'
 import MenuPlacesField from './MenuPlacesField.vue'
 import OldAddressesField from './OldAddressesField.vue'
+import FormTargetField from './FormTargetField.vue'
 import FileManager from '../FileManager.vue'
 import { ajaxHeaders, sessionExpiredMessage } from '../../../Support/csrf'
 import { t } from '@atrium/Support/i18n'
@@ -65,6 +66,7 @@ const fieldComponents = {
     seoPreview: markRaw(SeoPreviewField),
     menuPlaces: markRaw(MenuPlacesField),
     oldAddresses: markRaw(OldAddressesField),
+    formTarget: markRaw(FormTargetField),
 }
 
 // Check if field has a specialized component

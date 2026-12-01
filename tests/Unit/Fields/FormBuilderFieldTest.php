@@ -32,6 +32,61 @@ final class FormBuilderFieldTest extends FieldTestCase
         $this->assertSame(['select', 'radio'], $array['choiceTypes']);
         $this->assertSame(12, $array['columns']);
         $this->assertSame(100, $array['maxItems']);
+        $this->assertNull($array['dynamic']);
+    }
+
+    public function test_the_settings_of_changing_lists_are_asked_for_when_the_page_is_drawn(): void
+    {
+        $asked = 0;
+        $field = $this->builder()->dynamicOptions(static function () use (&$asked): array {
+            $asked++;
+
+            return ['sources' => ['cities' => ['label' => 'Cities', 'fields' => []]], 'texts' => ['source' => 'Source']];
+        });
+
+        $this->assertSame(0, $asked);
+        $this->assertSame(['sources' => ['cities' => ['label' => 'Cities', 'fields' => []]], 'texts' => ['source' => 'Source']], $field->toArray()['dynamic']);
+        $this->assertSame(1, $asked);
+    }
+
+    /**
+     * Whether the builder takes the settings, and a list without options,
+     * with changing lists and without them.
+     *
+     * @return array<string, array{array<string,mixed>, bool, bool}>
+     */
+    public static function choiceSettings(): array
+    {
+        $list = ['type' => 'select', 'options' => ['en' => 'One']];
+        $bare = ['type' => 'select'];
+
+        return [
+            'under another list' => [[...$list, 'depends_on' => 'region'], true, true],
+            'empty settings' => [[...$list, 'depends_on' => null, 'source' => null, 'source_filter' => null], true, true],
+            'names of 100 characters' => [[...$list, 'depends_on' => str_repeat('a', 100), 'source' => str_repeat('b', 100), 'source_filter' => str_repeat('c', 100)], true, true],
+            'a list above of 101' => [[...$list, 'depends_on' => str_repeat('a', 101)], false, false],
+            'a source of 101' => [[...$list, 'source' => str_repeat('b', 101)], false, false],
+            'a filter of 101' => [[...$list, 'source_filter' => str_repeat('c', 101)], false, false],
+            'a list above as a number' => [[...$list, 'depends_on' => 5], false, false],
+            'a source as a list' => [[...$list, 'source' => ['cities']], false, false],
+            'a filter as a number' => [[...$list, 'source_filter' => 5], false, false],
+            'options from elsewhere' => [[...$bare, 'source' => 'cities'], true, false],
+            'buttons from elsewhere' => [['type' => 'radio', 'source' => '@target'], true, false],
+            'an empty source' => [[...$bare, 'source' => ''], false, false],
+            'under a list without options' => [[...$bare, 'depends_on' => 'region'], false, false],
+        ];
+    }
+
+    /**
+     * @param  array<string,mixed>  $change
+     */
+    #[DataProvider('choiceSettings')]
+    public function test_a_list_that_takes_its_options_elsewhere_needs_none(array $change, bool $dynamic, bool $plain): void
+    {
+        $item = self::item($change);
+
+        $this->assertSame($dynamic, $this->passes($this->builder()->dynamicOptions(static fn (): array => []), [$item]));
+        $this->assertSame($plain, $this->passes($this->builder(), [$item]));
     }
 
     public function test_bare_builder_has_no_types_and_lists_its_choice_types_in_order(): void

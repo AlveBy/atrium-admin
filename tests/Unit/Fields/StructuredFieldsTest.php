@@ -41,6 +41,8 @@ final class StructuredFieldsTest extends FieldTestCase
         $array = SlugField::make('code')->from('title')->autoGenerate(false)->showPreview(false)->baseUrl('https://shop.example')->toArray();
 
         $this->assertSame('title', $array['fromField']);
+        $this->assertSame('title', SlugField::make('code')->from('title')->getFromField());
+        $this->assertSame('name', SlugField::make('code')->getFromField());
         $this->assertFalse($array['autoGenerate']);
         $this->assertFalse($array['showPreview']);
         $this->assertSame('https://shop.example', $array['baseUrl']);

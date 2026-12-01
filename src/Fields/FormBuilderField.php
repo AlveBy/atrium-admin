@@ -29,6 +29,11 @@ use Illuminate\Support\Facades\Validator;
  *      'label' => ['en' => 'E-mail'], 'hint' => ['en' => '…'],
  *      'placeholder' => ['en' => '…'], 'options' => ['en' => "One\nTwo"]]
  *
+ * With dynamicOptions() a choice field may also depend on one above it and
+ * take its options from elsewhere: 'depends_on', 'source' and
+ * 'source_filter' of the item, which the module that offers them checks and
+ * keeps.
+ *
  * The texts hold one value per content language. The builder has no column
  * of its own: the model writes the list in afterAdminSave() and gives it
  * back as an attribute.
@@ -48,6 +53,8 @@ class FormBuilderField extends Field
     protected array $choiceTypes = [];
 
     protected int $maxItems = 100;
+
+    protected ?Closure $dynamicOptions = null;
 
     public function getType(): string
     {
@@ -78,6 +85,22 @@ class FormBuilderField extends Field
         return $this;
     }
 
+    /**
+     * Choice fields that depend on one another or take their options from
+     * elsewhere. The closure runs when the form is drawn and gives
+     * `['sources' => [key => ['label' => …, 'fields' => [['name' => …, 'label' => …]]]],
+     * 'texts' => ['depends_on' => …, 'independent' => …, 'source' => …, 'typed' => …,
+     * 'target' => …, 'records' => 'Records: :module', 'filter' => …, 'choose' => …,
+     * 'headings' => …, 'from_source' => …]]`. An item with a source needs no
+     * options of its own.
+     */
+    public function dynamicOptions(Closure $settings): static
+    {
+        $this->dynamicOptions = $settings;
+
+        return $this;
+    }
+
     public function maxItems(int $items): static
     {
         $this->maxItems = max(1, $items);
@@ -92,6 +115,7 @@ class FormBuilderField extends Field
             'choiceTypes' => $this->choiceTypes,
             'columns' => self::COLUMNS,
             'maxItems' => $this->maxItems,
+            'dynamic' => $this->dynamicOptions === null ? null : ($this->dynamicOptions)(),
         ];
     }
 
@@ -165,6 +189,9 @@ class FormBuilderField extends Field
             'width' => ['required', 'integer', 'between:1,'.self::COLUMNS],
             'min' => ['nullable', 'integer'],
             'max' => ['nullable', 'integer', ...(is_numeric($item['min'] ?? null) ? ['gte:min'] : [])],
+            'depends_on' => ['nullable', 'string', 'max:100'],
+            'source' => ['nullable', 'string', 'max:100'],
+            'source_filter' => ['nullable', 'string', 'max:100'],
         ];
 
         // The texts may be left empty in other languages, not in the default
@@ -172,7 +199,7 @@ class FormBuilderField extends Field
         // replace what the wildcard gives it instead of adding to it.
         $rules["label.{$default}"] = ['required'];
 
-        if (in_array($item['type'] ?? null, $this->choiceTypes)) {
+        if (in_array($item['type'] ?? null, $this->choiceTypes) && ($this->dynamicOptions === null || empty($item['source']))) {
             $rules["options.{$default}"] = ['required'];
         }
 

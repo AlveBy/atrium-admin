@@ -18,6 +18,9 @@ import { t } from '@atrium/Support/i18n'
  * Texts (label, hint, placeholder, options) are kept per content language;
  * the language switch of the page picks which one is edited. Every change
  * emits the whole list, so the server gets exactly what is on screen.
+ *
+ * With `dynamic` (the module's choices and texts) a list or radio buttons may
+ * depend on one above them and take their options from elsewhere.
  */
 const props = defineProps({
     modelValue: { type: Array, default: () => [] },
@@ -28,6 +31,7 @@ const props = defineProps({
     choiceTypes: { type: Array, default: () => [] },
     columns: { type: Number, default: 12 },
     maxItems: { type: Number, default: 100 },
+    dynamic: { type: Object, default: null },
     required: { type: Boolean, default: false },
     disabled: { type: Boolean, default: false },
     error: { type: String, default: null },
@@ -90,8 +94,45 @@ function shown(item, field) {
     return text(item, field) || text(item, field, defaultLocale.value)
 }
 
+/** Whether the options come from elsewhere than the field's own text. */
+function sourced(item) {
+    return Boolean(props.dynamic && item.source)
+}
+
 function options(item) {
-    return [...new Set(shown(item, 'options').split(/\r?\n/).map((line) => line.trim()).filter(Boolean))]
+    if (sourced(item)) return []
+    const lines = shown(item, 'options').split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
+    // The [headings] of a dependent list are not options.
+    const offered = props.dynamic && item.depends_on ? lines.filter((line) => !/^\[.+\]$/.test(line)) : lines
+    return [...new Set(offered)]
+}
+
+/** The lists above a field that it may depend on. */
+function parents(item, index) {
+    const above = items.value.slice(0, index)
+        .filter((other) => props.choiceTypes.includes(other.type))
+        .map((other) => ({ value: other.name, label: shown(other, 'label') || other.name }))
+    // A field moved or removed since stays in sight: the server says why not.
+    return item.depends_on && !above.some((other) => other.value === item.depends_on)
+        ? [...above, { value: item.depends_on, label: item.depends_on }]
+        : above
+}
+
+function setSource(key, source) {
+    change((list) => {
+        const item = find(list, key)
+        if (!item) return
+        item.source = source
+        item.source_filter = null
+    })
+}
+
+/** A new code; the lists that depend on the field follow it. */
+function rename(list, item, name) {
+    if (item.name && name && !list.some((other) => other !== item && other.name === item.name)) {
+        list.filter((other) => other.depends_on === item.name).forEach((other) => { other.depends_on = name })
+    }
+    item.name = name
 }
 
 const latin = {
@@ -145,8 +186,12 @@ function set(key, field, value) {
     change((list) => {
         const item = find(list, key)
         if (!item) return
-        item[field] = value
-        if (field === 'name') item._auto = false
+        if (field === 'name') {
+            rename(list, item, value)
+            item._auto = false
+        } else {
+            item[field] = value
+        }
     })
 }
 
@@ -157,7 +202,7 @@ function setText(key, field, value) {
         item[field] = { ...(item[field] && typeof item[field] === 'object' ? item[field] : {}), [locale.value]: value }
         // A new field's code follows its label until the code is typed.
         if (field === 'label' && item._auto && locale.value === defaultLocale.value) {
-            item.name = codeFrom(value, list, key)
+            rename(list, item, codeFrom(value, list, key))
         }
     })
 }
@@ -215,7 +260,7 @@ function problem(item, list) {
     if (!text(item, 'label', defaultLocale.value).trim()) return t('fields.form_builder.needs_label')
     if (!/^[A-Za-z0-9_-]+$/.test(item.name || '')) return t('fields.form_builder.needs_name')
     if (list.filter((other) => other.name === item.name).length > 1) return t('fields.form_builder.name_taken', { name: item.name })
-    if (props.choiceTypes.includes(item.type) && options(item).length === 0) return t('fields.form_builder.needs_options')
+    if (props.choiceTypes.includes(item.type) && !sourced(item) && options(item).length === 0) return t('fields.form_builder.needs_options')
     return null
 }
 
@@ -354,10 +399,35 @@ onMounted(() => {
                                 <input type="checkbox" class="h-4 w-4 text-accent focus:ring-focus border-field rounded" :checked="!!item.required" :disabled="disabled" dusk="builder-required" @change="set(item._key, 'required', $event.target.checked)">
                                 {{ t('fields.form_builder.required') }}
                             </label>
-                            <label v-if="choiceTypes.includes(item.type)" class="block text-sm text-fg sm:col-span-2">
+                            <template v-if="dynamic && choiceTypes.includes(item.type)">
+                                <label class="block text-sm text-fg">
+                                    {{ dynamic.texts.depends_on }}
+                                    <select :class="input" :value="item.depends_on || ''" :disabled="disabled" dusk="builder-depends" @change="set(item._key, 'depends_on', $event.target.value || null)">
+                                        <option value="">{{ dynamic.texts.independent }}</option>
+                                        <option v-for="other in parents(item, index)" :key="other.value" :value="other.value">{{ other.label }}</option>
+                                    </select>
+                                </label>
+                                <label class="block text-sm text-fg">
+                                    {{ dynamic.texts.source }}
+                                    <select :class="input" :value="item.source || ''" :disabled="disabled" dusk="builder-source" @change="setSource(item._key, $event.target.value || null)">
+                                        <option value="">{{ dynamic.texts.typed }}</option>
+                                        <option v-if="!item.depends_on || item.source === '@target'" value="@target">{{ dynamic.texts.target }}</option>
+                                        <option v-for="(source, key) in dynamic.sources" :key="key" :value="key">{{ dynamic.texts.records.replace(':module', source.label) }}</option>
+                                    </select>
+                                </label>
+                                <label v-if="item.depends_on && dynamic.sources[item.source]" class="block text-sm text-fg sm:col-span-2">
+                                    {{ dynamic.texts.filter }}
+                                    <select :class="input" :value="item.source_filter || ''" :disabled="disabled" dusk="builder-filter" @change="set(item._key, 'source_filter', $event.target.value || null)">
+                                        <option value="">{{ dynamic.texts.choose }}</option>
+                                        <option v-for="field in dynamic.sources[item.source].fields" :key="field.name" :value="field.name">{{ field.label }}</option>
+                                    </select>
+                                </label>
+                            </template>
+                            <label v-if="choiceTypes.includes(item.type) && !sourced(item)" class="block text-sm text-fg sm:col-span-2">
                                 {{ t('fields.form_builder.options') }}<span v-if="multilingual && language"> ({{ language.name }})</span>
                                 <textarea :class="input" rows="4" :value="text(item, 'options')" :disabled="disabled" dusk="builder-options" @input="setText(item._key, 'options', $event.target.value)" />
                                 <span class="block mt-1 text-muted">{{ t('fields.form_builder.options_hint') }}</span>
+                                <span v-if="dynamic && item.depends_on" class="block mt-1 text-muted" dusk="builder-headings">{{ dynamic.texts.headings }}</span>
                             </label>
                             <label v-if="!['checkbox', 'radio', 'select', 'date'].includes(item.type)" class="block text-sm text-fg sm:col-span-2">
                                 {{ t('fields.form_builder.placeholder') }}<span v-if="multilingual && language"> ({{ language.name }})</span>
@@ -427,10 +497,12 @@ onMounted(() => {
                                 <span class="font-medium">{{ shown(item, 'label') || t('fields.form_builder.untitled') }}<span v-if="item.required" class="text-danger"> *</span></span>
                                 <template v-if="item.type === 'radio'">
                                     <label v-for="option in options(item)" :key="option" class="flex items-center gap-2"><input type="radio" :name="`preview-${item._key}`"> {{ option }}</label>
+                                    <span v-if="sourced(item)" class="text-muted">{{ dynamic.texts.from_source }}</span>
                                 </template>
                                 <select v-else-if="item.type === 'select'" :class="input">
                                     <option>{{ t('fields.form_builder.choose') }}</option>
                                     <option v-for="option in options(item)" :key="option">{{ option }}</option>
+                                    <option v-if="sourced(item)">{{ dynamic.texts.from_source }}</option>
                                 </select>
                                 <textarea v-else-if="item.type === 'textarea'" :class="input" rows="3" :placeholder="shown(item, 'placeholder')" />
                                 <input v-else :type="item.type" :class="input" :placeholder="shown(item, 'placeholder')">

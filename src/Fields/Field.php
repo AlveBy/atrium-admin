@@ -316,6 +316,15 @@ abstract class Field implements Arrayable, JsonSerializable
     }
 
     /**
+     * Whether the field is shown but not filled in by people: readonly or
+     * disabled.
+     */
+    public function isLocked(): bool
+    {
+        return $this->readonly || $this->disabled;
+    }
+
+    /**
      * Get the database column
      */
     public function getColumn(): string

@@ -37,6 +37,14 @@ class SlugField extends Field
     }
 
     /**
+     * The field the address is made from.
+     */
+    public function getFromField(): string
+    {
+        return $this->fromField;
+    }
+
+    /**
      * Enable/disable auto-generation
      */
     public function autoGenerate(bool $auto = true): static

@@ -111,6 +111,26 @@ final class FieldTest extends FieldTestCase
         $this->assertFalse($array['readonly']);
     }
 
+    /**
+     * @return array<string, array{\Closure(Field):Field, bool}>
+     */
+    public static function locks(): array
+    {
+        return [
+            'a plain field' => [fn (Field $f): Field => $f, false],
+            'readonly' => [fn (Field $f): Field => $f->readonly(), true],
+            'disabled' => [fn (Field $f): Field => $f->disabled(), true],
+            'both' => [fn (Field $f): Field => $f->readonly()->disabled(), true],
+            'unlocked again' => [fn (Field $f): Field => $f->readonly()->disabled()->readonly(false)->disabled(false), false],
+        ];
+    }
+
+    #[DataProvider('locks')]
+    public function test_a_field_people_cannot_fill_in_says_so(\Closure $configure, bool $locked): void
+    {
+        $this->assertSame($locked, $configure($this->plainField())->isLocked());
+    }
+
     public function test_the_column_can_differ_from_the_name(): void
     {
         $field = $this->plainField('title')->column('name');
