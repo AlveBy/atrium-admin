@@ -69,6 +69,11 @@ return [
         'open' => 'Open in the editor',
         'current' => 'published now',
     ],
+    'view' => [
+        'label' => 'View',
+        'canvas' => 'Canvas',
+        'outline' => 'Structure',
+    ],
     'preview' => [
         'title' => 'Preview',
         'updating' => 'Updating…',

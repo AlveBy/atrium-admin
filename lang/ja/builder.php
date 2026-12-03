@@ -64,6 +64,11 @@ return [
         'open' => 'エディターで開く',
         'current' => '公開中',
     ],
+    'view' => [
+        'label' => '表示',
+        'canvas' => 'キャンバス',
+        'outline' => '構成',
+    ],
     'preview' => [
         'title' => 'プレビュー',
         'updating' => '更新中…',

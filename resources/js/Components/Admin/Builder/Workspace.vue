@@ -11,13 +11,16 @@ import Settings from './Settings.vue'
 import ScreenSwitcher from './ScreenSwitcher.vue'
 import TemplateChooser from './TemplateChooser.vue'
 import SectionPicker from './SectionPicker.vue'
+import { SMALL_BUTTON } from './classes'
 import * as layout from '../../../Support/layoutTree'
 import { initialValue } from '../../../Support/contentLocale'
 import { t } from '@atrium/Support/i18n'
 
 /*
  * The block editor: the palette and the structure of the page, the settings of
- * what is selected, and, when given one, a preview between them. Every change
+ * what is selected, and, when given one, a preview between them. As a canvas
+ * the preview is the page edited, with the settings beside it and the palette
+ * and the structure put away. Every change
  * emits the whole tree, and nothing is emitted until something changes. The
  * screen width chosen here is the one the preview shows and the settings per
  * width are written for.
@@ -53,6 +56,8 @@ const props = defineProps({
     failed: { type: String, default: null },
     problem: { type: String, default: null },
     drawn: { type: Array, default: null },
+    // outline: the structure beside the preview; canvas: the preview alone, given one.
+    view: { type: String, default: 'outline' },
 })
 
 const emit = defineEmits(['update:modelValue', 'update:selected', 'template'])
@@ -62,6 +67,7 @@ const root = ref(null)
 const said = ref('')
 const screen = ref('desktop')
 const tree = computed(() => props.modelValue)
+const canvas = computed(() => props.view === 'canvas' && Boolean(slots.preview))
 
 const startedEmpty = ref(false)
 const choosing = computed(() => !props.disabled && !startedEmpty.value && props.templates.length > 0 && !layout.sectionsOf(tree.value).length)
@@ -78,6 +84,13 @@ function placeOf(inTree, id) {
     const place = { section: at.s + 1, column: (at.c ?? 0) + 1, block: (at.b ?? 0) + 1 }
 
     return t(`fields.layout.places.${at.kind}`, at.kind === 'block' ? { ...place, type: typeLabel(at.node) } : place)
+}
+
+/** What a node is called on the canvas: its place, and only its type for a block. */
+function nameOf(inTree, id) {
+    const at = layout.locate(inTree, id)
+
+    return at?.kind === 'block' ? typeLabel(at.node) : placeOf(inTree, id)
 }
 
 function announce(key, place) {
@@ -264,11 +277,13 @@ function setScreenSetting({ id, name, value }) {
     <div
         ref="root"
         class="grid items-start gap-4"
-        :class="slots.preview ? 'lg:grid-cols-[17rem_minmax(0,1fr)] xl:grid-cols-[17rem_minmax(0,1fr)_19rem]' : 'lg:grid-cols-2'"
+        :class="canvas ? 'lg:grid-cols-[minmax(0,1fr)_19rem]' : slots.preview ? 'lg:grid-cols-[17rem_minmax(0,1fr)] xl:grid-cols-[17rem_minmax(0,1fr)_19rem]' : 'lg:grid-cols-2'"
+        :data-view="canvas ? 'canvas' : 'outline'"
+        dusk="builder-workspace"
     >
         <p class="sr-only" role="status" aria-live="polite" dusk="builder-announcement">{{ said }}</p>
 
-        <div class="min-w-0 space-y-4" :class="slots.preview ? 'lg:col-start-1 lg:row-start-1' : ''">
+        <div v-if="!canvas" class="min-w-0 space-y-4" :class="slots.preview ? 'lg:col-start-1 lg:row-start-1' : ''">
             <Palette v-if="!disabled" :types="types" :full="full" @add="addBlock" @drop="dropBlock" />
             <Outline
                 :tree="tree"
@@ -292,12 +307,23 @@ function setScreenSetting({ id, name, value }) {
             />
         </div>
 
-        <div v-if="slots.preview" class="min-w-0 lg:sticky lg:top-20 lg:col-start-2 lg:row-start-1 lg:row-span-2">
-            <ScreenSwitcher v-model="screen" class="mb-3" />
-            <slot name="preview" :type-label="typeLabel" :place-of="placeOf" :screen="screen" />
+        <div v-if="slots.preview" class="min-w-0" :class="canvas ? 'lg:col-start-1 lg:row-start-1' : 'lg:sticky lg:top-20 lg:col-start-2 lg:row-start-1 lg:row-span-2'">
+            <div class="mb-3 flex flex-wrap items-center gap-2">
+                <ScreenSwitcher v-model="screen" />
+                <div v-if="canvas && !disabled" class="ml-auto flex flex-wrap gap-2">
+                    <button type="button" :class="SMALL_BUTTON" :disabled="layout.sectionsOf(tree).length >= maxSections" data-control="add-section" dusk="canvas-add-section" @click="addSection">
+                        <span aria-hidden="true">+</span> {{ t('fields.layout.add_section') }}
+                    </button>
+                    <button v-if="library.sections.length" type="button" :class="SMALL_BUTTON" :disabled="layout.sectionsOf(tree).length >= maxSections" data-control="library" dusk="canvas-add-ready-section" @click="picking = true">
+                        <span aria-hidden="true">▦</span> {{ t('builder.sections.open') }}
+                    </button>
+                </div>
+            </div>
+            <p v-if="canvas && !layout.sectionsOf(tree).length" class="mb-3 rounded-md border border-dashed border-field bg-surface px-4 py-3 text-sm text-fg" dusk="canvas-empty">ⓘ {{ t('fields.layout.empty') }}</p>
+            <slot name="preview" :type-label="typeLabel" :place-of="placeOf" :name-of="nameOf" :screen="screen" :canvas="canvas" />
         </div>
 
-        <div class="min-w-0" :class="slots.preview ? 'lg:col-start-1 lg:row-start-2 xl:col-start-3 xl:row-start-1' : ''">
+        <div class="min-w-0" :class="canvas ? 'lg:sticky lg:top-20 lg:col-start-2 lg:row-start-1' : slots.preview ? 'lg:col-start-1 lg:row-start-2 xl:col-start-3 xl:row-start-1' : ''">
             <ScreenSwitcher v-if="!slots.preview" v-model="screen" class="mb-3" />
             <Settings
                 :tree="tree"

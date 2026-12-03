@@ -64,6 +64,11 @@ return [
         'open' => 'Otwórz w edytorze',
         'current' => 'opublikowana teraz',
     ],
+    'view' => [
+        'label' => 'Widok',
+        'canvas' => 'Płótno',
+        'outline' => 'Struktura',
+    ],
     'preview' => [
         'title' => 'Podgląd',
         'updating' => 'Aktualizowanie…',

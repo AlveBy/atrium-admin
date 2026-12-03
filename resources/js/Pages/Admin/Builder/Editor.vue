@@ -43,6 +43,21 @@ const props = defineProps({
 
 const METHODS = { draft: 'PUT', discard: 'DELETE', publish: 'POST' }
 
+// The canvas (the page edited as the site draws it) or the structure (the
+// tree beside a preview); the last one chosen opens next time. Without a
+// preview there is only the structure.
+const VIEW = 'atrium.builder.view'
+const VIEWS = {
+    canvas: 'M4 4h16v16H4zM4 9h16M9 9v11',
+    outline: 'M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1',
+}
+const view = ref(props.urls.preview && localStorage.getItem(VIEW) !== 'outline' ? 'canvas' : 'outline')
+
+function choose(next) {
+    view.value = next
+    localStorage.setItem(VIEW, next)
+}
+
 const tree = ref(props.tree)
 // The tree as it is kept: the draft, or what is published.
 const saved = ref(props.tree)
@@ -242,6 +257,23 @@ const banner = 'mb-3 rounded-md border px-4 py-2 text-sm font-medium'
         <p class="rounded-md border border-field bg-surface px-3 py-1 text-sm text-fg" role="status" dusk="builder-status" :data-status="status.key">
             <span aria-hidden="true">{{ status.sign }}</span> {{ status.text }}
         </p>
+        <!-- The chosen view has a tick and a thick border, so colour is not the only sign. -->
+        <div v-if="urls.preview" class="flex items-center gap-1 rounded-md bg-surface p-0.5 ring-1 ring-field" role="group" :aria-label="t('builder.view.label')">
+            <button
+                v-for="(drawing, key) in VIEWS"
+                :key="key"
+                type="button"
+                class="inline-flex items-center gap-1.5 rounded-md border-2 px-3 py-1 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-focus"
+                :class="view === key ? 'border-accent bg-accent-soft text-accent-soft-fg' : 'border-transparent text-fg hover:bg-hover'"
+                :aria-pressed="view === key ? 'true' : 'false'"
+                :dusk="`builder-view-${key}`"
+                @click="choose(key)"
+            >
+                <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path :d="drawing" /></svg>
+                {{ t(`builder.view.${key}`) }}
+                <span v-if="view === key" aria-hidden="true">✓</span>
+            </button>
+        </div>
         <div class="ml-auto flex flex-wrap gap-2">
             <AdminButton variant="secondary" :href="urls.edit">{{ t('builder.back') }}</AdminButton>
             <AdminButton v-if="versions.length" variant="secondary" :disabled="busy !== null" dusk="builder-versions" @click="history = true">{{ t('builder.versions.button') }}</AdminButton>
@@ -278,15 +310,17 @@ const banner = 'mb-3 rounded-md border px-4 py-2 text-sm font-medium'
             :failed="failed"
             :problem="problem"
             :drawn="drawn"
+            :view="view"
         >
-            <template v-if="urls.preview" #preview="{ placeOf, screen }">
+            <template v-if="urls.preview" #preview="{ nameOf, screen, canvas }">
                 <Preview
                     :url="urls.preview"
                     :tree="tree"
                     :language="locale"
                     :selected="selected"
                     :screen="screen"
-                    :label-of="(id) => t('builder.preview.selected', { place: placeOf(tree, id) })"
+                    :name-of="(id) => nameOf(tree, id)"
+                    :canvas="canvas"
                     @select="selected = $event"
                     @drawn="drawn = $event"
                 />

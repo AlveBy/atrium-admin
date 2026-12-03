@@ -10,10 +10,11 @@ import { t } from '@atrium/Support/i18n'
 
 /*
  * The page as the site draws it: the server renders the tree of the editor
- * with the theme, and a frame shows the result. A click picks the node under
- * it; links and forms of the page do nothing here, and its scripts do not run
- * (the server forbids them). The frame is as wide as the chosen screen, so the
- * page lays itself out as it would there.
+ * with the theme, and a frame shows the result. The part under the pointer is
+ * framed and named, a click picks it; links and forms of the page do nothing
+ * here, and its scripts do not run (the server forbids them). The frame is as
+ * wide as the chosen screen, so the page lays itself out as it would there.
+ * As the canvas of the editor it takes the height of the window.
  */
 const props = defineProps({
     url: { type: String, required: true },
@@ -21,8 +22,9 @@ const props = defineProps({
     language: { type: String, required: true },
     selected: { type: String, default: null },
     screen: { type: String, default: 'desktop' },
-    // What the mark on the selected node says.
-    labelOf: { type: Function, required: true },
+    // The name of a node by its id: "Section 2", "Text".
+    nameOf: { type: Function, required: true },
+    canvas: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['select', 'drawn'])
@@ -35,13 +37,27 @@ const emit = defineEmits(['select', 'drawn'])
 const PAGES = { desktop: 1100, tablet: 768, phone: 375 }
 const PAUSE = 400
 const NODES = '[data-block-id], [data-column-id], [data-section-id]'
-// A dashed frame with a light edge around it, seen on any background, and the
-// node's name above it, so that it covers nothing of the node.
+// What the pointer is over, what is selected and the section around it: a
+// dashed, a solid and a dotted frame, each with its name in words, so that no
+// mark is told by colour. A white ring on both sides keeps the frame apart
+// from any colour of the page; a section is framed inside its edges, which
+// may be those of the window. Names stand above what they name, on the left
+// for a block or a column and on the right for a section, so that neither
+// covers the page nor the other.
 const MARKS = `
 [data-section-id], [data-column-id], [data-block-id] { cursor: pointer; }
-[data-builder-selected] { position: relative; outline: 3px dashed #111827; outline-offset: 2px; box-shadow: 0 0 0 7px #ffffff; }
-[data-builder-selected]::before { content: attr(data-builder-selected); position: absolute; bottom: calc(100% + 5px); left: -5px; z-index: 2147483647; padding: 2px 8px; background: #111827; color: #ffffff; font: 600 13px/1.4 system-ui, sans-serif; white-space: nowrap; pointer-events: none; }
+[data-builder-hover], [data-builder-parent], [data-builder-selected] { position: relative; z-index: 1; outline: 2px dotted #3046C5; outline-offset: 2px; box-shadow: 0 0 0 6px #ffffff; }
+[data-builder-hover] { outline-style: dashed; }
+[data-builder-selected] { z-index: 2; outline-style: solid; }
+[data-section-id][data-builder-hover], [data-section-id][data-builder-parent], [data-section-id][data-builder-selected] { outline-offset: -4px; box-shadow: inset 0 0 0 8px #ffffff; }
+[data-builder-hover]::before, [data-builder-parent]::before, [data-builder-selected]::before { position: absolute; bottom: calc(100% + 8px); left: -6px; z-index: 2147483647; padding: 2px 8px; border-radius: 6px; font: 600 12px/16px Inter, system-ui, sans-serif; white-space: nowrap; pointer-events: none; }
+[data-section-id][data-builder-hover]::before, [data-section-id][data-builder-parent]::before, [data-section-id][data-builder-selected]::before { bottom: calc(100% + 4px); left: auto; right: 0; }
+[data-builder-parent]::before { content: attr(data-builder-parent); background: #ffffff; color: #3F4652; border: 1px solid #868D99; font-weight: 500; }
+[data-builder-hover]::before { content: attr(data-builder-hover); background: #EEF1FD; color: #24379E; border: 1px dashed #3046C5; }
+[data-builder-selected]::before { content: "\\2713  " attr(data-builder-selected); background: #3046C5; color: #ffffff; box-shadow: 0 0 0 2px #ffffff; }
 `
+// How much of a section's heading its name takes.
+const HEADING = 40
 
 const box = ref(null)
 const frame = ref(null)
@@ -109,6 +125,20 @@ function schedule() {
     timer = setTimeout(draw, PAUSE)
 }
 
+const idOf = (node) => node.dataset.blockId ?? node.dataset.columnId ?? node.dataset.sectionId
+
+/** The name of a node of the page; a section adds the start of its first heading. */
+function nameOfNode(node) {
+    const name = props.nameOf(idOf(node))
+    const heading = node.dataset.blockId === undefined && node.dataset.columnId === undefined
+        ? node.querySelector('h1, h2, h3, h4')?.textContent.replace(/\s+/g, ' ').trim()
+        : ''
+
+    if (!name || !heading) return name
+
+    return `${name} · ${heading.length > HEADING ? `${heading.slice(0, HEADING - 1).trimEnd()}…` : heading}`
+}
+
 function picked(event) {
     event.preventDefault()
     event.stopPropagation()
@@ -116,7 +146,18 @@ function picked(event) {
     const node = event.target.closest?.(NODES)
 
     if (node) {
-        emit('select', node.dataset.blockId ?? node.dataset.columnId ?? node.dataset.sectionId)
+        emit('select', idOf(node))
+    }
+}
+
+/** Frames the node under the pointer, unless it is the selected one. */
+function hover(node) {
+    frame.value?.contentDocument?.querySelector('[data-builder-hover]')?.removeAttribute('data-builder-hover')
+
+    const name = node && !node.hasAttribute('data-builder-selected') ? nameOfNode(node) : ''
+
+    if (name) {
+        node.setAttribute('data-builder-hover', name)
     }
 }
 
@@ -125,7 +166,10 @@ function mark(show) {
     const page = frame.value?.contentDocument
     if (!view || !page) return
 
-    page.querySelector('[data-builder-selected]')?.removeAttribute('data-builder-selected')
+    for (const node of page.querySelectorAll('[data-builder-selected], [data-builder-parent]')) {
+        node.removeAttribute('data-builder-selected')
+        node.removeAttribute('data-builder-parent')
+    }
 
     if (!props.selected) return
 
@@ -133,7 +177,11 @@ function mark(show) {
     const node = page.querySelector(`[data-block-id="${id}"], [data-column-id="${id}"], [data-section-id="${id}"]`)
     if (!node) return
 
-    node.setAttribute('data-builder-selected', props.labelOf(props.selected))
+    node.removeAttribute('data-builder-hover')
+    node.setAttribute('data-builder-selected', t('builder.preview.selected', { place: nameOfNode(node) }))
+
+    const section = node.dataset.sectionId === undefined ? node.closest('[data-section-id]') : null
+    section?.setAttribute('data-builder-parent', nameOfNode(section))
 
     // The frame scrolls, not the editor around it.
     const place = node.getBoundingClientRect()
@@ -153,6 +201,8 @@ function loaded() {
 
     page.addEventListener('click', picked, true)
     page.addEventListener('auxclick', picked, true)
+    page.addEventListener('mouseover', (event) => hover(event.target.closest?.(NODES) ?? null))
+    page.addEventListener('mouseout', (event) => event.relatedTarget || hover(null))
     page.addEventListener('submit', (event) => event.preventDefault(), true)
 
     frame.value.contentWindow.scrollTo(0, scrolled)
@@ -190,7 +240,7 @@ onBeforeUnmount(() => {
 
         <p v-if="state === 'failed'" role="alert" class="mb-2 rounded-md border-2 border-danger bg-danger-soft px-3 py-2 text-sm font-medium text-danger-soft-fg" dusk="builder-preview-error">⚠ {{ error }}</p>
 
-        <div ref="box" class="relative h-[75vh] overflow-hidden rounded-md border border-field bg-surface">
+        <div ref="box" class="relative overflow-hidden rounded-md border border-field bg-surface" :class="canvas ? 'h-[calc(100vh-13rem)] min-h-[28rem]' : 'h-[75vh]'">
             <iframe
                 ref="frame"
                 :srcdoc="html"

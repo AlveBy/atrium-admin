@@ -64,6 +64,11 @@ return [
         'open' => '在编辑器中打开',
         'current' => '当前已发布',
     ],
+    'view' => [
+        'label' => '视图',
+        'canvas' => '画布',
+        'outline' => '结构',
+    ],
     'preview' => [
         'title' => '预览',
         'updating' => '正在更新…',

@@ -64,6 +64,11 @@ return [
         'open' => 'Muharrirda ochish',
         'current' => 'hozir nashr qilingan',
     ],
+    'view' => [
+        'label' => 'Koʻrinish',
+        'canvas' => 'Kanvas',
+        'outline' => 'Tuzilish',
+    ],
     'preview' => [
         'title' => 'Oldindan koʻrish',
         'updating' => 'Yangilanmoqda…',

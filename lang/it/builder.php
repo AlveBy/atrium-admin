@@ -64,6 +64,11 @@ return [
         'open' => 'Apri nell’editor',
         'current' => 'pubblicata ora',
     ],
+    'view' => [
+        'label' => 'Vista',
+        'canvas' => 'Area di lavoro',
+        'outline' => 'Struttura',
+    ],
     'preview' => [
         'title' => 'Anteprima',
         'updating' => 'Aggiornamento…',

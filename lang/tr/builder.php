@@ -64,6 +64,11 @@ return [
         'open' => 'Düzenleyicide aç',
         'current' => 'şu an yayımda',
     ],
+    'view' => [
+        'label' => 'Görünüm',
+        'canvas' => 'Tuval',
+        'outline' => 'Yapı',
+    ],
     'preview' => [
         'title' => 'Önizleme',
         'updating' => 'Güncelleniyor…',
