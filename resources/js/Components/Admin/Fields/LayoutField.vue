@@ -31,6 +31,7 @@ const props = defineProps({
     maxBlocks: { type: Number, default: 100 },
     version: { type: Number, default: 1 },
     landingTemplates: { type: Array, default: () => [] },
+    sectionLibrary: { type: Object, default: () => ({ categories: [], sections: [] }) },
     required: { type: Boolean, default: false },
     disabled: { type: Boolean, default: false },
     error: { type: String, default: null },
@@ -90,6 +91,7 @@ const selected = ref(null)
             :max-blocks="maxBlocks"
             :version="version"
             :templates="landingTemplates"
+            :library="sectionLibrary"
             :disabled="disabled"
             @update:model-value="emit('update:modelValue', $event)"
         />

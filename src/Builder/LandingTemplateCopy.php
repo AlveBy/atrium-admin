@@ -18,12 +18,14 @@ use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
- * The tree a page gets from a template: ids of its own, the texts in the
- * site's content languages and its own copies of the pictures, on the uploads
- * disk. Nothing of it points back to the template, so a template that changes
+ * The tree a page gets from a template, or the sections it gets from the
+ * section library: ids of its own, the texts in the site's content languages
+ * and its own copies of the pictures, on the uploads disk. Nothing of it
+ * points back to where it came from, so a template or a section that changes
  * later changes no page.
  *
  * @phpstan-import-type Block from LandingTemplate
+ * @phpstan-import-type Section from LandingTemplate
  */
 final class LandingTemplateCopy
 {
@@ -41,11 +43,24 @@ final class LandingTemplateCopy
      */
     public function of(LandingTemplate $template): array
     {
-        $files = array_map($this->store(...), $template->files);
-        $types = $this->types->all();
-        $sections = [];
+        return ['version' => Layout::VERSION, 'sections' => $this->sections($template->sections, $template->files)];
+    }
 
-        foreach ($template->sections as $section) {
+    /**
+     * The copy of sections, to put into a page: those of a template, or a
+     * section of the library.
+     *
+     * @param  array<int,Section>  $sections  every block of a type that works now
+     * @param  array<string,string>  $files  name => file of a picture they name
+     * @return array<int,array<string,mixed>>
+     */
+    public function sections(array $sections, array $files): array
+    {
+        $files = array_map($this->store(...), $files);
+        $types = $this->types->all();
+        $copies = [];
+
+        foreach ($sections as $section) {
             $columns = [];
 
             foreach ($section['columns'] as $column) {
@@ -58,10 +73,10 @@ final class LandingTemplateCopy
                 $columns[] = [...$column, 'id' => $this->id('c'), 'blocks' => $blocks];
             }
 
-            $sections[] = [...$section, 'id' => $this->id('s'), 'columns' => $columns];
+            $copies[] = [...$section, 'id' => $this->id('s'), 'columns' => $columns];
         }
 
-        return ['version' => Layout::VERSION, 'sections' => $sections];
+        return $copies;
     }
 
     /**

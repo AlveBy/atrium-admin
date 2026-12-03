@@ -30,9 +30,11 @@ const props = defineProps({
     maxColumns: { type: Number, required: true },
     maxBlocks: { type: Number, required: true },
     disabled: { type: Boolean, default: false },
+    // Whether the section library has something to offer.
+    library: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['select', 'step', 'remove', 'move', 'add-section', 'add-column'])
+const emit = defineEmits(['select', 'step', 'remove', 'move', 'add-section', 'add-column', 'library'])
 
 const root = ref(null)
 const sorters = new Map()
@@ -197,8 +199,13 @@ const frame = (id, plain) => (props.selected === id ? 'border-2 border-accent' :
         </ol>
         <p v-else class="text-sm text-muted" dusk="layout-empty">{{ t('fields.layout.empty') }}</p>
 
-        <button v-if="!disabled" type="button" :class="[SMALL_BUTTON, 'mt-3']" :disabled="sectionsOf(tree).length >= maxSections" data-control="add-section" dusk="layout-add-section" @click="emit('add-section')">
-            <span aria-hidden="true">+</span> {{ t('fields.layout.add_section') }}
-        </button>
+        <div v-if="!disabled" class="mt-3 flex flex-wrap gap-2">
+            <button type="button" :class="SMALL_BUTTON" :disabled="sectionsOf(tree).length >= maxSections" data-control="add-section" dusk="layout-add-section" @click="emit('add-section')">
+                <span aria-hidden="true">+</span> {{ t('fields.layout.add_section') }}
+            </button>
+            <button v-if="library" type="button" :class="SMALL_BUTTON" :disabled="sectionsOf(tree).length >= maxSections" data-control="library" dusk="layout-add-ready-section" @click="emit('library')">
+                <span aria-hidden="true">▦</span> {{ t('builder.sections.open') }}
+            </button>
+        </div>
     </section>
 </template>

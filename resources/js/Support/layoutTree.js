@@ -106,6 +106,11 @@ export function addSection(tree, version, section) {
     return changed(tree, version, (next) => next.sections.push(section));
 }
 
+/** Puts sections into the page one after another, the first at `index`. */
+export function insertSections(tree, version, sections, index) {
+    return changed(tree, version, (next) => next.sections.splice(index, 0, ...sections));
+}
+
 export function addColumn(tree, version, sectionId, column) {
     const found = locate(tree, sectionId);
 

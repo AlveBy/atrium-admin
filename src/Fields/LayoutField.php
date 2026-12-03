@@ -13,6 +13,7 @@ use Atrium\Admin\Builder\BlockTypes;
 use Atrium\Admin\Builder\LandingTemplates;
 use Atrium\Admin\Builder\Layout;
 use Atrium\Admin\Builder\LayoutValidator;
+use Atrium\Admin\Builder\SectionLibrary;
 use Closure;
 use Illuminate\Support\Facades\File;
 use Symfony\Component\Mime\MimeTypes;
@@ -25,7 +26,8 @@ use Symfony\Component\Mime\MimeTypes;
  *     LayoutField::make('layout')->label('Blocks')
  *
  * The blocks on offer are those of the registry, with the fields they are set
- * up with; an empty page is offered the landing templates to start from.
+ * up with; an empty page is offered the landing templates to start from, and
+ * every page the ready sections of the section library.
  */
 class LayoutField extends Field
 {
@@ -76,6 +78,7 @@ class LayoutField extends Field
             'maxBlocks' => Layout::MAX_BLOCKS,
             'version' => Layout::VERSION,
             'landingTemplates' => $this->landingTemplates(),
+            'sectionLibrary' => $this->sectionLibrary(),
         ];
     }
 
@@ -122,17 +125,60 @@ class LayoutField extends Field
         $templates = [];
 
         foreach (app(LandingTemplates::class)->all() as $key => $template) {
-            $type = MimeTypes::getDefault()->getMimeTypes(File::extension($template->picture))[0] ?? 'application/octet-stream';
             $templates[] = [
                 'template' => (string) $key,
                 'name' => LandingTemplates::line($template->name),
                 'description' => LandingTemplates::line($template->description),
-                // Inside the page: the file may lie anywhere, nothing publishes it.
-                'picture' => "data:{$type};base64,".base64_encode(File::get($template->picture)),
+                'picture' => $this->picture($template->picture),
             ];
         }
 
         return $templates;
+    }
+
+    /**
+     * The sections of the library that are on offer, and the categories that
+     * have one, in the panel's language; the copy of one is asked for when it
+     * is chosen.
+     *
+     * @return array{categories:array<int,array{category:string,name:string}>,sections:array<int,array{section:string,category:string,name:string,description:string,picture:string}>}
+     */
+    private function sectionLibrary(): array
+    {
+        $library = app(SectionLibrary::class);
+        $sections = [];
+
+        foreach ($library->all() as $key => $section) {
+            $sections[] = [
+                'section' => (string) $key,
+                'category' => $section->category,
+                'name' => LandingTemplates::line($section->name),
+                'description' => LandingTemplates::line($section->description),
+                'picture' => $this->picture($section->picture),
+            ];
+        }
+
+        $used = array_column($sections, 'category');
+        $categories = [];
+
+        foreach ($library->categories() as $key => $name) {
+            if (in_array((string) $key, $used, true)) {
+                $categories[] = ['category' => (string) $key, 'name' => LandingTemplates::line($name)];
+            }
+        }
+
+        return ['categories' => $categories, 'sections' => $sections];
+    }
+
+    /**
+     * A picture of a card, inside the page: the file may lie anywhere, and
+     * nothing publishes it.
+     */
+    private function picture(string $file): string
+    {
+        $type = MimeTypes::getDefault()->getMimeTypes(File::extension($file))[0] ?? 'application/octet-stream';
+
+        return "data:{$type};base64,".base64_encode(File::get($file));
     }
 
     /**

@@ -273,6 +273,7 @@ const banner = 'mb-3 rounded-md border px-4 py-2 text-sm font-medium'
             :max-blocks="field.maxBlocks"
             :version="field.version"
             :templates="field.landingTemplates"
+            :library="field.sectionLibrary"
             @template="send('draft')"
             :failed="failed"
             :problem="problem"

@@ -10,7 +10,7 @@ const props = defineProps({
     show: Boolean,
     maxWidth: {
         type: String,
-        default: 'md', // sm, md, lg, xl, 2xl
+        default: 'md', // sm, md, lg, xl, 2xl, 5xl
     },
     closeable: {
         type: Boolean,
@@ -33,6 +33,7 @@ const maxWidthClass = {
     lg: 'sm:max-w-lg',
     xl: 'sm:max-w-xl',
     '2xl': 'sm:max-w-2xl',
+    '5xl': 'sm:max-w-5xl',
 }
 
 const titleId = useId()
@@ -45,10 +46,12 @@ watch(() => props.show, async (show) => {
         document.body.style.overflow = 'hidden'
         returnFocus = document.activeElement
         await nextTick()
-        // The last button of the footer is the window's answer ("Delete",
-        // "Continue"); without a footer, the first control inside.
+        // A control marked data-autofocus; else the last button of the footer,
+        // the window's answer ("Delete", "Continue"); without a footer, the
+        // first control inside.
         const buttons = panel.value?.querySelectorAll('[data-modal-footer] button')
-        const target = buttons?.length ? buttons[buttons.length - 1] : panel.value?.querySelector('button, [href], input, select, textarea')
+        const target = panel.value?.querySelector('[data-autofocus]')
+            ?? (buttons?.length ? buttons[buttons.length - 1] : panel.value?.querySelector('button, [href], input, select, textarea'))
         target?.focus()
     } else {
         document.body.style.overflow = ''

@@ -333,8 +333,8 @@ final class Permissions
             return self::API_TOKENS;
         }
 
-        // A template of a page copies its pictures to the uploads disk: the same.
-        if (in_array($routeName, ['admin.upload', 'admin.site-builder.template'], true) || str_starts_with($routeName, 'admin.filemanager.')) {
+        // A template of a page and a ready section copy their pictures to the uploads disk: the same.
+        if (in_array($routeName, ['admin.upload', 'admin.site-builder.template', 'admin.site-builder.section'], true) || str_starts_with($routeName, 'admin.filemanager.')) {
             return self::ANY_WRITE;
         }
 

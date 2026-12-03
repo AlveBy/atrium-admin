@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace Atrium\Admin\Builder;
 
+use Atrium\Admin\Builder\Concerns\ListsBlockTypes;
+
 /**
  * A ready page of the site builder, to start a new page from: a tree of
  * blocks without ids (docs/site-builder.md), its name and a picture of it. It
@@ -24,6 +26,8 @@ namespace Atrium\Admin\Builder;
  */
 final class LandingTemplate
 {
+    use ListsBlockTypes;
+
     /**
      * @param  string  $name  a translation key or the name itself
      * @param  string  $picture  the file the editor shows for the template
@@ -39,24 +43,4 @@ final class LandingTemplate
         public readonly string $description = '',
         public readonly array $files = [],
     ) {}
-
-    /**
-     * The types of its blocks, one for each block.
-     *
-     * @return array<int,string>
-     */
-    public function blockTypes(): array
-    {
-        $types = [];
-
-        foreach ($this->sections as $section) {
-            foreach ($section['columns'] as $column) {
-                foreach ($column['blocks'] as $block) {
-                    $types[] = $block['type'];
-                }
-            }
-        }
-
-        return $types;
-    }
 }

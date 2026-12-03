@@ -29,6 +29,7 @@ use Atrium\Admin\Http\Controllers\ProfileController;
 use Atrium\Admin\Http\Controllers\RelationOptionsController;
 use Atrium\Admin\Http\Controllers\ResourceController;
 use Atrium\Admin\Http\Controllers\RoleController;
+use Atrium\Admin\Http\Controllers\SectionTemplateController;
 use Atrium\Admin\Http\Controllers\SiteController;
 use Atrium\Admin\Http\Controllers\ThemeController;
 use Atrium\Admin\Http\Controllers\TrashController;
@@ -91,6 +92,9 @@ Route::prefix(config('atrium.prefix', 'admin'))
 
             // The tree an empty page of the site builder starts with, from a template
             Route::post('site-builder/template', LandingTemplateController::class)->name('admin.site-builder.template');
+
+            // A ready section of the library, to put into a page of the site builder
+            Route::post('site-builder/section', SectionTemplateController::class)->name('admin.site-builder.section');
 
             // The site the panel works with (header switch)
             Route::post('site', [SiteController::class, 'update'])->name('admin.site');

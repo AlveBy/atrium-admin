@@ -10,6 +10,7 @@ import Outline from './Outline.vue'
 import Settings from './Settings.vue'
 import ScreenSwitcher from './ScreenSwitcher.vue'
 import TemplateChooser from './TemplateChooser.vue'
+import SectionPicker from './SectionPicker.vue'
 import * as layout from '../../../Support/layoutTree'
 import { initialValue } from '../../../Support/contentLocale'
 import { t } from '@atrium/Support/i18n'
@@ -26,7 +27,8 @@ import { t } from '@atrium/Support/i18n'
  * the keyboard stays on the node that moved.
  *
  * While the page is empty, and until "Empty" is chosen, the landing templates
- * are offered above it; `template` is emitted after the tree of one.
+ * are offered above it; `template` is emitted after the tree of one. Ready
+ * sections of the library are added to any page.
  */
 const props = defineProps({
     modelValue: { type: [Object, Array, String], default: null },
@@ -43,6 +45,8 @@ const props = defineProps({
     version: { type: Number, default: 1 },
     // The landing templates an empty page is offered.
     templates: { type: Array, default: () => [] },
+    // The section library: { categories, sections }.
+    library: { type: Object, default: () => ({ categories: [], sections: [] }) },
     disabled: { type: Boolean, default: false },
     selected: { type: String, default: null },
     // The node the server refused, and why.
@@ -109,6 +113,20 @@ function startFrom({ tree: next, name }) {
     announce('template', name)
     focus(`select:${layout.sectionsOf(next)[0]?.id}`, 'add-section')
     emit('template')
+}
+
+const picking = ref(false)
+// Where a ready section goes at first: after the section of what is selected, else at the end.
+const pickAfter = computed(() => layout.locate(tree.value, props.selected)?.s ?? layout.sectionsOf(tree.value).length - 1)
+
+/** The copy of a ready section goes into the page where it was asked to. */
+function insertReady({ sections, name, index }) {
+    const first = sections[0].id
+    emit('update:modelValue', layout.insertSections(tree.value, props.version, sections, index))
+    picking.value = false
+    select(first)
+    announce('section', name)
+    focus(`select:${first}`)
 }
 
 /** The settings a new node starts with: those its fields have a default for. */
@@ -233,6 +251,16 @@ function setScreenSetting({ id, name, value }) {
 
 <template>
     <TemplateChooser v-if="choosing" class="mb-4" :templates="templates" @empty="startEmpty" @chosen="startFrom" />
+    <SectionPicker
+        v-if="library.sections.length && !disabled"
+        :show="picking"
+        :library="library"
+        :count="layout.sectionsOf(tree).length"
+        :after="pickAfter"
+        :room="maxSections - layout.sectionsOf(tree).length"
+        @close="picking = false"
+        @chosen="insertReady"
+    />
     <div
         ref="root"
         class="grid items-start gap-4"
@@ -259,6 +287,8 @@ function setScreenSetting({ id, name, value }) {
                 @move="moveBlock"
                 @add-section="addSection"
                 @add-column="addColumn"
+                :library="library.sections.length > 0"
+                @library="picking = true"
             />
         </div>
 
