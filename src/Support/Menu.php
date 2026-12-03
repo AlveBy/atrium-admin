@@ -30,12 +30,16 @@ use Illuminate\Support\Facades\Route;
  *
  * Given an administrator, it leaves out what their roles do not open, and a
  * group whose entries are all gone.
+ *
+ * A group with a `key` carries the line of its built-in help, if it has one,
+ * as `description` (see Help::group()).
  */
 final class Menu
 {
     public function __construct(
         private readonly ResourceRegistry $resources,
         private readonly Permissions $permissions,
+        private readonly Help $help,
     ) {}
 
     /**
@@ -182,6 +186,12 @@ final class Menu
 
             if (is_array($item['children'] ?? null)) {
                 $item['children'] = $this->translate($item['children']);
+            }
+
+            $description = is_string($item['key'] ?? null) ? $this->help->group($item['key']) : '';
+
+            if ($description !== '') {
+                $item['description'] = $description;
             }
 
             return $item;

@@ -44,6 +44,9 @@ const isChildActive = computed(() => {
 const STORAGE = 'atrium.menu.groups'
 const groupId = computed(() => String(props.item.key || props.item.label))
 const listId = computed(() => 'menu-group-' + groupId.value.replace(/[^A-Za-z0-9_-]/g, '-'))
+// The line of the group's built-in help: under the open group, at the top of
+// the flyout, and read out with the group's button.
+const aboutId = computed(() => listId.value + '-about')
 
 const remembered = () => {
     try {
@@ -190,8 +193,9 @@ const iconComponent = computed(() => {
                 ]"
                 :aria-expanded="expanded ? 'true' : 'false'"
                 :aria-controls="listId"
+                :aria-describedby="item.description ? aboutId : undefined"
                 :aria-label="collapsed ? item.label : undefined"
-                :title="collapsed ? item.label : ''"
+                :title="collapsed ? item.label : (item.description || '')"
             >
                 <span class="flex items-center">
                     <svg
@@ -217,6 +221,16 @@ const iconComponent = computed(() => {
                 />
             </button>
 
+            <p
+                v-if="item.description && !collapsed"
+                v-show="isOpen"
+                :id="aboutId"
+                data-menu-group-about
+                class="mt-1 ml-4 pl-3 pr-2 text-xs leading-snug text-sidebar-muted"
+            >
+                {{ item.description }}
+            </p>
+
             <!-- Submenu: under the group, or beside the narrow sidebar -->
             <ul
                 v-show="expanded"
@@ -233,6 +247,14 @@ const iconComponent = computed(() => {
                     aria-hidden="true"
                 >
                     {{ item.label }}
+                </li>
+                <li
+                    v-if="collapsed && item.description"
+                    :id="aboutId"
+                    data-menu-group-about
+                    class="px-3 pb-2 text-xs leading-snug text-sidebar-muted"
+                >
+                    {{ item.description }}
                 </li>
                 <li v-for="child in item.children" :key="child.route">
                     <Link

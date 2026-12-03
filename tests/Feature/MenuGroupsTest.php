@@ -22,6 +22,7 @@ use Atrium\Admin\Tests\Fixtures\Ledger;
 use Atrium\Admin\Tests\Fixtures\Memo;
 use Atrium\Admin\Tests\Fixtures\Note;
 use Atrium\Admin\Tests\TestCase;
+use Illuminate\Support\Facades\Lang;
 use Inertia\Testing\AssertableInertia;
 
 /**
@@ -117,6 +118,22 @@ final class MenuGroupsTest extends TestCase
 
         $this->assertSame(['admin.dashboard', 'admin.journals.index', 'admin.activity.index', 'admin.trash.index'], array_column($menu, 'route'));
         $this->assertSame([], array_filter($menu, static fn (array $item): bool => isset($item['key'])));
+    }
+
+    public function test_a_group_carries_the_line_of_its_help_and_one_without_help_none(): void
+    {
+        Lang::addLines(['help.groups.notebook' => 'Notes and the memos about them.'], 'en');
+
+        $menu = app(Menu::class)->items();
+
+        $this->assertSame('Notes and the memos about them.', $menu[1]['description']);
+        $this->assertSame('kits', $menu[5]['key']);
+        $this->assertArrayNotHasKey('description', $menu[5]);
+        $this->assertArrayNotHasKey('description', $menu[2]);
+
+        $this->actingAs($this->admin(), 'admin')
+            ->get('/admin/notes')
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('menu.1.description', 'Notes and the memos about them.'));
     }
 
     public function test_the_manifest_names_the_icon_and_may_keep_the_entries_apart(): void
