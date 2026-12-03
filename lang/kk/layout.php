@@ -38,6 +38,10 @@ return [
     'search_everywhere' => 'Барлық модульдерден іздеу',
     'search_nothing' => 'Ештеңе табылмады.',
     'search_failed' => 'Іздеу сәтсіз аяқталды. Қайта көріңіз.',
+    'palette' => 'Өту…',
+    'palette_placeholder' => 'Бөлім немесе жазба',
+    'palette_go' => 'Бөлімдер',
+    'palette_records' => 'Жазбалар',
 
     'help' => [
         'button' => 'Анықтама',

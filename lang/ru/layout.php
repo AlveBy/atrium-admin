@@ -39,6 +39,10 @@ return [
     'search_everywhere' => 'Поиск по всем модулям',
     'search_nothing' => 'Ничего не найдено.',
     'search_failed' => 'Поиск не удался. Попробуйте ещё раз.',
+    'palette' => 'Перейти…',
+    'palette_placeholder' => 'Раздел или запись',
+    'palette_go' => 'Разделы',
+    'palette_records' => 'Записи',
 
     'help' => [
         'button' => 'Справка',

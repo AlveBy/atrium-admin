@@ -38,6 +38,10 @@ return [
     'search_everywhere' => 'Пошук у всіх модулях',
     'search_nothing' => 'Нічого не знайдено.',
     'search_failed' => 'Пошук не вдався. Спробуйте ще раз.',
+    'palette' => 'Перейти…',
+    'palette_placeholder' => 'Розділ або запис',
+    'palette_go' => 'Розділи',
+    'palette_records' => 'Записи',
 
     'help' => [
         'button' => 'Довідка',

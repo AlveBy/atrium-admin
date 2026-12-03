@@ -10,6 +10,7 @@ import { shellKey } from '../Support/shell'
 import AdminSidebar from '../Components/Admin/Layout/AdminSidebar.vue'
 import AdminHeader from '../Components/Admin/Layout/AdminHeader.vue'
 import AiHelper from '../Components/Admin/Layout/AiHelper.vue'
+import CommandPalette from '../Components/Admin/Layout/CommandPalette.vue'
 
 /**
  * The frame of the panel: sidebar, header, flash messages and the AI helper.
@@ -25,6 +26,7 @@ const page = usePage()
 provide(shellKey, true)
 
 const sidebarOpen = ref(false)
+const palette = ref(null)
 const sidebarCollapsed = ref(false)
 
 const branding = computed(() => page.props.branding || {})
@@ -65,6 +67,7 @@ onBeforeUnmount(stopListening)
             :menu="menu"
             :branding="branding"
             @close="closeSidebar"
+            @palette="palette.open()"
         />
 
         <!-- Main content area -->
@@ -102,5 +105,6 @@ onBeforeUnmount(stopListening)
         </div>
 
         <AiHelper />
+        <CommandPalette ref="palette" />
     </div>
 </template>

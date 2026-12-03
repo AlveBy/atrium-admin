@@ -38,6 +38,10 @@ return [
     'search_everywhere' => 'すべてのモジュールを検索',
     'search_nothing' => '見つかりませんでした。',
     'search_failed' => '検索に失敗しました。もう一度お試しください。',
+    'palette' => '移動…',
+    'palette_placeholder' => 'セクションまたはレコード',
+    'palette_go' => 'セクション',
+    'palette_records' => 'レコード',
 
     'help' => [
         'button' => 'ヘルプ',

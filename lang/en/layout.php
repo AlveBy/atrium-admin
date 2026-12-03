@@ -39,6 +39,10 @@ return [
     'search_everywhere' => 'Search all modules',
     'search_nothing' => 'Nothing found.',
     'search_failed' => 'Search failed. Try again.',
+    'palette' => 'Go to…',
+    'palette_placeholder' => 'A section or a record',
+    'palette_go' => 'Sections',
+    'palette_records' => 'Records',
 
     'help' => [
         'button' => 'Help',

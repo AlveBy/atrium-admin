@@ -38,6 +38,10 @@ return [
     'search_everywhere' => 'Barcha modullardan qidirish',
     'search_nothing' => 'Hech narsa topilmadi.',
     'search_failed' => 'Qidiruv amalga oshmadi. Qayta urinib ko‘ring.',
+    'palette' => 'O‘tish…',
+    'palette_placeholder' => 'Bo‘lim yoki yozuv',
+    'palette_go' => 'Bo‘limlar',
+    'palette_records' => 'Yozuvlar',
 
     'help' => [
         'button' => 'Yordam',

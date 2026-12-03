@@ -38,6 +38,10 @@ return [
     'search_everywhere' => '在所有模块中搜索',
     'search_nothing' => '未找到任何内容。',
     'search_failed' => '搜索失败，请重试。',
+    'palette' => '转到…',
+    'palette_placeholder' => '栏目或记录',
+    'palette_go' => '栏目',
+    'palette_records' => '记录',
 
     'help' => [
         'button' => '帮助',

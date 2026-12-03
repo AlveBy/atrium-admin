@@ -38,6 +38,10 @@ return [
     'search_everywhere' => 'Cerca in tutti i moduli',
     'search_nothing' => 'Nessun risultato.',
     'search_failed' => 'La ricerca non è riuscita. Riprova.',
+    'palette' => 'Vai a…',
+    'palette_placeholder' => 'Una sezione o un record',
+    'palette_go' => 'Sezioni',
+    'palette_records' => 'Record',
 
     'help' => [
         'button' => 'Aiuto',

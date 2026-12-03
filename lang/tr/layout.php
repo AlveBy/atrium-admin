@@ -38,6 +38,10 @@ return [
     'search_everywhere' => 'Tüm modüllerde ara',
     'search_nothing' => 'Hiçbir şey bulunamadı.',
     'search_failed' => 'Arama başarısız oldu. Tekrar deneyin.',
+    'palette' => 'Git…',
+    'palette_placeholder' => 'Bir bölüm veya kayıt',
+    'palette_go' => 'Bölümler',
+    'palette_records' => 'Kayıtlar',
 
     'help' => [
         'button' => 'Yardım',

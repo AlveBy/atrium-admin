@@ -23,7 +23,10 @@ const props = defineProps({
     }
 })
 
-const emit = defineEmits(['close'])
+const emit = defineEmits(['close', 'palette'])
+
+// The palette's keys as this computer writes them.
+const paletteKeys = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K'
 
 const page = usePage()
 
@@ -81,6 +84,22 @@ const currentRoute = computed(() => page.url)
 
         <!-- Navigation -->
         <nav class="flex-1 overflow-y-auto py-4 px-3">
+            <!-- The palette: any section or record by typing a few letters. -->
+            <button
+                type="button"
+                data-action="open-palette"
+                class="mb-3 flex w-full items-center gap-3 rounded-lg border border-sidebar-line px-3 py-2 text-sm text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-accent"
+                :class="collapsed ? 'lg:justify-center lg:px-0' : ''"
+                :title="`${$t('layout.palette')} ${paletteKeys}`"
+                :aria-keyshortcuts="paletteKeys === '⌘K' ? 'Meta+K' : 'Control+K'"
+                @click="emit('palette')"
+            >
+                <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M11 18a7 7 0 100-14 7 7 0 000 14z" />
+                </svg>
+                <span class="flex-1 text-left" :class="collapsed ? 'lg:sr-only' : ''">{{ $t('layout.palette') }}</span>
+                <kbd class="rounded border border-sidebar-line px-1.5 font-sans text-xs" :class="collapsed ? 'lg:hidden' : ''" aria-hidden="true">{{ paletteKeys }}</kbd>
+            </button>
             <ul class="space-y-1">
                 <AdminMenuItem
                     v-for="item in menu"
