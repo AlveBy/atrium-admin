@@ -4,8 +4,8 @@
  * Copyright (c) 2026 AlveBy. Licensed under the MIT License, see LICENSE.
  */
 
-import { computed, ref, watch } from 'vue'
-import { Link, usePage } from '@inertiajs/vue3'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { Link, router, usePage } from '@inertiajs/vue3'
 
 const props = defineProps({
     item: {
@@ -16,7 +16,6 @@ const props = defineProps({
 })
 
 const page = usePage()
-const isOpen = ref(false)
 
 const hasChildren = computed(() => {
     return props.item.children && props.item.children.length > 0
@@ -40,11 +39,29 @@ const isChildActive = computed(() => {
     return props.item.children.some(child => child.route && matches(child.route))
 })
 
-const toggleOpen = () => {
-    if (hasChildren.value) {
-        isOpen.value = !isOpen.value
+// A group is opened and closed by the person, and stays so on the next visit
+// and after a reload: the browser keeps the state of each group by its key.
+const STORAGE = 'atrium.menu.groups'
+const groupId = computed(() => String(props.item.key || props.item.label))
+const listId = computed(() => 'menu-group-' + groupId.value.replace(/[^A-Za-z0-9_-]/g, '-'))
+
+const remembered = () => {
+    try {
+        return JSON.parse(localStorage.getItem(STORAGE) || '{}') || {}
+    } catch {
+        return {}
     }
 }
+
+const remember = (open) => {
+    try {
+        localStorage.setItem(STORAGE, JSON.stringify({ ...remembered(), [groupId.value]: open }))
+    } catch {
+        // Storage is off (a private window): the group just forgets.
+    }
+}
+
+const isOpen = ref(hasChildren.value && remembered()[groupId.value] === true)
 
 // Open the group that holds the current page, on load and after every visit.
 // The sidebar outlives visits now, so a group the person opened stays open and
@@ -54,6 +71,65 @@ watch(isChildActive, (active) => {
         isOpen.value = true
     }
 }, { immediate: true })
+
+// The narrow sidebar has no room for the entries: the group's button opens
+// them beside it, over the page, and a visit, Escape or a click elsewhere
+// closes them.
+const button = ref(null)
+const root = ref(null)
+const flyout = ref(false)
+const flyoutAt = ref({})
+
+const closeFlyout = (focus = false) => {
+    flyout.value = false
+    if (focus) button.value?.focus()
+}
+
+const onDocumentClick = (event) => {
+    if (!root.value?.contains(event.target)) closeFlyout()
+}
+
+watch(flyout, (open) => {
+    if (open) {
+        document.addEventListener('click', onDocumentClick)
+    } else {
+        document.removeEventListener('click', onDocumentClick)
+    }
+})
+
+watch(() => props.collapsed, () => closeFlyout())
+
+const stopListening = router.on('navigate', () => closeFlyout())
+onBeforeUnmount(() => {
+    stopListening()
+    document.removeEventListener('click', onDocumentClick)
+})
+
+const toggleOpen = () => {
+    if (!hasChildren.value) return
+
+    if (props.collapsed) {
+        // Level with the button, just past the edge of the sidebar.
+        const rect = button.value.getBoundingClientRect()
+        const edge = button.value.closest('aside')?.getBoundingClientRect().right ?? rect.right
+        flyoutAt.value = { top: `${rect.top}px`, left: `${edge + 8}px`, maxHeight: `calc(100vh - ${rect.top + 8}px)` }
+        flyout.value = !flyout.value
+        return
+    }
+
+    isOpen.value = !isOpen.value
+    remember(isOpen.value)
+}
+
+const expanded = computed(() => props.collapsed ? flyout.value : isOpen.value)
+
+// Focus that leaves the group (Tab past its last entry) closes the flyout.
+// Where it went is known once it has arrived: the event may not say.
+const onFocusOut = () => {
+    setTimeout(() => {
+        if (flyout.value && !root.value?.contains(document.activeElement)) closeFlyout()
+    })
+}
 
 const icons = {
     home: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />`,
@@ -76,6 +152,8 @@ const icons = {
     shield: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />`,
     clock: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />`,
     trash: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />`,
+    search: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />`,
+    'check-square': `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 11l3 3 8-8M20 12v6a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h9" />`,
     chevronDown: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />`,
     default: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />`
 }
@@ -94,23 +172,31 @@ const iconComponent = computed(() => {
 </script>
 
 <template>
-    <li>
+    <li ref="root" @focusout="onFocusOut" @keydown.esc="flyout && closeFlyout(true)">
         <!-- Item with children (submenu) -->
         <template v-if="hasChildren">
+            <!-- A group that holds the current page is marked by weight and,
+                 while its entries are out of sight, by the selected entry's
+                 bar: never by colour alone. -->
             <button
+                ref="button"
+                type="button"
+                :data-menu-group="groupId"
                 @click="toggleOpen"
-                class="w-full flex items-center px-3 py-2 text-sm rounded-lg transition-colors duration-200 hover:bg-sidebar-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-accent"
+                class="w-full flex items-center px-3 py-2 text-sm rounded-lg transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-accent"
                 :class="[
-                    isChildActive ? 'text-sidebar-fg font-semibold' : 'text-sidebar-fg font-medium',
+                    isChildActive && (collapsed || !isOpen) ? activeClass : (isChildActive ? 'text-sidebar-fg font-semibold hover:bg-sidebar-hover' : idleClass),
                     collapsed ? 'justify-center' : 'justify-between'
                 ]"
-                :aria-expanded="isOpen ? 'true' : 'false'"
+                :aria-expanded="expanded ? 'true' : 'false'"
+                :aria-controls="listId"
+                :aria-label="collapsed ? item.label : undefined"
                 :title="collapsed ? item.label : ''"
             >
                 <span class="flex items-center">
                     <svg
-                        class="w-5 h-5 flex-shrink-0 text-sidebar-muted"
-                        :class="collapsed ? '' : 'mr-3'"
+                        class="w-5 h-5 flex-shrink-0"
+                        :class="[collapsed ? '' : 'mr-3', isChildActive ? '' : 'text-sidebar-muted']"
                         fill="none"
                         viewBox="0 0 24 24"
                         stroke="currentColor"
@@ -131,12 +217,23 @@ const iconComponent = computed(() => {
                 />
             </button>
 
-            <!-- Submenu -->
+            <!-- Submenu: under the group, or beside the narrow sidebar -->
             <ul
-                v-if="!collapsed"
-                v-show="isOpen"
-                class="mt-1 ml-4 space-y-1 border-l border-sidebar-line pl-3"
+                v-show="expanded"
+                :id="listId"
+                :data-menu-flyout="collapsed ? groupId : undefined"
+                :class="collapsed
+                    ? 'fixed z-50 w-56 space-y-1 overflow-y-auto rounded-lg border border-sidebar-line bg-sidebar p-2 shadow-lg'
+                    : 'mt-1 ml-4 space-y-1 border-l border-sidebar-line pl-3'"
+                :style="collapsed ? flyoutAt : undefined"
             >
+                <li
+                    v-if="collapsed"
+                    class="px-3 pt-1 pb-2 text-xs font-semibold uppercase tracking-wide text-sidebar-muted"
+                    aria-hidden="true"
+                >
+                    {{ item.label }}
+                </li>
                 <li v-for="child in item.children" :key="child.route">
                     <Link
                         :data-menu-route="child.route"

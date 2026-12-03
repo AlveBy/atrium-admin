@@ -84,7 +84,7 @@ const currentRoute = computed(() => page.url)
             <ul class="space-y-1">
                 <AdminMenuItem
                     v-for="item in menu"
-                    :key="item.route"
+                    :key="item.key || item.route || item.label"
                     :item="item"
                     :collapsed="collapsed"
                 />
