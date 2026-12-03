@@ -28,7 +28,8 @@ use Illuminate\Support\Str;
  *                 "moderate": "atrium-reviews::permissions.moderate",
  *                 "reviews.export": {"label": "Export reviews", "with": "reviews.view"}
  *             },
- *             "submodules": ["vendor/atrium-reviews-import"]
+ *             "submodules": ["vendor/atrium-reviews-import"],
+ *             "menu": {"icon": "star"}
  *         }
  *     }
  *
@@ -44,6 +45,12 @@ use Illuminate\Support\Str;
  * delete: "{section}.{action}", or a bare action for "{key}.{action}". Each
  * has a label (text or a translation key) and may name a permission it comes
  * `with`: the roles that have that one get it when the module is installed.
+ *
+ * In the sidebar, a module with more than one model is one group named by
+ * its `title`, its models in the order of `resources`: the main one first,
+ * the reference lists after it. `menu.icon` is the icon of that group, or of
+ * the module's single entry. `"menu": false` leaves the entries apart, for a
+ * module that places them itself with the `atrium.admin.menu` hook.
  *
  * Submodules are packages of their own, installed with their parent and
  * listed under it: the parent names those it knows in `submodules`, and a
@@ -62,6 +69,8 @@ final class Module
      * @param  array<string,array{label:string,with:string|null}>  $declaredPermissions  its own permissions by name
      * @param  array<int,string>  $submodules  package names
      * @param  string|null  $parent  the package it is a submodule of
+     * @param  string|null  $menuIcon  the icon of its entry or group in the sidebar
+     * @param  bool  $menuGroup  whether its models are one group of the sidebar
      */
     public function __construct(
         public readonly string $name,
@@ -78,6 +87,8 @@ final class Module
         public readonly array $declaredPermissions = [],
         public readonly array $submodules = [],
         public readonly ?string $parent = null,
+        public readonly ?string $menuIcon = null,
+        public readonly bool $menuGroup = true,
     ) {}
 
     /**
@@ -146,6 +157,7 @@ final class Module
         $root = rtrim($path, '/');
         $name = strtolower((string) $composer['name']);
         $key = isset($manifest['key']) ? self::keyOf((string) $manifest['key']) : '';
+        $menu = $manifest['menu'] ?? [];
 
         return new self(
             name: $name,
@@ -162,6 +174,8 @@ final class Module
             declaredPermissions: self::permissionsOf((array) ($manifest['permissions'] ?? []), $key !== '' ? $key : self::keyOf($name)),
             submodules: array_values(array_map(static fn ($submodule): string => strtolower((string) $submodule), (array) ($manifest['submodules'] ?? []))),
             parent: isset($manifest['parent']) ? strtolower((string) $manifest['parent']) : null,
+            menuIcon: isset($menu['icon']) ? (string) $menu['icon'] : null,
+            menuGroup: $menu !== false,
         );
     }
 

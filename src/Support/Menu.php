@@ -21,7 +21,8 @@ use Illuminate\Support\Facades\Route;
  *
  * A module added to `atrium.resources` shows up in the menu without touching
  * the menu config; listing it in `atrium.menu` only decides where and under
- * which label.
+ * which label. The models of one module package come as one group named
+ * after the package (see Module), unless the menu config lists them.
  *
  * The activity log, the trash and the maps' settings follow, and the "Modules"
  * entry (installed packages and their settings) comes last when a module
@@ -45,19 +46,7 @@ final class Menu
         $menu = (array) config('atrium.menu', []);
         $listed = $this->listedRoutes($menu);
 
-        $modules = [];
-
-        foreach ($this->resources->all() as $key => $model) {
-            $route = "admin.{$key}.index";
-
-            if (! in_array($route, $listed, true)) {
-                $modules[] = [
-                    'label' => $model::getAdminLabel(),
-                    'route' => $route,
-                    'icon' => 'folder',
-                ];
-            }
-        }
+        $modules = $this->modules($listed);
 
         // Modules go right after the first item (the dashboard), above the
         // system entries such as administrators and API tokens.
@@ -91,6 +80,53 @@ final class Menu
         }
 
         return $this->translate($menu);
+    }
+
+    /**
+     * The modules nobody put in the menu: one entry each, and those of one
+     * module package with more than one model under one group named after
+     * the package, where its first model would be.
+     *
+     * @param  array<int,mixed>  $listed
+     * @return array<int,array<string,mixed>>
+     */
+    private function modules(array $listed): array
+    {
+        $packages = app(Modules::class);
+        $items = [];
+        $groups = [];   // package name => the place of its group
+        $children = []; // package name => its entries
+
+        foreach ($this->resources->all() as $key => $model) {
+            $route = "admin.{$key}.index";
+
+            if (in_array($route, $listed, true)) {
+                continue;
+            }
+
+            $package = $packages->ownerOf($model);
+            $entry = ['label' => $model::getAdminLabel(), 'route' => $route, 'icon' => $package->menuIcon ?? 'folder'];
+
+            if ($package === null || ! $package->menuGroup) {
+                $items[] = $entry;
+
+                continue;
+            }
+
+            if (! isset($groups[$package->name])) {
+                $groups[$package->name] = count($items);
+                $items[] = ['key' => $package->key(), 'label' => $package->label(), 'icon' => $package->menuIcon ?? 'folder'];
+            }
+
+            $children[$package->name][] = $entry;
+        }
+
+        // A package with a single entry left needs no group.
+        foreach ($groups as $name => $at) {
+            $items[$at] = count($children[$name]) === 1 ? $children[$name][0] : $items[$at] + ['children' => $children[$name]];
+        }
+
+        return $items;
     }
 
     /**
