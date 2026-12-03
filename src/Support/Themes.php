@@ -18,12 +18,12 @@ use Atrium\Admin\Models\AdminUser;
 final class Themes
 {
     /** The themes with colours of their own, in menu order. */
-    public const THEMES = ['graphite', 'day', 'night', 'sand', 'contrast'];
+    public const THEMES = ['day', 'graphite', 'night', 'sand', 'contrast'];
 
-    /** Follow the operating system: graphite when it is light, night when dark. */
+    /** Follow the operating system: day when it is light, night when dark. */
     public const SYSTEM = 'system';
 
-    public const FALLBACK = 'graphite';
+    public const FALLBACK = 'day';
 
     /**
      * What an administrator may pick: every theme and "as the system".
@@ -41,7 +41,7 @@ final class Themes
         return in_array($choice, $this->choices(), true);
     }
 
-    /** The configured default, or graphite when the config names no theme. */
+    /** The configured default, or day when the config names no theme. */
     public function default(): string
     {
         $configured = config('atrium.admin.theme');
@@ -58,7 +58,7 @@ final class Themes
     }
 
     /**
-     * The theme to render on the server. "system" renders as graphite; a
+     * The theme to render on the server. "system" renders as day; a
      * script in the page head swaps it for night before the first paint
      * when the system is dark.
      */

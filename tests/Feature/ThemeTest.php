@@ -24,14 +24,14 @@ final class ThemeTest extends TestCase
 
         $response->assertSee('data-theme="sand"', false);
         $this->assertSame('sand', $response->inertiaProps('theme'));
-        $this->assertSame(['system', 'graphite', 'day', 'night', 'sand', 'contrast'], $response->inertiaProps('themes'));
+        $this->assertSame(['system', 'day', 'graphite', 'night', 'sand', 'contrast'], $response->inertiaProps('themes'));
     }
 
-    public function test_an_unknown_configured_theme_falls_back_to_graphite(): void
+    public function test_an_unknown_configured_theme_falls_back_to_day(): void
     {
         config(['atrium.admin.theme' => 'purple']);
 
-        $this->get('/admin/login')->assertSee('data-theme="graphite"', false);
+        $this->get('/admin/login')->assertSee('data-theme="day"', false);
     }
 
     public function test_an_admin_keeps_the_theme_on_the_account(): void
@@ -50,13 +50,13 @@ final class ThemeTest extends TestCase
         $this->assertSame('night', $response->inertiaProps('theme'));
     }
 
-    public function test_as_the_system_renders_graphite_and_leaves_the_choice_to_the_head_script(): void
+    public function test_as_the_system_renders_day_and_leaves_the_choice_to_the_head_script(): void
     {
         $admin = $this->admin();
         $admin->forceFill(['theme' => 'system'])->save();
 
         $this->actingAs($admin, 'admin')->get('/admin')
-            ->assertSee('data-theme="graphite" data-theme-choice="system"', false)
+            ->assertSee('data-theme="day" data-theme-choice="system"', false)
             ->assertSee('prefers-color-scheme: dark', false);
     }
 

@@ -4,6 +4,7 @@
  */
 
 @import 'tailwindcss';
+@import '@fontsource-variable/inter';
 @import '@fontsource/space-grotesk/latin-600.css';
 
 @source '../js';
@@ -12,8 +13,9 @@
 @source not '../../dist';
 
 @theme {
-    --font-sans: ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
-        'Noto Color Emoji';
+    /* Inter ships with the panel (no font CDN); its subsets load only for the scripts a page uses. */
+    --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
     --font-brand: 'Space Grotesk', var(--font-sans);
 }
 
@@ -80,9 +82,51 @@
  *
  * Sidebar, page, text, accent, badge and logo values are the approved
  * designs. Hover, field borders, focus, danger, success and warning are
- * derived here and held to the same numbers.
+ * derived here and held to the same numbers. Day comes first: it is the
+ * default, so it also paints :root.
  */
 :root,
+[data-theme='day'] {
+    color-scheme: light;
+    --atrium-sidebar: #fafafb;
+    --atrium-sidebar-fg: #2a2f38;
+    --atrium-sidebar-muted: #5e6573;
+    --atrium-sidebar-hover: #f0f1f4;
+    --atrium-sidebar-active: #e9edfc;
+    --atrium-sidebar-active-fg: #1e2c8a;
+    --atrium-sidebar-accent: #3046c5;
+    --atrium-sidebar-line: #e4e7ec;
+    --atrium-page: #f5f6f8;
+    --atrium-surface: #ffffff;
+    --atrium-surface-alt: #f9fafb;
+    --atrium-hover: #f2f3f6;
+    --atrium-fg: #15171c;
+    --atrium-muted: #565d6b;
+    --atrium-line: #e4e7ec;
+    --atrium-field: #80878f;
+    --atrium-accent: #3046c5;
+    --atrium-accent-hover: #2536a3;
+    --atrium-on-accent: #ffffff;
+    --atrium-accent-soft: #eef1fd;
+    --atrium-accent-soft-fg: #24379e;
+    --atrium-focus: #3046c5;
+    --atrium-off: #eef0f3;
+    --atrium-off-fg: #3f4652;
+    --atrium-badge-line: transparent;
+    --atrium-danger: #b42318;
+    --atrium-danger-hover: #8f1c13;
+    --atrium-on-danger: #ffffff;
+    --atrium-danger-soft: #fdecea;
+    --atrium-danger-soft-fg: #a3231a;
+    --atrium-success: #13753f;
+    --atrium-success-soft: #e6f4ec;
+    --atrium-success-soft-fg: #11663a;
+    --atrium-warning-soft: #fff3dd;
+    --atrium-warning-soft-fg: #8a4500;
+    --atrium-mark: #15171c;
+    --atrium-mark-accent: #3046c5;
+}
+
 [data-theme='graphite'] {
     color-scheme: light;
     --atrium-sidebar: #111827;
@@ -122,47 +166,6 @@
     --atrium-warning-soft-fg: #92400e;
     --atrium-mark: #ffffff;
     --atrium-mark-accent: #60a5fa;
-}
-
-[data-theme='day'] {
-    color-scheme: light;
-    --atrium-sidebar: #ffffff;
-    --atrium-sidebar-fg: #1f2937;
-    --atrium-sidebar-muted: #64748b;
-    --atrium-sidebar-hover: #f1f5f9;
-    --atrium-sidebar-active: #eef2ff;
-    --atrium-sidebar-active-fg: #3730a3;
-    --atrium-sidebar-accent: #4f46e5;
-    --atrium-sidebar-line: #e2e8f0;
-    --atrium-page: #f8fafc;
-    --atrium-surface: #ffffff;
-    --atrium-surface-alt: #f8fafc;
-    --atrium-hover: #f1f5f9;
-    --atrium-fg: #0f172a;
-    --atrium-muted: #475569;
-    --atrium-line: #e2e8f0;
-    --atrium-field: #8391a5;
-    --atrium-accent: #4f46e5;
-    --atrium-accent-hover: #4338ca;
-    --atrium-on-accent: #ffffff;
-    --atrium-accent-soft: #e0e7ff;
-    --atrium-accent-soft-fg: #3730a3;
-    --atrium-focus: #4f46e5;
-    --atrium-off: #f1f5f9;
-    --atrium-off-fg: #334155;
-    --atrium-badge-line: transparent;
-    --atrium-danger: #c81e1e;
-    --atrium-danger-hover: #991b1b;
-    --atrium-on-danger: #ffffff;
-    --atrium-danger-soft: #fee2e2;
-    --atrium-danger-soft-fg: #991b1b;
-    --atrium-success: #15803d;
-    --atrium-success-soft: #dcfce7;
-    --atrium-success-soft-fg: #166534;
-    --atrium-warning-soft: #fef3c7;
-    --atrium-warning-soft-fg: #92400e;
-    --atrium-mark: #0f172a;
-    --atrium-mark-accent: #4f46e5;
 }
 
 [data-theme='night'] {

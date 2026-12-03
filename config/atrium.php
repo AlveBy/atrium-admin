@@ -187,12 +187,12 @@ return [
     |--------------------------------------------------------------------------
     |
     | The theme an administrator gets until they pick their own in the profile
-    | menu, and the theme of the sign-in page: graphite, day, night, sand,
-    | contrast, or system (graphite or night, as the operating system is set).
+    | menu, and the theme of the sign-in page: day, graphite, night, sand,
+    | contrast, or system (day or night, as the operating system is set).
     |
     */
     'admin' => [
-        'theme' => env('ATRIUM_ADMIN_THEME', 'graphite'),
+        'theme' => env('ATRIUM_ADMIN_THEME', 'day'),
     ],
 
     /*

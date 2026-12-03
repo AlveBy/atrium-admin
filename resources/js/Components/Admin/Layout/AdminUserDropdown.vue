@@ -142,7 +142,7 @@ onUnmounted(() => {
                             </span>
                         </span>
                         <span v-else class="flex h-4 w-6 flex-none overflow-hidden rounded-sm ring-1 ring-field" aria-hidden="true">
-                            <span data-theme="graphite" class="flex-1 bg-page" />
+                            <span data-theme="day" class="flex-1 bg-page" />
                             <span data-theme="night" class="flex-1 bg-page" />
                         </span>
                         <span class="flex-1 text-left">{{ $t(`layout.theme.${theme}`) }}</span>

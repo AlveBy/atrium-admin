@@ -12,12 +12,12 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
-    {{-- "As the system": pick night before the first paint, so a dark system never sees a flash of graphite. --}}
+    {{-- "As the system": pick night before the first paint, so a dark system never sees a flash of day. --}}
     <script @if ($cspNonce) nonce="{{ $cspNonce }}" @endif>
         (function () {
             var root = document.documentElement;
             if (root.dataset.themeChoice === 'system' && window.matchMedia) {
-                root.dataset.theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'graphite';
+                root.dataset.theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'day';
             }
         })();
     </script>

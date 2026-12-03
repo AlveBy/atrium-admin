@@ -8,7 +8,7 @@
 // first paint); this keeps it right after a switch and when the operating
 // system turns dark or light while the panel is open.
 
-export const THEMES = ['graphite', 'day', 'night', 'sand', 'contrast']
+export const THEMES = ['day', 'graphite', 'night', 'sand', 'contrast']
 
 const dark = typeof window !== 'undefined' && window.matchMedia
     ? window.matchMedia('(prefers-color-scheme: dark)')
@@ -18,9 +18,9 @@ let choice = null
 
 const resolve = (value) => {
     if (value === 'system') {
-        return dark?.matches ? 'night' : 'graphite'
+        return dark?.matches ? 'night' : 'day'
     }
-    return THEMES.includes(value) ? value : 'graphite'
+    return THEMES.includes(value) ? value : 'day'
 }
 
 export function applyTheme(value) {
