@@ -68,12 +68,12 @@ final class Menu
 
         // The maps' providers and keys.
         if (! in_array('admin.map-settings.index', $listed, true)) {
-            $menu[] = ['label' => 'atrium::maps.title', 'route' => 'admin.map-settings.index', 'icon' => 'globe'];
+            $menu[] = ['label' => 'atrium::maps.title', 'route' => 'admin.map-settings.index', 'icon' => 'map-pin'];
         }
 
         // The installed module packages and their settings, last.
         if (! in_array('admin.modules.index', $listed, true) && (app(Modules::class)->installed() !== [] || app(Modules::class)->disabled() !== [])) {
-            $menu[] = ['label' => 'atrium::menu.modules', 'route' => 'admin.modules.index', 'icon' => 'settings'];
+            $menu[] = ['label' => 'atrium::menu.modules', 'route' => 'admin.modules.index', 'icon' => 'puzzle'];
         }
 
         // Modules add, move or drop items here; permissions still apply.

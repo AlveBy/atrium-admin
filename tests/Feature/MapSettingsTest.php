@@ -180,7 +180,7 @@ final class MapSettingsTest extends TestCase
         $menu = app(Menu::class)->items($this->admin());
         $routes = array_column($menu, 'route');
 
-        $this->assertSame(['label' => 'Maps', 'route' => 'admin.map-settings.index', 'icon' => 'globe'], $menu[array_search('admin.map-settings.index', $routes, true)]);
+        $this->assertSame(['label' => 'Maps', 'route' => 'admin.map-settings.index', 'icon' => 'map-pin'], $menu[array_search('admin.map-settings.index', $routes, true)]);
         $this->assertSame(array_search('admin.trash.index', $routes, true) + 1, array_search('admin.map-settings.index', $routes, true));
     }
 

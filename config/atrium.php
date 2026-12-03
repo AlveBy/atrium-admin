@@ -225,22 +225,22 @@ return [
         [
             'label' => 'atrium::menu.sites',
             'route' => 'admin.sites.index',
-            'icon' => 'home',
+            'icon' => 'window',
         ],
         [
             'label' => 'atrium::menu.languages',
             'route' => 'admin.languages.index',
-            'icon' => 'globe',
+            'icon' => 'translate',
         ],
         [
             'label' => 'atrium::menu.api_tokens',
             'route' => 'admin.api-tokens.index',
-            'icon' => 'settings',
+            'icon' => 'key',
         ],
         [
             'label' => 'atrium::menu.cache',
             'route' => 'admin.cache.index',
-            'icon' => 'settings',
+            'icon' => 'bolt',
         ],
     ],
 
