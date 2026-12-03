@@ -26,6 +26,8 @@ return [
         'total' => '记录总数：:count',
         'search_placeholder' => '搜索…',
         'search_button' => '查找',
+        'empty' => '这里还没有内容。',
+        'create_first' => '创建第一条',
     ],
 
     'filters' => [

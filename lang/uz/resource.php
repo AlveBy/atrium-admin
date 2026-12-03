@@ -26,6 +26,8 @@ return [
         'total' => 'Jami yozuvlar: :count',
         'search_placeholder' => 'Qidirish…',
         'search_button' => 'Topish',
+        'empty' => 'Bu yerda hozircha hech narsa yoʻq.',
+        'create_first' => 'Birinchisini yaratish',
     ],
 
     'filters' => [

@@ -28,6 +28,8 @@ return [
         'total' => 'Total records: :count',
         'search_placeholder' => 'Search…',
         'search_button' => 'Find',
+        'empty' => 'Nothing here yet.',
+        'create_first' => 'Create the first one',
     ],
 
     'filters' => [

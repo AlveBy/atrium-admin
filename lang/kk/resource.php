@@ -26,6 +26,8 @@ return [
         'total' => 'Барлық жазба: :count',
         'search_placeholder' => 'Іздеу…',
         'search_button' => 'Табу',
+        'empty' => 'Мұнда әзірге ештеңе жоқ.',
+        'create_first' => 'Алғашқысын жасау',
     ],
 
     'filters' => [

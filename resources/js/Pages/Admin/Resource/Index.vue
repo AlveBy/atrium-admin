@@ -9,6 +9,7 @@ import { router, Head } from '@inertiajs/vue3'
 import AdminButton from '../../../Components/Admin/UI/AdminButton.vue'
 import AdminDataTable from '../../../Components/Admin/Table/AdminDataTable.vue'
 import AdminModal from '../../../Components/Admin/UI/AdminModal.vue'
+import HelpSummary from '../../../Components/Admin/UI/HelpSummary.vue'
 import { recordActionHref, runRecordAction } from '../../../Support/recordActions'
 import ViewSwitcher from '../../../Components/Admin/Views/ViewSwitcher.vue'
 import { tc } from '../../../Support/i18n'
@@ -90,6 +91,10 @@ const calendarQuery = computed(() => (props.calendar ? { mode: props.calendar.mo
 const switchQuery = computed(() => Object.fromEntries(
     Object.entries({ ...listFilters.value, search: search.value }).filter(([, value]) => value !== '' && value !== null)
 ))
+
+// A list with nothing in it yet, not one that a search or a filter emptied:
+// it says what will be here instead of "No data".
+const isEmpty = computed(() => props.items?.total === 0 && !props.filters.search && Object.keys(listFilters.value).length === 0)
 
 const rowActions = props.actions.map((action) => ({
     ...action,
@@ -182,6 +187,7 @@ const handleDelete = () => {
     <div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
             <h1 :data-page-title="routeName" class="text-2xl font-bold text-fg">{{ title }}</h1>
+            <HelpSummary />
             <p v-if="items" class="mt-1 text-sm text-muted">
                 {{ $t('resource.index.total', { count: items.total }) }}
             </p>
@@ -331,7 +337,24 @@ const handleDelete = () => {
         </button>
     </div>
 
+    <div
+        v-if="isEmpty"
+        data-empty-hint
+        class="rounded-lg border border-dashed border-field bg-surface px-6 py-10 text-center"
+    >
+        <p class="mx-auto max-w-xl text-fg">{{ $page.props.help?.empty || $t('resource.index.empty') }}</p>
+        <AdminButton
+            v-if="can.create !== false"
+            data-action="create-first"
+            class="mt-4"
+            :href="route(`${props.routeName}.create`, listFilters)"
+        >
+            {{ $t('resource.index.create_first') }}
+        </AdminButton>
+    </div>
+
     <AdminDataTable
+        v-else
         :columns="columns"
         :items="items"
         :sort-by="filters.sort"

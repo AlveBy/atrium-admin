@@ -38,4 +38,16 @@ return [
     'search_everywhere' => 'Barcha modullardan qidirish',
     'search_nothing' => 'Hech narsa topilmadi.',
     'search_failed' => 'Qidiruv amalga oshmadi. Qayta urinib ko‘ring.',
+
+    'help' => [
+        'button' => 'Yordam',
+        'open' => 'Ushbu boʻlim boʻyicha yordam',
+        'title' => 'Bu boʻlim haqida',
+        'close' => 'Yordamni yopish',
+        'about' => 'Nima uchun kerak',
+        'related' => 'Bogʻliq boʻlimlar',
+        'steps' => 'Birinchi qadamlar',
+        'guide' => 'Toʻliq qoʻllanma',
+        'new_tab' => 'yangi varaqda ochiladi',
+    ],
 ];

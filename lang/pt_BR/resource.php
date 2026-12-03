@@ -26,6 +26,8 @@ return [
         'total' => 'Total de registros: :count',
         'search_placeholder' => 'Pesquisar…',
         'search_button' => 'Buscar',
+        'empty' => 'Ainda não há nada aqui.',
+        'create_first' => 'Criar o primeiro',
     ],
 
     'filters' => [

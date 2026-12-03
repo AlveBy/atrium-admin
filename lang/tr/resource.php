@@ -26,6 +26,8 @@ return [
         'total' => 'Toplam kayıt: :count',
         'search_placeholder' => 'Ara…',
         'search_button' => 'Bul',
+        'empty' => 'Burada henüz bir şey yok.',
+        'create_first' => 'İlk kaydı oluştur',
     ],
 
     'filters' => [

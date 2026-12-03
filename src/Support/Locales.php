@@ -65,7 +65,8 @@ final class Locales
 
     /**
      * Every package lang file for $locale, missing keys filled from English,
-     * flattened to dot keys: ['common.save' => 'Save', ...].
+     * flattened to dot keys: ['common.save' => 'Save', ...]. The help of the
+     * pages is not in it: a page gets its own in the `help` prop.
      *
      * @return array<string, string>
      */
@@ -73,7 +74,7 @@ final class Locales
     {
         $dictionary = [];
 
-        foreach (array_diff($this->groups(), ['validation']) as $group) {
+        foreach (array_diff($this->groups(), ['validation', 'help']) as $group) {
             $dictionary[$group] = array_replace_recursive($this->lines($group, self::FALLBACK), $this->lines($group, $locale));
         }
 

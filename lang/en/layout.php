@@ -39,4 +39,16 @@ return [
     'search_everywhere' => 'Search all modules',
     'search_nothing' => 'Nothing found.',
     'search_failed' => 'Search failed. Try again.',
+
+    'help' => [
+        'button' => 'Help',
+        'open' => 'Help on this section',
+        'title' => 'About this section',
+        'close' => 'Close help',
+        'about' => 'What it is for',
+        'related' => 'Linked sections',
+        'steps' => 'First steps',
+        'guide' => 'Read the full guide',
+        'new_tab' => 'opens in a new tab',
+    ],
 ];

@@ -19,6 +19,7 @@ import RecentElementsGadget from '@atrium/Components/Admin/Dashboard/RecentEleme
 import ErrorsGadget from '@atrium/Components/Admin/Dashboard/ErrorsGadget.vue'
 import MonitoringGadget from '@atrium/Components/Admin/Dashboard/MonitoringGadget.vue'
 import HtmlGadget from '@atrium/Components/Admin/Dashboard/HtmlGadget.vue'
+import HelpSummary from '../../Components/Admin/UI/HelpSummary.vue'
 
 const COMPONENTS = {
     SiteSpeedGadget,
@@ -45,6 +46,7 @@ const visible = computed(() => props.gadgets.filter((gadget) => COMPONENTS[gadge
     <Head :title="$t('dashboard.title')" />
     <div class="mb-6">
         <h1 class="text-2xl font-bold text-fg">{{ $t('dashboard.title') }}</h1>
+        <HelpSummary />
     </div>
 
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">

@@ -26,6 +26,8 @@ return [
         'total' => 'Liczba rekordów: :count',
         'search_placeholder' => 'Szukaj…',
         'search_button' => 'Znajdź',
+        'empty' => 'Na razie nic tu nie ma.',
+        'create_first' => 'Utwórz pierwszy',
     ],
 
     'filters' => [

@@ -38,4 +38,16 @@ return [
     'search_everywhere' => 'Tüm modüllerde ara',
     'search_nothing' => 'Hiçbir şey bulunamadı.',
     'search_failed' => 'Arama başarısız oldu. Tekrar deneyin.',
+
+    'help' => [
+        'button' => 'Yardım',
+        'open' => 'Bu bölümle ilgili yardım',
+        'title' => 'Bu bölüm hakkında',
+        'close' => 'Yardımı kapat',
+        'about' => 'Ne işe yarar',
+        'related' => 'İlgili bölümler',
+        'steps' => 'İlk adımlar',
+        'guide' => 'Kılavuzun tamamı',
+        'new_tab' => 'yeni sekmede açılır',
+    ],
 ];

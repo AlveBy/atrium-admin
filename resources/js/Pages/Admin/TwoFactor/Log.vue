@@ -15,6 +15,7 @@ import AdminButton from '@atrium/Components/Admin/UI/AdminButton.vue'
 import AdminCard from '@atrium/Components/Admin/UI/AdminCard.vue'
 import EventsTable from '@atrium/Components/Admin/TwoFactor/EventsTable.vue'
 import { label } from '@atrium/Support/labels'
+import HelpSummary from '../../../Components/Admin/UI/HelpSummary.vue'
 
 const props = defineProps({
     t: { type: Object, required: true },
@@ -42,6 +43,7 @@ const field = 'block rounded-md border border-field bg-surface text-fg text-sm p
     <Head :title="l('menu.log')" />
     <div class="mb-6">
         <h1 class="text-2xl font-bold text-fg">{{ l('menu.log') }}</h1>
+        <HelpSummary />
     </div>
 
     <div dusk="a2f-log">

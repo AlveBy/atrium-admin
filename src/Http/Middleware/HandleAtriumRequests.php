@@ -12,6 +12,7 @@ namespace Atrium\Admin\Http\Middleware;
 use Atrium\Admin\Embeds\Embeds;
 use Atrium\Admin\Models\AdminUser;
 use Atrium\Admin\Support\ContentLanguages;
+use Atrium\Admin\Support\Help;
 use Atrium\Admin\Support\Locales;
 use Atrium\Admin\Support\Menu;
 use Atrium\Admin\Support\Sites;
@@ -103,6 +104,8 @@ final class HandleAtriumRequests extends Middleware
             // Sent once per language and kept by the client across visits.
             'translations' => Inertia::once(fn () => app(Locales::class)->dictionary(app()->getLocale()))
                 ->as('atrium.translations.'.app()->getLocale()),
+            // What the page in front of the administrator is for, from the help files.
+            'help' => fn () => app(Help::class)->forRoute($request->route()?->getName()),
             // Only what the administrator's roles open.
             'menu' => fn () => app(Menu::class)->items($this->admin($request)),
             'flash' => fn () => [

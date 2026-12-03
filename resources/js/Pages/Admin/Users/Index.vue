@@ -9,6 +9,7 @@ import { router, Head } from '@inertiajs/vue3'
 import AdminButton from '../../../Components/Admin/UI/AdminButton.vue'
 import AdminDataTable from '../../../Components/Admin/Table/AdminDataTable.vue'
 import AdminModal from '../../../Components/Admin/UI/AdminModal.vue'
+import HelpSummary from '../../../Components/Admin/UI/HelpSummary.vue'
 
 const props = defineProps({
     items: Object,
@@ -67,6 +68,7 @@ const handleDelete = () => {
     <div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
             <h1 class="text-2xl font-bold text-fg">{{ title }}</h1>
+            <HelpSummary />
             <p class="mt-1 text-sm text-muted">
                 {{ $t('account.users.total', { count: items.total }) }}
             </p>

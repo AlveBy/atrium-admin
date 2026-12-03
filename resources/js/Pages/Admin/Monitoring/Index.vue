@@ -17,6 +17,7 @@ import { router, usePage, Head } from '@inertiajs/vue3'
 import AdminCard from '@atrium/Components/Admin/UI/AdminCard.vue'
 import MonitoringChart from '@atrium/Components/Admin/Monitoring/MonitoringChart.vue'
 import { label, number } from '@atrium/Components/Admin/Monitoring/labels'
+import HelpSummary from '../../../Components/Admin/UI/HelpSummary.vue'
 
 const props = defineProps({
     t: { type: Object, required: true },
@@ -54,6 +55,7 @@ const rating = (key) => (key ? l(`ratings.${key}`) : '—')
     <Head :title="l('title')" />
     <div class="mb-6">
         <h1 class="text-2xl font-bold text-fg">{{ l('title') }}</h1>
+        <HelpSummary />
         <p class="mt-1 text-sm text-muted">{{ l('privacy') }}</p>
     </div>
 

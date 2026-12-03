@@ -28,6 +28,8 @@ return [
         'total' => 'Всего записей: :count',
         'search_placeholder' => 'Поиск...',
         'search_button' => 'Найти',
+        'empty' => 'Здесь пока ничего нет.',
+        'create_first' => 'Создать первую запись',
     ],
 
     'filters' => [

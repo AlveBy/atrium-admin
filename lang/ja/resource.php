@@ -26,6 +26,8 @@ return [
         'total' => '総件数: :count',
         'search_placeholder' => '検索…',
         'search_button' => '検索',
+        'empty' => 'まだ何もありません。',
+        'create_first' => '最初の1件を作成',
     ],
 
     'filters' => [

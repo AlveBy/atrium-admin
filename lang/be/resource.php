@@ -26,6 +26,8 @@ return [
         'total' => 'Усяго запісаў: :count',
         'search_placeholder' => 'Пошук…',
         'search_button' => 'Знайсці',
+        'empty' => 'Тут пакуль нічога няма.',
+        'create_first' => 'Стварыць першы запіс',
     ],
 
     'filters' => [

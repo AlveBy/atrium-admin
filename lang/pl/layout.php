@@ -38,4 +38,16 @@ return [
     'search_everywhere' => 'Szukaj we wszystkich modułach',
     'search_nothing' => 'Nic nie znaleziono.',
     'search_failed' => 'Wyszukiwanie nie powiodło się. Spróbuj ponownie.',
+
+    'help' => [
+        'button' => 'Pomoc',
+        'open' => 'Pomoc do tej sekcji',
+        'title' => 'O tej sekcji',
+        'close' => 'Zamknij pomoc',
+        'about' => 'Do czego służy',
+        'related' => 'Powiązane sekcje',
+        'steps' => 'Pierwsze kroki',
+        'guide' => 'Pełny przewodnik',
+        'new_tab' => 'otworzy się w nowej karcie',
+    ],
 ];

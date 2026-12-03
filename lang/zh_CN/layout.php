@@ -38,4 +38,16 @@ return [
     'search_everywhere' => '在所有模块中搜索',
     'search_nothing' => '未找到任何内容。',
     'search_failed' => '搜索失败，请重试。',
+
+    'help' => [
+        'button' => '帮助',
+        'open' => '本栏目的帮助',
+        'title' => '关于本栏目',
+        'close' => '关闭帮助',
+        'about' => '用途',
+        'related' => '相关栏目',
+        'steps' => '入门步骤',
+        'guide' => '完整指南',
+        'new_tab' => '在新标签页中打开',
+    ],
 ];

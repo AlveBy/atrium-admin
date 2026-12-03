@@ -26,6 +26,8 @@ return [
         'total' => 'Усього записів: :count',
         'search_placeholder' => 'Пошук…',
         'search_button' => 'Знайти',
+        'empty' => 'Тут поки нічого немає.',
+        'create_first' => 'Створити перший запис',
     ],
 
     'filters' => [
