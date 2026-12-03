@@ -9,6 +9,7 @@ import { Link, usePage } from '@inertiajs/vue3'
 import AdminMenuItem from './AdminMenuItem.vue'
 import AtriumLogo from '../UI/AtriumLogo.vue'
 import AdminCredit from '../UI/AdminCredit.vue'
+import SiteSwitcher from './SiteSwitcher.vue'
 
 const props = defineProps({
     open: Boolean,
@@ -81,6 +82,8 @@ const currentRoute = computed(() => page.url)
                 </svg>
             </button>
         </div>
+
+        <SiteSwitcher :collapsed="collapsed" />
 
         <!-- Navigation -->
         <nav class="flex-1 overflow-y-auto py-4 px-3">

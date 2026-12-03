@@ -7,11 +7,28 @@
 import { computed } from 'vue'
 import { router, usePage } from '@inertiajs/vue3'
 
+defineProps({
+    // The sidebar is narrowed to its icons: only the site's letter shows.
+    collapsed: Boolean,
+})
+
 const page = usePage()
 
 const sites = computed(() => page.props.sites || [])
-const current = computed(() => page.props.currentSite?.id)
-const currentName = computed(() => page.props.currentSite?.name ?? '')
+const current = computed(() => page.props.currentSite || {})
+const choosable = computed(() => sites.value.length > 1)
+const letter = computed(() => (current.value.name || '?').trim().charAt(0).toUpperCase())
+
+// "shop.example.com" or "example.com/blog": the address without its scheme.
+const address = computed(() => {
+    try {
+        const url = new URL(current.value.url)
+
+        return (url.host + url.pathname).replace(/\/$/, '')
+    } catch {
+        return ''
+    }
+})
 
 const change = (event) => {
     router.post(route('admin.site'), { site_id: event.target.value }, {
@@ -23,43 +40,62 @@ const change = (event) => {
 
 <template>
     <!--
-        One site: nothing to switch.
+        The site whose records are edited, at the top of the sidebar, above
+        the menu it decides: in the header it was one more grey control among
+        the others, and nobody found it. With one site the card only says
+        which one; with more it is the switch.
 
-        A bare select showed only "Atrium", and nobody could tell that it picks
-        the site whose records are edited. So the caption sits in the button
-        itself, above the value, in every theme and on a phone; the tooltip and
-        aria-label carry the explanation. The native select lies on top with
-        transparent text, so a click, the keyboard and the phone's own picker
-        all still work.
+        The native select lies on top of the card with transparent text, so a
+        click, the keyboard and a phone's own picker all work; the card under
+        it is what the eye sees, so it is hidden from screen readers then, and
+        the select's label and hint say it instead.
     -->
-    <div
-        v-if="sites.length > 1"
-        class="relative flex min-w-0 items-center gap-1 rounded-lg px-1 py-1 text-muted hover:bg-hover hover:text-fg sm:gap-2 sm:px-2"
-    >
-        <svg class="hidden h-5 w-5 shrink-0 min-[360px]:block" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8.25V18a2.25 2.25 0 002.25 2.25h13.5A2.25 2.25 0 0021 18V8.25m-18 0V6a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 6v2.25m-18 0h18M5.25 6h.008v.008H5.25V6zm2.25 0h.008v.008H7.5V6zm2.25 0h.008v.008H9.75V6z" />
-        </svg>
-        <span class="flex min-w-0 flex-col text-left leading-tight" aria-hidden="true">
-            <span data-switcher-caption class="break-words text-[11px] sm:truncate sm:text-xs">{{ $t('layout.site') }}</span>
-            <span class="max-w-14 truncate text-sm font-medium text-fg sm:max-w-32 xl:max-w-48">{{ currentName }}</span>
-        </span>
-        <svg class="hidden h-4 w-4 shrink-0 sm:block" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-        </svg>
-
-        <select
-            data-site-switcher
-            name="site_id"
-            :aria-label="$t('layout.site')"
-            :aria-description="$t('layout.site_hint')"
-            :title="$t('layout.site_hint')"
-            :value="current"
-            class="absolute inset-0 h-full w-full cursor-pointer appearance-none rounded-lg bg-transparent text-transparent focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-            @change="change"
+    <div class="px-3 pt-3" :class="collapsed ? 'lg:px-2' : ''">
+        <div
+            data-site-card
+            class="relative flex items-center gap-3 rounded-lg border border-sidebar-line px-2.5 py-2"
+            :class="[choosable ? 'hover:bg-sidebar-hover' : '', collapsed ? 'lg:justify-center lg:px-1.5' : '']"
         >
-            <option v-for="site in sites" :key="site.id" :value="site.id" class="bg-surface text-fg">
-                {{ site.name }}
-            </option>
-        </select>
+            <span
+                class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-sidebar-active text-sm font-semibold text-sidebar-active-fg"
+                aria-hidden="true"
+            >{{ letter }}</span>
+            <span
+                class="flex min-w-0 flex-1 flex-col leading-tight"
+                :class="collapsed ? 'lg:hidden' : ''"
+                :aria-hidden="choosable ? 'true' : null"
+            >
+                <span data-switcher-caption class="text-xs text-sidebar-muted">{{ $t('layout.site') }}</span>
+                <span data-site-name class="truncate text-sm font-semibold">{{ current.name }}</span>
+                <span v-if="address" data-site-address class="truncate text-xs text-sidebar-muted">{{ address }}</span>
+            </span>
+            <svg
+                v-if="choosable"
+                class="h-4 w-4 shrink-0 text-sidebar-muted"
+                :class="collapsed ? 'lg:hidden' : ''"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                aria-hidden="true"
+            >
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l4-4 4 4m0 6l-4 4-4-4" />
+            </svg>
+
+            <select
+                v-if="choosable"
+                data-site-switcher
+                name="site_id"
+                :aria-label="$t('layout.site')"
+                :aria-description="$t('layout.site_hint')"
+                :title="$t('layout.site_hint')"
+                :value="current.id"
+                class="absolute inset-0 h-full w-full cursor-pointer appearance-none rounded-lg bg-transparent text-transparent focus:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-accent"
+                @change="change"
+            >
+                <option v-for="site in sites" :key="site.id" :value="site.id" class="bg-surface text-fg">
+                    {{ site.name }}
+                </option>
+            </select>
+        </div>
     </div>
 </template>

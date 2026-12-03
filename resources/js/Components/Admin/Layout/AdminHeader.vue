@@ -8,7 +8,6 @@ import { ref } from 'vue'
 import { Link, router } from '@inertiajs/vue3'
 import AdminUserDropdown from './AdminUserDropdown.vue'
 import LocaleSwitcher from './LocaleSwitcher.vue'
-import SiteSwitcher from './SiteSwitcher.vue'
 import GlobalSearch from './GlobalSearch.vue'
 import HelpPanel from './HelpPanel.vue'
 
@@ -36,6 +35,7 @@ const emit = defineEmits(['toggle-sidebar', 'toggle-collapse'])
         <div class="flex shrink-0 items-center gap-1 sm:gap-4">
             <!-- Mobile menu button -->
             <button
+                data-action="open-sidebar"
                 @click="$emit('toggle-sidebar')"
                 class="lg:hidden p-2 rounded-md text-muted hover:text-fg hover:bg-hover"
             >
@@ -86,7 +86,6 @@ const emit = defineEmits(['toggle-sidebar', 'toggle-collapse'])
         <div class="flex min-w-0 items-center gap-1 sm:gap-2 lg:gap-3">
             <HelpPanel />
             <GlobalSearch />
-            <SiteSwitcher />
             <LocaleSwitcher />
 
             <!-- User dropdown -->
