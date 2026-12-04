@@ -25,9 +25,14 @@ return [
     'index' => [
         'total' => 'Liczba rekordów: :count',
         'search_placeholder' => 'Szukaj…',
-        'search_button' => 'Znajdź',
+        'search_clear' => 'Wyczyść wyszukiwanie',
         'empty' => 'Na razie nic tu nie ma.',
         'create_first' => 'Utwórz pierwszy',
+        'more' => 'Więcej',
+        'nothing_found' => 'Nic nie znaleziono',
+        'nothing_found_for' => 'Nic nie pasuje do „:search”. Sprawdź pisownię lub zresetuj wyszukiwanie i filtry.',
+        'nothing_found_filters' => 'Żaden rekord nie pasuje do wybranych filtrów.',
+        'reset' => 'Zresetuj wyszukiwanie i filtry',
     ],
 
     'filters' => [
@@ -46,11 +51,17 @@ return [
 
     'delete' => [
         'title' => 'Potwierdź usunięcie',
-        'confirm' => 'Czy na pewno usunąć ten rekord?',
+        'title_named' => 'Usunąć „:title”?',
+        'to_trash' => 'Rekord trafi do kosza i zostanie tam przez :days: do tego czasu można go przywrócić.',
+        'to_trash_forever' => 'Rekord trafi do kosza i zostanie tam, dopóki kosz nie zostanie opróżniony: do tego czasu można go przywrócić.',
+        'for_good' => 'Rekord zostanie usunięty na zawsze. Tego nie można cofnąć.',
     ],
 
     'table' => [
         'empty' => 'Brak danych',
+        'menu' => 'Działania: :title',
+        'number' => 'Nr :id',
+        'delete' => 'Usuń…',
     ],
 
     'pagination' => [

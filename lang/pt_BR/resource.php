@@ -25,9 +25,14 @@ return [
     'index' => [
         'total' => 'Total de registros: :count',
         'search_placeholder' => 'Pesquisar…',
-        'search_button' => 'Buscar',
+        'search_clear' => 'Limpar a busca',
         'empty' => 'Ainda não há nada aqui.',
         'create_first' => 'Criar o primeiro',
+        'more' => 'Mais',
+        'nothing_found' => 'Nada encontrado',
+        'nothing_found_for' => 'Nada corresponde a “:search”. Confira a grafia ou limpe a busca e os filtros.',
+        'nothing_found_filters' => 'Nenhum registro corresponde aos filtros escolhidos.',
+        'reset' => 'Limpar busca e filtros',
     ],
 
     'filters' => [
@@ -46,11 +51,17 @@ return [
 
     'delete' => [
         'title' => 'Confirmar exclusão',
-        'confirm' => 'Tem certeza de que deseja excluir este registro?',
+        'title_named' => 'Excluir “:title”?',
+        'to_trash' => 'O registro vai para a lixeira e fica lá por :days: até então, pode ser restaurado.',
+        'to_trash_forever' => 'O registro vai para a lixeira e fica lá até que ela seja esvaziada: até então, pode ser restaurado.',
+        'for_good' => 'O registro será excluído definitivamente. Isso não pode ser desfeito.',
     ],
 
     'table' => [
         'empty' => 'Sem dados',
+        'menu' => 'Ações: :title',
+        'number' => 'Nº :id',
+        'delete' => 'Excluir…',
     ],
 
     'pagination' => [

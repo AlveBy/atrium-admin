@@ -25,9 +25,14 @@ return [
     'index' => [
         'total' => 'Jami yozuvlar: :count',
         'search_placeholder' => 'Qidirish…',
-        'search_button' => 'Topish',
+        'search_clear' => 'Qidiruvni tozalash',
         'empty' => 'Bu yerda hozircha hech narsa yoʻq.',
         'create_first' => 'Birinchisini yaratish',
+        'more' => 'Yana',
+        'nothing_found' => 'Hech narsa topilmadi',
+        'nothing_found_for' => '«:search» boʻyicha hech narsa yoʻq. Yozilishini tekshiring yoki qidiruv va filtrlarni tozalang.',
+        'nothing_found_filters' => 'Tanlangan filtrlarga birorta ham yozuv mos kelmaydi.',
+        'reset' => 'Qidiruv va filtrlarni tozalash',
     ],
 
     'filters' => [
@@ -46,11 +51,17 @@ return [
 
     'delete' => [
         'title' => 'Oʻchirishni tasdiqlang',
-        'confirm' => 'Haqiqatan ham bu yozuvni oʻchirmoqchimisiz?',
+        'title_named' => '«:title» oʻchirilsinmi?',
+        'to_trash' => 'Yozuv savatga tushadi va u yerda :days turadi: shu vaqt ichida uni tiklash mumkin.',
+        'to_trash_forever' => 'Yozuv savatga tushadi va savat tozalanmaguncha u yerda turadi: shu vaqt ichida uni tiklash mumkin.',
+        'for_good' => 'Yozuv butunlay oʻchiriladi. Buni bekor qilib boʻlmaydi.',
     ],
 
     'table' => [
         'empty' => 'Maʼlumot yoʻq',
+        'menu' => 'Amallar: :title',
+        'number' => '№ :id',
+        'delete' => 'Oʻchirish…',
     ],
 
     'pagination' => [

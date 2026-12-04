@@ -25,9 +25,14 @@ return [
     'index' => [
         'total' => '记录总数：:count',
         'search_placeholder' => '搜索…',
-        'search_button' => '查找',
+        'search_clear' => '清除搜索',
         'empty' => '这里还没有内容。',
         'create_first' => '创建第一条',
+        'more' => '更多',
+        'nothing_found' => '未找到任何内容',
+        'nothing_found_for' => '没有与“:search”匹配的内容。请检查拼写，或重置搜索和筛选条件。',
+        'nothing_found_filters' => '没有符合所选筛选条件的记录。',
+        'reset' => '重置搜索和筛选',
     ],
 
     'filters' => [
@@ -46,11 +51,17 @@ return [
 
     'delete' => [
         'title' => '确认删除',
-        'confirm' => '确定要删除此记录吗？',
+        'title_named' => '删除“:title”？',
+        'to_trash' => '记录将移入回收站并保留 :days，在此期间可以恢复。',
+        'to_trash_forever' => '记录将移入回收站，并一直保留到回收站被清空，在此期间可以恢复。',
+        'for_good' => '记录将被永久删除，且无法撤销。',
     ],
 
     'table' => [
         'empty' => '暂无数据',
+        'menu' => '操作：:title',
+        'number' => '编号 :id',
+        'delete' => '删除…',
     ],
 
     'pagination' => [

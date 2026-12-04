@@ -27,9 +27,14 @@ return [
     'index' => [
         'total' => 'Total records: :count',
         'search_placeholder' => 'Search…',
-        'search_button' => 'Find',
+        'search_clear' => 'Clear search',
         'empty' => 'Nothing here yet.',
         'create_first' => 'Create the first one',
+        'more' => 'More',
+        'nothing_found' => 'Nothing found',
+        'nothing_found_for' => 'Nothing matches “:search”. Check the spelling or reset the search and filters.',
+        'nothing_found_filters' => 'No records match the chosen filters.',
+        'reset' => 'Reset search and filters',
     ],
 
     'filters' => [
@@ -48,11 +53,17 @@ return [
 
     'delete' => [
         'title' => 'Confirm deletion',
-        'confirm' => 'Are you sure you want to delete this record?',
+        'title_named' => 'Delete “:title”?',
+        'to_trash' => 'The record goes to the trash and stays there for :days: until then it can be restored.',
+        'to_trash_forever' => 'The record goes to the trash and stays there until the trash is emptied: until then it can be restored.',
+        'for_good' => 'The record will be deleted for good. This cannot be undone.',
     ],
 
     'table' => [
         'empty' => 'No data',
+        'menu' => 'Actions: :title',
+        'number' => 'No. :id',
+        'delete' => 'Delete…',
     ],
 
     'pagination' => [

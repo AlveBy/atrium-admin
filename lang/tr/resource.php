@@ -25,9 +25,14 @@ return [
     'index' => [
         'total' => 'Toplam kayıt: :count',
         'search_placeholder' => 'Ara…',
-        'search_button' => 'Bul',
+        'search_clear' => 'Aramayı temizle',
         'empty' => 'Burada henüz bir şey yok.',
         'create_first' => 'İlk kaydı oluştur',
+        'more' => 'Daha fazla',
+        'nothing_found' => 'Hiçbir şey bulunamadı',
+        'nothing_found_for' => '“:search” ile eşleşen bir şey yok. Yazımı kontrol edin ya da aramayı ve filtreleri sıfırlayın.',
+        'nothing_found_filters' => 'Seçilen filtrelere uyan kayıt yok.',
+        'reset' => 'Aramayı ve filtreleri sıfırla',
     ],
 
     'filters' => [
@@ -46,11 +51,17 @@ return [
 
     'delete' => [
         'title' => 'Silmeyi onaylayın',
-        'confirm' => 'Bu kaydı silmek istediğinizden emin misiniz?',
+        'title_named' => '“:title” silinsin mi?',
+        'to_trash' => 'Kayıt çöp kutusuna gider ve orada :days kalır: o zamana kadar geri yüklenebilir.',
+        'to_trash_forever' => 'Kayıt çöp kutusuna gider ve çöp kutusu boşaltılana kadar orada kalır: o zamana kadar geri yüklenebilir.',
+        'for_good' => 'Kayıt kalıcı olarak silinecek. Bu geri alınamaz.',
     ],
 
     'table' => [
         'empty' => 'Veri yok',
+        'menu' => 'İşlemler: :title',
+        'number' => 'No. :id',
+        'delete' => 'Sil…',
     ],
 
     'pagination' => [

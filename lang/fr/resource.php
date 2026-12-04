@@ -25,9 +25,14 @@ return [
     'index' => [
         'total' => 'Nombre total d\'enregistrements : :count',
         'search_placeholder' => 'Rechercher…',
-        'search_button' => 'Rechercher',
+        'search_clear' => 'Effacer la recherche',
         'empty' => 'Rien ici pour le moment.',
         'create_first' => 'Créer le premier',
+        'more' => 'Plus',
+        'nothing_found' => 'Aucun résultat',
+        'nothing_found_for' => 'Rien ne correspond à « :search ». Vérifiez l’orthographe ou réinitialisez la recherche et les filtres.',
+        'nothing_found_filters' => 'Aucun enregistrement ne correspond aux filtres choisis.',
+        'reset' => 'Réinitialiser la recherche et les filtres',
     ],
 
     'filters' => [
@@ -46,11 +51,17 @@ return [
 
     'delete' => [
         'title' => 'Confirmer la suppression',
-        'confirm' => 'Voulez-vous vraiment supprimer cet enregistrement ?',
+        'title_named' => 'Supprimer « :title » ?',
+        'to_trash' => 'L’enregistrement va dans la corbeille et y reste :days : d’ici là, il peut être restauré.',
+        'to_trash_forever' => 'L’enregistrement va dans la corbeille et y reste jusqu’à ce qu’elle soit vidée : d’ici là, il peut être restauré.',
+        'for_good' => 'L’enregistrement sera supprimé définitivement. C’est irréversible.',
     ],
 
     'table' => [
         'empty' => 'Aucune donnée',
+        'menu' => 'Actions : :title',
+        'number' => 'N° :id',
+        'delete' => 'Supprimer…',
     ],
 
     'pagination' => [

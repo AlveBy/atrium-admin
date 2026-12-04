@@ -7,6 +7,7 @@
 import { computed } from 'vue'
 import { router, Link, usePage } from '@inertiajs/vue3'
 import AdminPagination from './AdminPagination.vue'
+import AdminMenu from '../UI/AdminMenu.vue'
 import { t } from '../../../Support/i18n'
 
 const props = defineProps({
@@ -52,6 +53,11 @@ const props = defineProps({
         type: [Object, Array],
         default: () => ({})
     },
+    // item => the address of its edit form: the name of a row opens it.
+    editUrl: {
+        type: Function,
+        default: null
+    },
 })
 
 const emit = defineEmits(['sort', 'edit', 'delete', 'action', 'update:selected'])
@@ -71,12 +77,61 @@ const toggleRow = (id) => {
     emit('update:selected', props.selected.includes(id) ? props.selected.filter((other) => other !== id) : [...props.selected, id])
 }
 
-// The first text column: it names the row.
-const titleColumn = computed(() => props.columns.find((candidate) => !['image', 'boolean'].includes(candidate.type)))
+const named = (candidate) => !['image', 'boolean'].includes(candidate.type)
+
+// The first text column after the number: it names the row.
+const titleColumn = computed(() => props.columns.find((candidate) => named(candidate) && candidate.name !== 'id')
+    || props.columns.find(named))
+
+// The number of a record is read under its name ("№ 118"), not as a column
+// of its own in front of everything: it is looked up, not read.
+const idColumn = computed(() => {
+    const id = props.columns.find((candidate) => candidate.name === 'id')
+
+    return id && titleColumn.value && titleColumn.value !== id ? id : null
+})
+
+const shownColumns = computed(() => props.columns.filter((candidate) => candidate !== idColumn.value))
 
 // A record that switches itself on or off later is marked next to its
 // "Active" column, or its name when the list has none.
-const markColumn = computed(() => props.columns.find((candidate) => candidate.name === 'active') || titleColumn.value)
+const markColumn = computed(() => shownColumns.value.find((candidate) => candidate.name === 'active') || titleColumn.value)
+
+const locale = () => (usePage().props.locale || 'en').replace('_', '-')
+
+// Numbers, prices among them: "1199.00" from the database.
+const DECIMAL = /^-?\d+\.\d+$/
+const isNumber = (value) => typeof value === 'number' || (typeof value === 'string' && DECIMAL.test(value))
+
+// A column whose every value on the page is a number lines up on the right,
+// in figures of one width, so that the digits of a column read down.
+const numberColumns = computed(() => new Set(shownColumns.value
+    .filter((candidate) => named(candidate) && candidate.type !== 'date')
+    .filter((candidate) => {
+        const values = (props.items.data || []).map((item) => item[candidate.name]).filter((value) => value !== null && value !== undefined && value !== '')
+
+        return values.length > 0 && values.every(isNumber)
+    })
+    .map((candidate) => candidate.name)))
+
+const alignRight = (column) => column.align === 'right' || numberColumns.value.has(column.name)
+
+// A column where some value on the page has cents: they are shown on all
+// of its values, so that the figures of the column stay one under another.
+const centsColumns = computed(() => new Set(shownColumns.value
+    .filter((candidate) => (props.items.data || []).some((item) => typeof item[candidate.name] === 'string' && DECIMAL.test(item[candidate.name]) && !/\.0+$/.test(item[candidate.name])))
+    .map((candidate) => candidate.name)))
+
+// 1199.00 is shown 1,199 (or 1 199) in the language of the panel.
+const formatNumber = (value, column) => {
+    if (typeof value !== 'string' || !DECIMAL.test(value)) return value
+
+    const digits = centsColumns.value.has(column.name) ? 2 : 0
+
+    return new Intl.NumberFormat(locale(), { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(Number(value))
+}
+
+const formatDate = (value) => new Date(value).toLocaleDateString(locale())
 
 // What a screen reader says for a row's box: the first text column, as the
 // row reads, or its number.
@@ -87,7 +142,7 @@ const rowTitle = (item) => {
     return value === null || value === undefined || value === '' ? `#${item.id}` : String(value)
 }
 
-const when = (at) => new Date(at).toLocaleString((usePage().props.locale || 'en').replace('_', '-'), { dateStyle: 'medium', timeStyle: 'short' })
+const when = (at) => new Date(at).toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' })
 
 // The planned switches of a row, said in words for the mark's tooltip.
 const plan = (item) => {
@@ -180,16 +235,16 @@ const cellTitle = (item, column) => {
                             />
                         </th>
                         <th
-                            v-for="column in columns"
+                            v-for="column in shownColumns"
                             :key="column.name"
                             :data-column="column.name"
                             :data-sortable="column.sortable ? 'true' : 'false'"
-                            class="border-b border-line px-3 py-2 text-left text-xs font-medium text-muted uppercase tracking-wider whitespace-nowrap"
-                            :class="{ 'cursor-pointer hover:bg-hover': column.sortable }"
+                            class="border-b border-line px-3 py-2 text-xs font-medium text-muted uppercase tracking-wider whitespace-nowrap"
+                            :class="[alignRight(column) ? 'text-right' : 'text-left', { 'cursor-pointer hover:bg-hover': column.sortable }]"
                             :style="column.width ? { width: column.width } : {}"
                             @click="handleSort(column)"
                         >
-                            <div class="flex items-center space-x-1">
+                            <div class="flex items-center space-x-1" :class="{ 'justify-end': alignRight(column) }">
                                 <span>{{ column.label }}</span>
                                 <template v-if="column.sortable">
                                     <svg v-if="getSortIcon(column) === 'up'" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -210,14 +265,14 @@ const cellTitle = (item, column) => {
                             without this the edit button slid off the screen.
                             In Bitrix the edit buttons are always visible.
                         -->
-                        <th class="sticky right-0 z-10 border-b border-l border-line bg-surface-alt px-3 py-2 text-right text-xs font-medium text-muted uppercase tracking-wider">
-                            {{ $t('common.actions') }}
+                        <th class="sticky right-0 z-10 w-12 border-b border-l border-line bg-surface-alt px-3 py-2 text-right text-xs font-medium text-muted uppercase tracking-wider">
+                            <span class="sr-only">{{ $t('common.actions') }}</span>
                         </th>
                     </tr>
                 </thead>
                 <tbody class="bg-surface">
                     <tr v-if="loading">
-                        <td :colspan="columns.length + (selectable ? 2 : 1)" class="px-6 py-12 text-center">
+                        <td :colspan="shownColumns.length + (selectable ? 2 : 1)" class="px-6 py-12 text-center">
                             <svg class="animate-spin h-8 w-8 text-accent mx-auto" fill="none" viewBox="0 0 24 24">
                                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
                                 <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
@@ -225,7 +280,7 @@ const cellTitle = (item, column) => {
                         </td>
                     </tr>
                     <tr v-else-if="!items.data?.length">
-                        <td :colspan="columns.length + (selectable ? 2 : 1)" class="px-6 py-12 text-center text-muted">
+                        <td :colspan="shownColumns.length + (selectable ? 2 : 1)" class="px-6 py-12 text-center text-muted">
                             {{ $t('resource.table.empty') }}
                         </td>
                     </tr>
@@ -249,9 +304,12 @@ const cellTitle = (item, column) => {
                             />
                         </td>
                         <td
-                            v-for="column in columns"
+                            v-for="column in shownColumns"
                             :key="column.name"
+                            :data-cell="column.name"
+                            :data-number="alignRight(column) || null"
                             class="border-b border-line px-3 py-2 whitespace-nowrap text-sm max-w-xs truncate"
+                            :class="{ 'text-right tabular-nums': alignRight(column) }"
                             :title="cellTitle(item, column)"
                         >
                             <slot :name="`cell-${column.name}`" :item="item" :value="item[column.name]">
@@ -279,7 +337,7 @@ const cellTitle = (item, column) => {
                                 </template>
                                 <!-- Date column -->
                                 <template v-else-if="column.type === 'date'">
-                                    {{ item[column.name] ? new Date(item[column.name]).toLocaleDateString('ru-RU') : '—' }}
+                                    {{ item[column.name] ? formatDate(item[column.name]) : '—' }}
                                 </template>
                                 <!-- Default text -->
                                 <template v-else>
@@ -290,7 +348,17 @@ const cellTitle = (item, column) => {
                                         rel="noopener"
                                         class="text-accent hover:text-accent-hover hover:underline"
                                     >{{ item[column.name] }}</a>
-                                    <span v-else class="text-fg">{{ item[column.name] ?? '—' }}</span>
+                                    <span v-else-if="column === titleColumn" class="block truncate">
+                                        <Link
+                                            v-if="editUrl"
+                                            :href="editUrl(item)"
+                                            data-row-link
+                                            class="font-medium text-fg hover:text-accent hover:underline focus:outline-none focus-visible:underline focus-visible:ring-2 focus-visible:ring-focus rounded-sm"
+                                        >{{ item[column.name] ?? '—' }}</Link>
+                                        <span v-else class="font-medium text-fg">{{ item[column.name] ?? '—' }}</span>
+                                        <span v-if="idColumn" data-row-number class="block text-xs text-muted tabular-nums">{{ $t('resource.table.number', { id: item.id }) }}</span>
+                                    </span>
+                                    <span v-else class="text-fg">{{ formatNumber(item[column.name], column) ?? '—' }}</span>
                                 </template>
                             </slot>
                             <span
@@ -304,70 +372,90 @@ const cellTitle = (item, column) => {
                                 <span class="sr-only">{{ plan(item) }}</span>
                             </span>
                         </td>
-                        <td class="sticky right-0 z-10 border-b border-l border-line bg-inherit px-3 py-2 whitespace-nowrap text-right text-sm font-medium">
+                        <td class="sticky right-0 z-10 w-12 border-b border-l border-line bg-inherit px-2 py-1 whitespace-nowrap text-right text-sm font-medium">
                             <slot name="actions" :item="item">
-                                <template v-for="action in rowActions" :key="action.name">
+                                <!--
+                                    One button per row: what can be done with a record is in its
+                                    menu, and the row is not a line of equal buttons. Delete is last,
+                                    apart from the rest, with its icon and its "…" (it asks first).
+                                -->
+                                <AdminMenu
+                                    :label="$t('resource.table.menu', { title: rowTitle(item) })"
+                                    data-action="row-menu"
+                                    class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-hover hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                                    v-slot="{ close }"
+                                >
                                     <button
-                                        v-if="action.type === 'record'"
                                         type="button"
-                                        :data-action="action.name"
-                                        class="mr-1 inline-flex items-center rounded px-2 py-1 text-xs text-accent hover:bg-accent-soft hover:text-accent-hover focus:outline-none focus:ring-2 focus:ring-focus"
-                                        @click="$emit('action', { action, item })"
+                                        role="menuitem"
+                                        data-action="edit"
+                                        class="flex w-full items-center gap-2 px-3 py-2 text-left text-fg hover:bg-hover focus:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
+                                        @click="close(false); $emit('edit', item)"
                                     >
-                                        <svg class="mr-1 h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                                        <svg class="h-4 w-4 text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                                         </svg>
-                                        {{ action.label }}
+                                        {{ $t('common.edit') }}
                                     </button>
-                                    <a
-                                        v-else-if="action.type === 'link' && action.href(item)"
-                                        :href="action.href(item)"
-                                        :target="action.new_tab ? '_blank' : null"
-                                        :rel="action.new_tab ? 'noopener' : null"
-                                        :data-action="action.name"
-                                        class="mr-1 inline-flex items-center rounded px-2 py-1 text-xs text-accent hover:bg-accent-soft hover:text-accent-hover focus:outline-none focus:ring-2 focus:ring-focus"
-                                    >
-                                        <svg class="mr-1 h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                                        </svg>
-                                        {{ action.label }}
-                                        <span v-if="action.new_tab" class="sr-only">{{ $t('actions.new_tab') }}</span>
-                                    </a>
-                                    <Link
-                                        v-else-if="action.type === 'create'"
-                                        :href="action.href(item)"
-                                        :data-action="action.name"
-                                        class="mr-1 inline-flex items-center rounded px-2 py-1 text-xs text-accent hover:bg-accent-soft hover:text-accent-hover"
-                                    >
-                                        <svg class="mr-1 h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-                                        </svg>
-                                        {{ action.label }}
-                                    </Link>
-                                </template>
-                                <button
-                                    data-action="edit"
-                                    @click="$emit('edit', item)"
-                                    class="inline-flex items-center rounded p-1.5 text-accent hover:bg-accent-soft hover:text-accent-hover"
-                                    :title="$t('common.edit')"
-                                    :aria-label="$t('common.edit')"
-                                >
-                                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                                    </svg>
-                                </button>
-                                <button
-                                    v-if="canDelete"
-                                    data-action="delete"
-                                    @click="$emit('delete', item)"
-                                    class="ml-1 inline-flex items-center rounded p-1.5 text-danger hover:bg-danger-soft hover:text-danger-soft-fg"
-                                    :title="$t('common.delete')"
-                                    :aria-label="$t('common.delete')"
-                                >
-                                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                    </svg>
-                                </button>
+                                    <template v-for="action in rowActions" :key="action.name">
+                                        <button
+                                            v-if="action.type === 'record'"
+                                            type="button"
+                                            role="menuitem"
+                                            :data-action="action.name"
+                                            class="flex w-full items-center gap-2 px-3 py-2 text-left text-fg hover:bg-hover focus:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
+                                            @click="close(false); $emit('action', { action, item })"
+                                        >
+                                            <svg class="h-4 w-4 text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                                            </svg>
+                                            {{ action.label }}
+                                        </button>
+                                        <a
+                                            v-else-if="action.type === 'link' && action.href(item)"
+                                            role="menuitem"
+                                            :href="action.href(item)"
+                                            :target="action.new_tab ? '_blank' : null"
+                                            :rel="action.new_tab ? 'noopener' : null"
+                                            :data-action="action.name"
+                                            class="flex w-full items-center gap-2 px-3 py-2 text-left text-fg hover:bg-hover focus:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
+                                            @click="close(false)"
+                                        >
+                                            <svg class="h-4 w-4 text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                                            </svg>
+                                            {{ action.label }}
+                                            <span v-if="action.new_tab" class="sr-only">{{ $t('actions.new_tab') }}</span>
+                                        </a>
+                                        <Link
+                                            v-else-if="action.type === 'create'"
+                                            role="menuitem"
+                                            :href="action.href(item)"
+                                            :data-action="action.name"
+                                            class="flex w-full items-center gap-2 px-3 py-2 text-left text-fg hover:bg-hover focus:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
+                                        >
+                                            <svg class="h-4 w-4 text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                                            </svg>
+                                            {{ action.label }}
+                                        </Link>
+                                    </template>
+                                    <template v-if="canDelete">
+                                        <div role="separator" class="my-1 border-t border-line" />
+                                        <button
+                                            type="button"
+                                            role="menuitem"
+                                            data-action="delete"
+                                            class="flex w-full items-center gap-2 px-3 py-2 text-left text-danger hover:bg-hover focus:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
+                                            @click="close(false); $emit('delete', item)"
+                                        >
+                                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                            </svg>
+                                            {{ $t('resource.table.delete') }}
+                                        </button>
+                                    </template>
+                                </AdminMenu>
                             </slot>
                         </td>
                     </tr>

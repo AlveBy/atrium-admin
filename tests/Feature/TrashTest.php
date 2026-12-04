@@ -24,6 +24,7 @@ use Atrium\Admin\Models\Site;
 use Atrium\Admin\Models\TrashedRecord;
 use Atrium\Admin\Support\RecordDeleter;
 use Atrium\Admin\Tests\Fixtures\Dispatch;
+use Atrium\Admin\Tests\Fixtures\Journal;
 use Atrium\Admin\Tests\Fixtures\Note;
 use Atrium\Admin\Tests\Fixtures\Pamphlet;
 use Atrium\Admin\Tests\Fixtures\PanelAccount;
@@ -51,7 +52,7 @@ final class TrashTest extends TestCase
     {
         parent::defineEnvironment($app);
 
-        $app['config']->set('atrium.resources', [Post::class, Dispatch::class, Note::class, Untracked::class]);
+        $app['config']->set('atrium.resources', [Post::class, Dispatch::class, Note::class, Untracked::class, Journal::class]);
     }
 
     protected function defineDatabaseMigrations(): void
@@ -166,6 +167,23 @@ final class TrashTest extends TestCase
         $this->assertFalse(app(Trash::class)->enabledFor(AdminUser::class));
         $this->assertFalse(app(Trash::class)->enabledFor(TrashedRecord::class));
         $this->assertTrue(app(Trash::class)->enabledFor(Post::class));
+    }
+
+    public function test_the_list_tells_the_delete_question_how_long_the_trash_keeps_a_record(): void
+    {
+        $this->actingAs($this->admin(), 'admin');
+
+        $this->get('/admin/posts')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('trashDays', 30));
+
+        config(['atrium.trash.days' => 7]);
+        $this->get('/admin/posts')->assertInertia(fn (AssertableInertia $page) => $page->where('trashDays', 7));
+
+        // 0: kept until the trash is emptied by hand, which is not "deleted for good".
+        config(['atrium.trash.days' => 0]);
+        $this->get('/admin/posts')->assertInertia(fn (AssertableInertia $page) => $page->where('trashDays', 0));
+
+        // A service module has no trash: null, and the question says "for good".
+        $this->get('/admin/journals')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('trashDays', null));
     }
 
     public function test_the_trash_lists_the_newest_first_with_what_the_administrator_may_do(): void

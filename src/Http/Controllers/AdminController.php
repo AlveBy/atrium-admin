@@ -34,6 +34,7 @@ use Atrium\Admin\Filters\ModuleFilters;
 use Atrium\Admin\History\ActivityLog;
 use Atrium\Admin\History\PublishingSchedule;
 use Atrium\Admin\History\Revisions;
+use Atrium\Admin\History\Trash;
 use Atrium\Admin\Hooks\Refused;
 use Atrium\Admin\Models\AdminUser;
 use Atrium\Admin\Support\ContentLanguages;
@@ -354,6 +355,10 @@ abstract class AdminController extends Controller
             'filterControls' => app(ModuleFilters::class)->describe($this->model, $this->currentAdmin()),
             'title' => $this->model::getAdminLabel(),
             'links' => Hook::apply('atrium.module.links', [], $this->model),
+            // Days a deleted record waits in the trash (0: until emptied by
+            // hand), null when the module deletes for good: the question
+            // before a delete says which.
+            'trashDays' => app(Trash::class)->enabledFor($this->model) ? config()->integer('atrium.trash.days') : null,
             ...$this->resourceProps(),
         ];
     }

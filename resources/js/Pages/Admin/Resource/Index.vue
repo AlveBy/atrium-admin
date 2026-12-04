@@ -4,15 +4,16 @@
  * Copyright (c) 2026 AlveBy. Licensed under the MIT License, see LICENSE.
  */
 
-import { computed, defineAsyncComponent, ref, watch } from 'vue'
-import { router, Head } from '@inertiajs/vue3'
+import { computed, defineAsyncComponent, onBeforeUnmount, ref, watch } from 'vue'
+import { router, Head, usePage } from '@inertiajs/vue3'
 import AdminButton from '../../../Components/Admin/UI/AdminButton.vue'
 import AdminDataTable from '../../../Components/Admin/Table/AdminDataTable.vue'
+import AdminMenu from '../../../Components/Admin/UI/AdminMenu.vue'
 import AdminModal from '../../../Components/Admin/UI/AdminModal.vue'
 import HelpSummary from '../../../Components/Admin/UI/HelpSummary.vue'
 import { recordActionHref, runRecordAction } from '../../../Support/recordActions'
 import ViewSwitcher from '../../../Components/Admin/Views/ViewSwitcher.vue'
-import { tc } from '../../../Support/i18n'
+import { t, tc } from '../../../Support/i18n'
 
 // Only a module with a board loads it, and with it the drag-and-drop library.
 const KanbanBoard = defineAsyncComponent(() => import('../../../Components/Admin/Views/KanbanBoard.vue'))
@@ -49,6 +50,9 @@ const props = defineProps({
     calendar: { type: Object, default: null },
     // Records that switch themselves on or off later: id => their times.
     scheduled: { type: [Object, Array], default: () => ({}) },
+    // Days a deleted record waits in the trash, 0 until it is emptied by
+    // hand, null when the module deletes for good.
+    trashDays: { type: Number, default: null },
 })
 
 // Filters from the address (?module=…) that the module declared: kept on
@@ -63,6 +67,7 @@ const chosen = ref(Object.fromEntries(props.filterControls.map((filter) => [filt
 const activeFilters = computed(() => props.filterControls.filter((filter) => chosen.value[filter.name] !== '').length)
 
 const applyFilters = () => {
+    sent = search.value
     const query = { ...listFilters.value, search: search.value, sort: props.filters.sort, direction: props.filters.direction }
 
     for (const filter of props.filterControls) {
@@ -95,6 +100,15 @@ const switchQuery = computed(() => Object.fromEntries(
 // A list with nothing in it yet, not one that a search or a filter emptied:
 // it says what will be here instead of "No data".
 const isEmpty = computed(() => props.items?.total === 0 && !props.filters.search && Object.keys(listFilters.value).length === 0)
+
+// One a search or a filter emptied: it says so, and how to get back.
+const nothingFound = computed(() => props.items?.total === 0 && !isEmpty.value)
+
+// What only some lists have goes under "More": the primary button stays
+// the one that adds a record.
+const hasMore = computed(() => props.links.length > 0 || props.transfer.import || props.transfer.export)
+
+const editUrl = (item) => route(`${props.routeName}.edit`, item.id)
 
 const rowActions = props.actions.map((action) => ({
     ...action,
@@ -136,11 +150,69 @@ const search = ref(props.filters.search || '')
 const showDeleteModal = ref(false)
 const itemToDelete = ref(null)
 
+// The search the list was last asked for: a pause after "Reset" or after
+// Enter does not ask for it again.
+let sent = props.filters.search || ''
+
 const handleSearch = () => {
+    clearTimeout(typing)
+    if (search.value === sent) return
+    sent = search.value
+
     router.get(route(`${props.routeName}.index`), { ...calendarQuery.value, ...listFilters.value, search: search.value }, {
         preserveState: true,
         preserveScroll: true,
     })
+}
+
+// The list follows the field as it is typed in, once the typing pauses;
+// Enter does not wait.
+let typing = null
+const SEARCH_PAUSE = 350
+watch(search, () => {
+    clearTimeout(typing)
+    typing = setTimeout(handleSearch, SEARCH_PAUSE)
+})
+onBeforeUnmount(() => clearTimeout(typing))
+
+const clearSearch = () => {
+    search.value = ''
+    handleSearch()
+}
+
+// Out of "Nothing found": no search and no filter, the module's own ones
+// from the address (?module=…) kept.
+const resetAll = () => {
+    search.value = ''
+    for (const filter of props.filterControls) {
+        chosen.value[filter.name] = ''
+    }
+    applyFilters()
+}
+
+// The question before a delete names the record and says where it goes.
+const deleteTitle = computed(() => {
+    const item = itemToDelete.value
+    const name = item ? titleOf(item) : ''
+
+    return name ? t('resource.delete.title_named', { title: name }) : t('resource.delete.title')
+})
+
+const locale = () => (usePage().props.locale || 'en').replace('_', '-')
+const period = () => new Intl.NumberFormat(locale(), { style: 'unit', unit: 'day', unitDisplay: 'long' }).format(props.trashDays)
+
+const deleteText = computed(() => {
+    if (props.trashDays === null) return t('resource.delete.for_good')
+
+    return props.trashDays > 0 ? t('resource.delete.to_trash', { days: period() }) : t('resource.delete.to_trash_forever')
+})
+
+// The words a record goes by: the first text column after its number.
+const titleOf = (item) => {
+    const column = (props.columns || []).find((candidate) => !['image', 'boolean'].includes(candidate.type) && candidate.name !== 'id')
+    const value = column ? item[column.name] : null
+
+    return value === null || value === undefined || value === '' ? '' : String(value)
 }
 
 const handleSort = ({ column, direction }) => {
@@ -200,48 +272,83 @@ const handleDelete = () => {
                 :view="view"
                 :query="switchQuery"
             />
-            <AdminButton
-                v-for="link in links"
-                :key="link.name"
-                :data-link="link.name"
-                :href="link.href"
-                variant="secondary"
+            <AdminMenu
+                v-if="hasMore"
+                :label="$t('resource.index.more')"
+                data-action="more"
+                class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-field bg-surface px-3 text-sm font-medium text-fg hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
             >
-                {{ link.label }}
-            </AdminButton>
-            <AdminButton v-if="transfer.import" data-action="import" :href="route(`${props.routeName}.import`)" variant="secondary">
-                {{ $t('import.title') }}
-            </AdminButton>
-            <AdminButton v-if="transfer.export" data-action="export-csv" variant="secondary" @click="exportAs('csv')">
-                {{ $t('export.title') }} {{ $t('export.csv') }}
-            </AdminButton>
-            <AdminButton v-if="transfer.export" data-action="export-xlsx" variant="secondary" @click="exportAs('xlsx')">
-                {{ $t('export.title') }} {{ $t('export.xlsx') }}
-            </AdminButton>
+                <template #button>
+                    {{ $t('resource.index.more') }}
+                    <svg class="h-4 w-4 text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                    </svg>
+                </template>
+                <template #default="{ close }">
+                    <a v-for="link in links" :key="link.name" role="menuitem" :data-link="link.name" :href="link.href" class="flex w-full items-center gap-2 px-3 py-2 text-left text-fg hover:bg-hover focus:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus">
+                        <svg class="h-4 w-4 text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h7" />
+                        </svg>
+                        {{ link.label }}
+                    </a>
+                    <a v-if="transfer.import" role="menuitem" data-action="import" :href="route(`${props.routeName}.import`)" class="flex w-full items-center gap-2 px-3 py-2 text-left text-fg hover:bg-hover focus:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus">
+                        <svg class="h-4 w-4 text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                        </svg>
+                        {{ $t('import.title') }}
+                    </a>
+                    <button v-if="transfer.export" type="button" role="menuitem" data-action="export-xlsx" class="flex w-full items-center gap-2 px-3 py-2 text-left text-fg hover:bg-hover focus:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus" @click="close(); exportAs('xlsx')">
+                        <svg class="h-4 w-4 text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                        {{ $t('export.title') }} {{ $t('export.xlsx') }}
+                    </button>
+                    <button v-if="transfer.export" type="button" role="menuitem" data-action="export-csv" class="flex w-full items-center gap-2 px-3 py-2 text-left text-fg hover:bg-hover focus:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus" @click="close(); exportAs('csv')">
+                        <svg class="h-4 w-4 text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                        {{ $t('export.title') }} {{ $t('export.csv') }}
+                    </button>
+                </template>
+            </AdminMenu>
             <AdminButton v-if="can.create !== false" data-action="create" :href="route(`${props.routeName}.create`, listFilters)">
                 <svg class="w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
                 </svg>
-                {{ $t('common.create') }}
+                {{ createLabel || $t('common.create') }}
             </AdminButton>
         </div>
     </div>
 
     <div class="mb-6">
-        <div class="flex gap-4">
-            <div class="flex-1 max-w-md">
-                <input
-                    v-model="search"
-                    type="text"
-                    :placeholder="$t('resource.index.search_placeholder')"
-                    data-search-input="true"
-                    class="w-full px-4 py-2 border border-field rounded-lg focus:ring-focus focus:border-focus"
-                    @keyup.enter="handleSearch"
-                />
-            </div>
-            <AdminButton data-action="search" @click="handleSearch" variant="secondary">
-                {{ $t('resource.index.search_button') }}
-            </AdminButton>
+        <!-- The list follows the field as it is typed in: no "Find" button. -->
+        <div role="search" class="relative max-w-md">
+            <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+            </svg>
+            <input
+                v-model="search"
+                type="search"
+                :placeholder="$t('resource.index.search_placeholder')"
+                :aria-label="$t('resource.index.search_placeholder')"
+                data-search-input="true"
+                class="h-9 w-full rounded-lg border border-field bg-surface pl-9 pr-9 text-sm text-fg placeholder:text-muted focus:border-focus focus:ring-focus [&::-webkit-search-cancel-button]:hidden"
+                @keydown.enter.prevent="handleSearch"
+                @keydown.esc="search && clearSearch()"
+            />
+            <button
+                v-if="search"
+                type="button"
+                data-action="search-clear"
+                :aria-label="$t('resource.index.search_clear')"
+                :title="$t('resource.index.search_clear')"
+                class="absolute right-1.5 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded text-muted hover:bg-hover hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                @click="clearSearch"
+            >
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
         </div>
 
         <!--
@@ -353,6 +460,24 @@ const handleDelete = () => {
         </AdminButton>
     </div>
 
+    <div
+        v-else-if="nothingFound"
+        data-nothing-found
+        role="status"
+        class="rounded-lg border border-dashed border-field bg-surface px-6 py-10 text-center"
+    >
+        <svg class="mx-auto h-8 w-8 text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+        </svg>
+        <p class="mt-3 font-semibold text-fg">{{ $t('resource.index.nothing_found') }}</p>
+        <p class="mx-auto mt-1 max-w-md text-sm text-muted">
+            {{ filters.search ? $t('resource.index.nothing_found_for', { search: filters.search }) : $t('resource.index.nothing_found_filters') }}
+        </p>
+        <AdminButton data-action="reset-search" variant="secondary" class="mt-4" @click="resetAll">
+            {{ $t('resource.index.reset') }}
+        </AdminButton>
+    </div>
+
     <AdminDataTable
         v-else
         :columns="columns"
@@ -362,6 +487,7 @@ const handleDelete = () => {
         :can-delete="can.delete !== false"
         :row-actions="rowActions"
         :scheduled="scheduled"
+        :edit-url="editUrl"
         :selectable="bulkActions.length > 0"
         v-model:selected="selected"
         @action="handleRecordAction"
@@ -373,11 +499,11 @@ const handleDelete = () => {
 
     <AdminModal
         :show="showDeleteModal"
-        :title="$t('resource.delete.title')"
+        :title="deleteTitle"
         @close="showDeleteModal = false"
     >
-        <p class="text-muted">
-            {{ $t('resource.delete.confirm') }}
+        <p data-delete-text class="text-muted">
+            {{ deleteText }}
         </p>
 
         <template #footer>

@@ -25,9 +25,14 @@ return [
     'index' => [
         'total' => '総件数: :count',
         'search_placeholder' => '検索…',
-        'search_button' => '検索',
+        'search_clear' => '検索をクリア',
         'empty' => 'まだ何もありません。',
         'create_first' => '最初の1件を作成',
+        'more' => 'その他',
+        'nothing_found' => '見つかりませんでした',
+        'nothing_found_for' => '「:search」に一致するものはありません。綴りを確認するか、検索とフィルターをリセットしてください。',
+        'nothing_found_filters' => '選択したフィルターに一致するレコードはありません。',
+        'reset' => '検索とフィルターをリセット',
     ],
 
     'filters' => [
@@ -46,11 +51,17 @@ return [
 
     'delete' => [
         'title' => '削除の確認',
-        'confirm' => 'このレコードを削除してもよろしいですか？',
+        'title_named' => '「:title」を削除しますか？',
+        'to_trash' => 'レコードはごみ箱に移り、:days保管されます。その間は復元できます。',
+        'to_trash_forever' => 'レコードはごみ箱に移り、ごみ箱を空にするまで保管されます。その間は復元できます。',
+        'for_good' => 'レコードは完全に削除されます。元に戻すことはできません。',
     ],
 
     'table' => [
         'empty' => 'データがありません',
+        'menu' => '操作: :title',
+        'number' => 'No. :id',
+        'delete' => '削除…',
     ],
 
     'pagination' => [

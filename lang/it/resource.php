@@ -25,9 +25,14 @@ return [
     'index' => [
         'total' => 'Record totali: :count',
         'search_placeholder' => 'Cerca…',
-        'search_button' => 'Trova',
+        'search_clear' => 'Cancella la ricerca',
         'empty' => 'Qui non c’è ancora nulla.',
         'create_first' => 'Crea il primo',
+        'more' => 'Altro',
+        'nothing_found' => 'Nessun risultato',
+        'nothing_found_for' => 'Nulla corrisponde a «:search». Controlla l’ortografia o azzera ricerca e filtri.',
+        'nothing_found_filters' => 'Nessun record corrisponde ai filtri scelti.',
+        'reset' => 'Azzera ricerca e filtri',
     ],
 
     'filters' => [
@@ -46,11 +51,17 @@ return [
 
     'delete' => [
         'title' => 'Conferma eliminazione',
-        'confirm' => 'Eliminare questo record?',
+        'title_named' => 'Eliminare «:title»?',
+        'to_trash' => 'Il record finisce nel cestino e ci resta per :days: fino ad allora si può ripristinare.',
+        'to_trash_forever' => 'Il record finisce nel cestino e ci resta finché il cestino non viene svuotato: fino ad allora si può ripristinare.',
+        'for_good' => 'Il record sarà eliminato definitivamente. L’operazione non si può annullare.',
     ],
 
     'table' => [
         'empty' => 'Nessun dato',
+        'menu' => 'Azioni: :title',
+        'number' => 'N. :id',
+        'delete' => 'Elimina…',
     ],
 
     'pagination' => [

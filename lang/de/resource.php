@@ -25,9 +25,14 @@ return [
     'index' => [
         'total' => 'Einträge insgesamt: :count',
         'search_placeholder' => 'Suchen…',
-        'search_button' => 'Suchen',
+        'search_clear' => 'Suche leeren',
         'empty' => 'Hier ist noch nichts.',
         'create_first' => 'Den ersten anlegen',
+        'more' => 'Mehr',
+        'nothing_found' => 'Nichts gefunden',
+        'nothing_found_for' => 'Zu „:search“ passt nichts. Prüfen Sie die Schreibweise oder setzen Sie Suche und Filter zurück.',
+        'nothing_found_filters' => 'Kein Eintrag passt zu den gewählten Filtern.',
+        'reset' => 'Suche und Filter zurücksetzen',
     ],
 
     'filters' => [
@@ -46,11 +51,17 @@ return [
 
     'delete' => [
         'title' => 'Löschen bestätigen',
-        'confirm' => 'Möchten Sie diesen Eintrag wirklich löschen?',
+        'title_named' => '„:title“ löschen?',
+        'to_trash' => 'Der Eintrag kommt in den Papierkorb und bleibt dort :days lang: bis dahin lässt er sich wiederherstellen.',
+        'to_trash_forever' => 'Der Eintrag kommt in den Papierkorb und bleibt dort, bis der Papierkorb geleert wird: bis dahin lässt er sich wiederherstellen.',
+        'for_good' => 'Der Eintrag wird endgültig gelöscht. Das lässt sich nicht rückgängig machen.',
     ],
 
     'table' => [
         'empty' => 'Keine Daten',
+        'menu' => 'Aktionen: :title',
+        'number' => 'Nr. :id',
+        'delete' => 'Löschen…',
     ],
 
     'pagination' => [
