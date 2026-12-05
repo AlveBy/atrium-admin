@@ -81,6 +81,7 @@ const change = (event) => {
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l4-4 4 4m0 6l-4 4-4-4" />
             </svg>
 
+            <!-- Over the border too, edge to edge of the card: a click on its rounded corner opens the list. -->
             <select
                 v-if="choosable"
                 data-site-switcher
@@ -89,7 +90,7 @@ const change = (event) => {
                 :aria-description="$t('layout.site_hint')"
                 :title="$t('layout.site_hint')"
                 :value="current.id"
-                class="absolute inset-0 h-full w-full cursor-pointer appearance-none rounded-lg bg-transparent text-transparent focus:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-accent"
+                class="absolute -inset-px h-[calc(100%+2px)] w-[calc(100%+2px)] cursor-pointer appearance-none rounded-lg bg-transparent text-transparent focus:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-accent"
                 @change="change"
             >
                 <option v-for="site in sites" :key="site.id" :value="site.id" class="bg-surface text-fg">

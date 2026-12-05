@@ -210,7 +210,7 @@ const cellTitle = (item, column) => {
 
 <template>
     <!-- isolate keeps the pinned actions column (z-10) inside the card, under the header bar. -->
-    <div class="isolate bg-surface rounded-lg shadow overflow-hidden">
+    <div class="isolate bg-surface rounded-lg shadow overflow-hidden" dusk="data-table">
         <div class="overflow-x-auto">
             <!--
                 border-separate is required: Tailwind collapses table borders

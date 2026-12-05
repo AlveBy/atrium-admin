@@ -115,7 +115,7 @@ const trapTab = (event) => {
                             role="dialog"
                             aria-modal="true"
                             :aria-labelledby="title ? titleId : null"
-                            class="relative transform overflow-hidden rounded-lg bg-surface shadow-xl transition-all sm:my-8 sm:w-full"
+                            class="relative transform overflow-hidden rounded-xl bg-surface shadow-xl transition-all sm:my-8 sm:w-full"
                             :class="maxWidthClass[maxWidth]"
                         >
                             <!-- Header -->

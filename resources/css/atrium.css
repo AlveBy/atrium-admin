@@ -328,6 +328,18 @@
     --atrium-credit-logo: url('../images/alvesoft/logo-white.svg');
 }
 
+/*
+ * Shape. Controls (buttons, fields) are rounded by 8 px, cards and panels by
+ * 12 px. A plain `shadow` card is outlined by a hairline in the theme's line
+ * colour, so its edge shows on the dark themes too, where a black shadow
+ * does not.
+ */
+@theme inline {
+    --radius-md: 0.5rem;
+    --radius-lg: 0.75rem;
+    --shadow: 0 0 0 1px var(--atrium-line), 0 1px 2px 0 rgb(16 24 40 / 0.05);
+}
+
 @layer base {
     html {
         accent-color: var(--atrium-accent);

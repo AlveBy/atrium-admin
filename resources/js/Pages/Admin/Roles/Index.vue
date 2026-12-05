@@ -32,7 +32,7 @@ const destroy = () => {
             <p class="mt-1 text-sm text-muted">{{ $t('permissions.index_hint') }}</p>
         </div>
         <AdminButton data-action="create" :href="route('admin.roles.create')">
-            <svg class="w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
             </svg>
             {{ $t('common.create') }}
