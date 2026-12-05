@@ -8,7 +8,9 @@
  * The operator's screen of alveby/atrium-chat: the conversations of the
  * site picked in the header, one open beside them, and the answer field.
  * It asks for news every few seconds; while it does, the site's widget
- * says someone is online. The module's strings come in `t`.
+ * says someone is online. With a WebSocket server (Reverb, Pusher) the
+ * socket says when there is news and asking slows down to keep the
+ * operator online. The module's strings come in `t`.
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Head, usePage } from '@inertiajs/vue3'
@@ -18,6 +20,7 @@ const props = defineProps({
     t: { type: Object, required: true },
     canAnswer: { type: Boolean, default: false },
     feed: { type: Object, required: true },
+    socket: { type: String, default: null },
 })
 
 const page = usePage()
@@ -36,6 +39,10 @@ const error = ref('')
 const alerts = ref(typeof Notification !== 'undefined' && Notification.permission === 'granted')
 const log = ref(null)
 let timer = null
+let socket = null
+let live = false
+let retries = 0
+let leaving = false
 let lastWaiting = props.feed.counts.waiting
 
 const title = computed(() => (counts.value.waiting ? `(${counts.value.waiting}) ` : '') + props.t.title)
@@ -98,11 +105,52 @@ async function refresh(reset = false) {
 function schedule() {
     clearTimeout(timer)
     // Hidden, it still asks now and then: the operator stays online.
-    const wait = document.hidden ? 30000 : (current.value ? 3000 : 5000)
+    const wait = live || document.hidden ? 30000 : (current.value ? 3000 : 5000)
     timer = setTimeout(async () => {
         await refresh()
         schedule()
     }, wait)
+}
+
+// The Pusher protocol, as Reverb speaks it too: the panel signs the site's
+// channel for the socket, and each event on it means "ask now".
+function connect() {
+    if (!props.socket || socket || leaving || typeof WebSocket === 'undefined') return
+    const ws = (socket = new WebSocket(props.socket))
+    const say = (event, data) => ws.send(JSON.stringify({ event, data }))
+    ws.onmessage = async (frame) => {
+        let message
+        try {
+            message = JSON.parse(frame.data)
+        } catch {
+            return
+        }
+        if (message.event === 'pusher:connection_established') {
+            const response = await fetch(route('admin.chat.socket'), {
+                method: 'POST',
+                headers: ajaxHeaders({ 'Content-Type': 'application/json' }),
+                body: JSON.stringify({ socket_id: JSON.parse(message.data).socket_id }),
+            }).catch(() => null)
+            if (!response || !response.ok) return ws.close()
+            const auth = await response.json()
+            say('pusher:subscribe', { channel: auth.channel, auth: auth.auth })
+        } else if (message.event === 'pusher_internal:subscription_succeeded') {
+            live = true
+            retries = 0
+            schedule()
+        } else if (message.event === 'pusher:ping') {
+            say('pusher:pong', {})
+        } else if (message.event === 'message') {
+            refresh()
+        }
+    }
+    ws.onclose = () => {
+        socket = null
+        live = false
+        if (leaving) return
+        schedule()
+        setTimeout(connect, Math.min(60000, 2000 * 2 ** retries++))
+    }
 }
 
 function choose(item) {
@@ -190,10 +238,13 @@ function onVisibility() {
 onMounted(() => {
     scrollDown()
     schedule()
+    connect()
     document.addEventListener('visibilitychange', onVisibility)
 })
 
 onBeforeUnmount(() => {
+    leaving = true
+    socket?.close()
     clearTimeout(timer)
     document.removeEventListener('visibilitychange', onVisibility)
 })
