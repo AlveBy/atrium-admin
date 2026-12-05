@@ -22,8 +22,10 @@ final class CaptchaRule implements ValidationRule
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-        if (! app(CaptchaManager::class)->driver()->verify(request())) {
-            $fail('atrium::captcha.failed')->translate();
+        $driver = app(CaptchaManager::class)->driver();
+
+        if (! $driver->verify(request())) {
+            $fail($driver instanceof ExplainsFailure ? $driver->failure() : 'atrium::captcha.failed')->translate();
         }
     }
 }

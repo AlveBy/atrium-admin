@@ -11,6 +11,7 @@ namespace Atrium\Admin\Tests\Feature;
 
 use Atrium\Admin\Captcha\CaptchaDriver;
 use Atrium\Admin\Captcha\CaptchaManager;
+use Atrium\Admin\Captcha\ExplainsFailure;
 use Atrium\Admin\Captcha\ImageCaptcha;
 use Atrium\Admin\Captcha\NoCaptcha;
 use Atrium\Admin\Captcha\RecaptchaCaptcha;
@@ -183,6 +184,54 @@ final class CaptchaTest extends TestCase
         $this->assertTrue($captcha->enabled());
         $this->assertTrue($captcha->verify(Request::create('/', 'POST', ['captcha' => 'blue'])));
         $this->assertStringContainsString('name="captcha"', Blade::render('<x-atrium::captcha />'));
+    }
+
+    public function test_a_resolver_chooses_the_captcha_before_the_config(): void
+    {
+        $captcha = $this->captcha('image');
+        $mine = new NoCaptcha;
+        $captcha->resolveUsing(static fn (): CaptchaDriver => $mine);
+
+        $this->assertSame($mine, $captcha->driver());
+        $this->assertFalse($captcha->enabled());
+        $this->assertInstanceOf(ImageCaptcha::class, $captcha->driver('image'), 'a driver by name is still the named one');
+
+        $captcha->resolveUsing(static fn (): ?CaptchaDriver => null);
+        $this->assertInstanceOf(ImageCaptcha::class, $captcha->driver(), 'a resolver with nothing to say leaves it to the config');
+
+        $captcha->resolveUsing(null);
+        $this->assertInstanceOf(ImageCaptcha::class, $captcha->driver());
+    }
+
+    public function test_a_captcha_that_explains_its_failure_puts_its_own_message(): void
+    {
+        $captcha = $this->captcha();
+        $captcha->resolveUsing(static fn (): CaptchaDriver => new class implements CaptchaDriver, ExplainsFailure
+        {
+            public function widget(): HtmlString
+            {
+                return new HtmlString('');
+            }
+
+            public function verify(Request $request): bool
+            {
+                return $request->input('captcha') === 'blue';
+            }
+
+            public function failure(): string
+            {
+                return 'atrium::captcha.unavailable_for_the_test';
+            }
+        });
+
+        $this->app->instance('request', Request::create('/', 'POST', ['captcha' => 'red']));
+        $validator = Validator::make([], $captcha->rules());
+        $this->assertTrue($validator->fails());
+        $this->assertSame('atrium::captcha.unavailable_for_the_test', $validator->errors()->first('captcha'));
+
+        $this->app->instance('request', Request::create('/', 'POST', ['captcha' => 'blue']));
+        $this->assertTrue(Validator::make([], $captcha->rules())->passes());
+        $captcha->resolveUsing(null);
     }
 
     private function captcha(?string $driver = null): CaptchaManager
