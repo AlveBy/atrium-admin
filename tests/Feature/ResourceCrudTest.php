@@ -85,7 +85,7 @@ final class ResourceCrudTest extends TestCase
             ->assertInertia(fn (AssertableInertia $page) => $page->component('Admin/Resource/Create'));
 
         $this->post('/admin/posts', ['name' => 'First', 'active' => true, 'sort' => 10])
-            ->assertRedirect(route('admin.posts.index'));
+            ->assertRedirect(route('admin.posts.edit', Post::query()->sole()));
 
         $post = Post::query()->sole();
         $this->assertSame('First', $post->name);
@@ -97,7 +97,7 @@ final class ResourceCrudTest extends TestCase
                 ->where('item.name', 'First'));
 
         $this->put("/admin/posts/{$post->id}", ['name' => 'Renamed', 'active' => false, 'sort' => 10])
-            ->assertRedirect(route('admin.posts.index'));
+            ->assertRedirect(route('admin.posts.edit', $post->id));
 
         $this->assertSame('Renamed', $post->fresh()->name);
         $this->assertFalse($post->fresh()->active);

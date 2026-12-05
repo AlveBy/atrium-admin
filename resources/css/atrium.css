@@ -388,3 +388,22 @@
 select:not([multiple]):not([size]) {
     padding-right: 2rem;
 }
+
+/* A record form keeps its save bar at the foot of the window: whatever is
+   scrolled into view there (a field reached with Tab, a link of the error
+   summary) stops above the bar instead of under it. */
+html:has([data-save-bar]) {
+    scroll-padding-bottom: 6rem;
+}
+
+/* The message of the last action floats above that bar, not over its
+   buttons: the bar is up to two rows high on a phone, one row wider. */
+html:has([data-save-bar]) [data-toasts] {
+    bottom: 8rem;
+}
+
+@media (width >= 40rem) {
+    html:has([data-save-bar]) [data-toasts] {
+        bottom: 5.5rem;
+    }
+}

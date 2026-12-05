@@ -178,7 +178,7 @@ final class SitesTest extends TestCase
                 'languages' => ['de'], 'default_language' => '', 'active' => true, 'is_default' => false, 'sort' => 200,
             ])
             ->assertSessionHasNoErrors()
-            ->assertRedirect(route('admin.sites.index'));
+            ->assertRedirect(route('admin.sites.edit', Site::query()->where('code', 'de')->sole()));
 
         $site = Site::query()->where('code', 'de')->sole();
         $this->assertSame(['example.de'], $site->domains);

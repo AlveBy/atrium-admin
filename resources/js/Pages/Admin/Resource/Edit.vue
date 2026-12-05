@@ -5,7 +5,7 @@
  */
 
 import { useForm, Link, Head } from '@inertiajs/vue3'
-import { ref, computed, provide } from 'vue'
+import { ref, computed, provide, nextTick } from 'vue'
 import AdminButton from '../../../Components/Admin/UI/AdminButton.vue'
 import AdminCard from '../../../Components/Admin/UI/AdminCard.vue'
 import AdminModal from '../../../Components/Admin/UI/AdminModal.vue'
@@ -13,9 +13,13 @@ import AdminTabs from '../../../Components/Admin/Tabs/AdminTabs.vue'
 import AdminTabPanel from '../../../Components/Admin/Tabs/AdminTabPanel.vue'
 import FormField from '../../../Components/Admin/Fields/FormField.vue'
 import ContentLocaleSwitcher from '../../../Components/Admin/Fields/ContentLocaleSwitcher.vue'
+import SaveBar from '../../../Components/Admin/Form/SaveBar.vue'
+import ErrorSummary from '../../../Components/Admin/Form/ErrorSummary.vue'
+import RecordCard from '../../../Components/Admin/Form/RecordCard.vue'
 import { useContentLocale, initialValue, fieldHasError } from '../../../Support/contentLocale'
 import { onlyChanged } from '../../../Support/ownValues'
 import { recordActionHref, runRecordAction } from '../../../Support/recordActions'
+import { useFormGuard, settle, fieldErrors, focusField } from '../../../Support/recordForm'
 
 const props = defineProps({
     routeName: String,
@@ -66,21 +70,13 @@ const readOnly = computed(() => props.can.update === false)
 // Active tab
 const activeTab = ref(props.tabs?.[0]?.name || 'main')
 
-// Initialize form data
-const initialData = {}
-if (props.useTabs && props.fieldsByTab) {
-    Object.values(props.fieldsByTab).flat().forEach(field => {
-        initialData[field.name] = initialValue(field, props.item[field.name])
-    })
-} else {
-    props.fields.forEach(field => {
-        initialData[field.name] = initialValue(field, props.item[field.name])
-    })
-}
-
-const form = useForm(initialData)
-
 const allFields = () => (props.useTabs && props.fieldsByTab ? Object.values(props.fieldsByTab).flat() : props.fields) || []
+
+// The form's values as the record holds them.
+const valuesOf = (item) => Object.fromEntries(allFields().map(field => [field.name, initialValue(field, item[field.name])]))
+
+const initialData = valuesOf(props.item)
+const form = useForm(initialData)
 const { locale: contentLocale, locales: contentLocales, showSwitcher } = useContentLocale(allFields)
 
 // Provide form data for child components (SlugField reads the name it
@@ -100,14 +96,44 @@ provide('aiModule', props.routeName?.replace(/^admin\./, '') || null)
 // What is not sent: a layout field with a page editor, which is changed there,
 // and a field with rows of its own that was left as it was. One transform for
 // both: a second call would replace the first.
-const changedOnly = onlyChanged(allFields(), initialData)
+let changedOnly = onlyChanged(allFields(), initialData)
 form.transform((data) => {
     const sent = Object.fromEntries(Object.entries(data).filter(([name]) => !props.builders[name]))
 
     return changedOnly ? changedOnly(sent) : sent
 })
+// The save keeps the form open. The form then starts again from the record
+// as saved (a code made from the name, a cleaned value), and the next save
+// compares with that.
 const submit = () => {
-    form.submit('put', route(`${props.routeName}.update`, props.item.id))
+    form.submit('put', route(`${props.routeName}.update`, props.item.id), {
+        onSuccess: (page) => {
+            if (!page.props.item) return
+
+            const saved = valuesOf(page.props.item)
+
+            form.defaults(saved)
+            form.reset()
+            settle(form)
+            changedOnly = onlyChanged(allFields(), saved)
+        },
+    })
+}
+
+useFormGuard(form, submit, () => readOnly.value)
+
+// What stopped the last save, field by field.
+const errors = computed(() => fieldErrors(form.errors, allFields()))
+
+// A link of the summary: the field's tab, the language of the error, the cursor.
+const goToField = ({ field, key }) => {
+    const tab = Object.entries(props.fieldsByTab || {}).find(([, fields]) => fields.some(each => each.name === field.name))
+    const language = key.slice(field.name.length + 1)
+
+    if (tab) activeTab.value = tab[0]
+    if (field.translatable && contentLocales.value.some(each => each.code === language)) contentLocale.value = language
+
+    nextTick(() => focusField(field.name))
 }
 
 // Check for errors in tab
@@ -163,8 +189,8 @@ const allTabs = computed(() => [...tabsWithBadges.value, ...tabPanels.value.map(
         </nav>
     </div>
 
-    <div :class="sidePanels.length ? 'grid gap-6 xl:grid-cols-[minmax(0,56rem)_20rem] xl:items-start' : ''">
-    <div class="max-w-4xl">
+    <div class="grid gap-6 xl:grid-cols-[minmax(0,56rem)_20rem] xl:items-start">
+    <div class="min-w-0 max-w-4xl">
         <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
             <h1 class="text-2xl font-bold text-fg">{{ title }}</h1>
             <div v-if="actions.length || historyUrl" class="flex flex-wrap gap-2">
@@ -207,12 +233,16 @@ const allTabs = computed(() => [...tabsWithBadges.value, ...tabPanels.value.map(
             </div>
         </div>
 
+        <ErrorSummary v-if="errors.length" :errors="errors" @go="goToField" />
+
+        <!-- novalidate: the server checks every field and the form lists what to fix, in the
+             language of the panel; a browser bubble would stop the save before that. -->
+        <form novalidate @submit.prevent="submit" data-admin-form="true" :data-resource="routeName" data-context="edit" :data-item-id="item.id">
         <AdminCard>
             <p v-if="readOnly" data-read-only class="mb-6 rounded-md border border-field bg-surface-alt px-4 py-3 text-sm text-fg">
                 {{ $t('resource.form.read_only') }}
             </p>
 
-            <form @submit.prevent="submit" data-admin-form="true" :data-resource="routeName" data-context="edit" :data-item-id="item.id">
                 <fieldset :disabled="readOnly" class="contents">
                 <ContentLocaleSwitcher
                     v-if="showSwitcher"
@@ -276,25 +306,26 @@ const allTabs = computed(() => [...tabsWithBadges.value, ...tabPanels.value.map(
                 </template>
 
                 </fieldset>
-
-                <!-- Form buttons -->
-                <div class="flex items-center justify-end space-x-3 pt-6 mt-6 border-t">
-                    <AdminButton data-action="cancel" :href="route(`${props.routeName}.index`)" variant="secondary">
-                        {{ readOnly ? $t('common.back') : $t('common.cancel') }}
-                    </AdminButton>
-                    <AdminButton v-if="!readOnly" data-action="save" type="submit" :loading="form.processing">
-                        {{ $t('common.save') }}
-                    </AdminButton>
-                </div>
-            </form>
         </AdminCard>
+
+        <SaveBar
+            :dirty="form.isDirty"
+            :processing="form.processing"
+            :error-count="errors.length"
+            :read-only="readOnly"
+            :clean-label="$t('resource.form.saved')"
+            :save-label="$t('common.save')"
+            :back-href="route(`${props.routeName}.index`)"
+        />
+        </form>
 
         <AdminCard v-for="panel in belowPanels" :key="panel.key" :title="panel.label" :data-panel="panel.key" class="mt-6">
             <div class="text-sm text-fg" data-panel-html v-html="panel.html" />
         </AdminCard>
     </div>
 
-    <aside v-if="sidePanels.length" class="space-y-6" data-panels="side">
+    <aside class="space-y-6" :data-panels="sidePanels.length ? 'side' : null">
+        <RecordCard :item="item" />
         <AdminCard v-for="panel in sidePanels" :key="panel.key" :title="panel.label" :data-panel="panel.key">
             <div class="text-sm text-fg" data-panel-html v-html="panel.html" />
         </AdminCard>

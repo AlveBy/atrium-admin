@@ -5,15 +5,17 @@
  */
 
 import { useForm, Link, Head } from '@inertiajs/vue3'
-import { ref, computed, provide } from 'vue'
-import AdminButton from '../../../Components/Admin/UI/AdminButton.vue'
+import { ref, computed, provide, nextTick } from 'vue'
 import AdminCard from '../../../Components/Admin/UI/AdminCard.vue'
 import AdminTabs from '../../../Components/Admin/Tabs/AdminTabs.vue'
 import AdminTabPanel from '../../../Components/Admin/Tabs/AdminTabPanel.vue'
 import FormField from '../../../Components/Admin/Fields/FormField.vue'
 import ContentLocaleSwitcher from '../../../Components/Admin/Fields/ContentLocaleSwitcher.vue'
+import SaveBar from '../../../Components/Admin/Form/SaveBar.vue'
+import ErrorSummary from '../../../Components/Admin/Form/ErrorSummary.vue'
 import { useContentLocale, initialValue, fieldHasError } from '../../../Support/contentLocale'
 import { onlyChanged } from '../../../Support/ownValues'
+import { useFormGuard, fieldErrors, focusField } from '../../../Support/recordForm'
 
 const props = defineProps({
     routeName: String,
@@ -59,6 +61,22 @@ const changedOnly = onlyChanged(allFields(), initialData)
 const submit = () => {
     if (changedOnly) form.transform(changedOnly)
     form.submit('post', route(`${props.routeName}.store`))
+}
+
+useFormGuard(form, submit)
+
+// What stopped the last save, field by field.
+const errors = computed(() => fieldErrors(form.errors, allFields()))
+
+// A link of the summary: the field's tab, the language of the error, the cursor.
+const goToField = ({ field, key }) => {
+    const tab = Object.entries(props.fieldsByTab || {}).find(([, fields]) => fields.some(each => each.name === field.name))
+    const language = key.slice(field.name.length + 1)
+
+    if (tab) activeTab.value = tab[0]
+    if (field.translatable && contentLocales.value.some(each => each.code === language)) contentLocale.value = language
+
+    nextTick(() => focusField(field.name))
 }
 
 // Check for errors in tab
@@ -109,8 +127,12 @@ const tabsWithBadges = computed(() => {
     <div class="max-w-4xl">
         <h1 class="text-2xl font-bold text-fg mb-6">{{ title }}</h1>
 
+        <ErrorSummary v-if="errors.length" :errors="errors" @go="goToField" />
+
+        <!-- novalidate: the server checks every field and the form lists what to fix, in the
+             language of the panel; a browser bubble would stop the save before that. -->
+        <form novalidate @submit.prevent="submit" data-admin-form="true" :data-resource="routeName" data-context="create">
         <AdminCard>
-            <form @submit.prevent="submit" data-admin-form="true" :data-resource="routeName" data-context="create">
                 <ContentLocaleSwitcher
                     v-if="showSwitcher"
                     v-model="contentLocale"
@@ -164,16 +186,15 @@ const tabsWithBadges = computed(() => {
                     </div>
                 </template>
 
-                <!-- Form buttons -->
-                <div class="flex items-center justify-end space-x-3 pt-6 mt-6 border-t">
-                    <AdminButton data-action="cancel" :href="route(`${props.routeName}.index`)" variant="secondary">
-                        {{ $t('common.cancel') }}
-                    </AdminButton>
-                    <AdminButton data-action="save" type="submit" :loading="form.processing">
-                        {{ $t('common.create') }}
-                    </AdminButton>
-                </div>
-            </form>
         </AdminCard>
+
+        <SaveBar
+            :dirty="form.isDirty"
+            :processing="form.processing"
+            :error-count="errors.length"
+            :save-label="$t('common.create')"
+            :back-href="route(`${props.routeName}.index`)"
+        />
+        </form>
     </div>
 </template>

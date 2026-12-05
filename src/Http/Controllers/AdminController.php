@@ -877,10 +877,12 @@ abstract class AdminController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
-        $this->saveItem($request, 'create', new $this->model);
+        $item = $this->saveItem($request, 'create', new $this->model);
 
+        // The new record opens on its own form: the next save changes it,
+        // and the list is one click away.
         return redirect()
-            ->route($this->model::getAdminRouteName().'.index')
+            ->route($this->model::getAdminRouteName().'.edit', $item->getKey())
             ->with('success', __('atrium::resource.created'));
     }
 
@@ -1463,8 +1465,9 @@ abstract class AdminController extends Controller
     {
         $this->saveItem($request, 'edit', $this->findItem($id));
 
+        // Saving keeps the form open: the work goes on where it was.
         return redirect()
-            ->route($this->model::getAdminRouteName().'.index')
+            ->route($this->model::getAdminRouteName().'.edit', $id)
             ->with('success', __('atrium::resource.updated'));
     }
 

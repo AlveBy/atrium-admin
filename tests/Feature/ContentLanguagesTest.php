@@ -67,7 +67,7 @@ final class ContentLanguagesTest extends TestCase
     {
         $this->actingAs($this->admin(), 'admin')
             ->post('/admin/languages', ['name' => 'Deutsch', 'code' => 'de', 'active' => true, 'is_default' => false, 'sort' => 200])
-            ->assertRedirect(route('admin.languages.index'));
+            ->assertRedirect(route('admin.languages.edit', Language::query()->where('code', 'de')->sole()));
 
         $this->assertSame(['en', 'de'], app(ContentLanguages::class)->codes());
 
@@ -120,7 +120,7 @@ final class ContentLanguagesTest extends TestCase
                 'code' => ['en' => 'hello', 'de' => 'hallo'],
             ])
             ->assertSessionDoesntHaveErrors()
-            ->assertRedirect(route('admin.pages.index'));
+            ->assertRedirect(route('admin.pages.edit', Page::query()->sole()));
 
         $page = Page::query()->sole();
 

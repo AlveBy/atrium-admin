@@ -27,8 +27,8 @@
     <div class="grid grid-cols-2 gap-2 mt-2">
       <div>
         <span class="block text-xs text-muted mb-1">{{ $t('fields.map.latitude') }}</span>
-        <!-- step="any" is required: the form has no novalidate, and the default
-             step=1 would make 61.79862 invalid and block the whole submit. -->
+        <!-- step="any": with the default step=1 the browser would call 61.79862
+             invalid, and a form without novalidate would refuse to submit. -->
         <input
           type="number"
           data-map-lat

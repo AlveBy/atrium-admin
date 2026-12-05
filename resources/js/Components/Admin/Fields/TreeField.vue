@@ -4,7 +4,7 @@
  * Copyright (c) 2026 AlveBy. Licensed under the MIT License, see LICENSE.
  */
 
-import { computed, onMounted, provide, ref } from 'vue'
+import { computed, onMounted, provide, ref, watch } from 'vue'
 import TreeFieldNode from './TreeFieldNode.vue'
 import { t } from '@atrium/Support/i18n'
 
@@ -216,14 +216,17 @@ function add() {
     open.value = new Set([...open.value, item._key])
 }
 
-// Items from the server come without keys: give them keys once, so that
-// dragging and the open/closed state follow the item, not its position.
-onMounted(() => {
-    const missing = (list) => list.some((item) => item._key === undefined || missing(item.children || []))
+// Items from the server come without keys: give them keys, so that dragging
+// and the open/closed state follow the item, not its position. Again after a
+// save, when the form starts over from the record as saved.
+const missing = (list) => list.some((item) => item._key === undefined || missing(item.children || []))
+const giveKeys = () => {
     if (missing(items.value)) {
         emit('update:modelValue', keyed(copy(items.value)))
     }
-})
+}
+onMounted(giveKeys)
+watch(items, giveKeys)
 </script>
 
 <template>

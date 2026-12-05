@@ -253,8 +253,9 @@ final class AdminControllerExactnessTest extends TestCase
         $memo = Memo::query()->create(['name' => 'Old']);
 
         $this->panel()->post('/admin/dossiers', ['name' => 'New'])->assertForbidden();
-        $this->panel()->put("/admin/dossiers/{$dossier->id}", ['name' => 'Changed'])->assertRedirect('/admin/dossiers');
-        $this->panel()->post('/admin/memos', ['name' => 'New'])->assertRedirect('/admin/memos');
+        $this->panel()->put("/admin/dossiers/{$dossier->id}", ['name' => 'Changed'])->assertRedirect("/admin/dossiers/{$dossier->id}/edit");
+        // A record that cannot be edited here still opens on its form, to look at.
+        $this->panel()->post('/admin/memos', ['name' => 'New'])->assertRedirect('/admin/memos/'.Memo::query()->where('name', 'New')->sole()->id.'/edit');
         $this->panel()->put("/admin/memos/{$memo->id}", ['name' => 'Changed'])->assertForbidden();
 
         $this->assertSame('Changed', $dossier->fresh()->name);

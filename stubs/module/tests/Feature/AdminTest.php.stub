@@ -22,16 +22,18 @@ final class AdminTest extends TestCase
 
     public function test_records_are_created_edited_and_deleted(): void
     {
-        $this->actingAs($this->admin(), 'admin')
+        $created = $this->actingAs($this->admin(), 'admin')
             ->post('/admin/{{ table }}', ['name' => ['en' => 'First'], 'text' => ['en' => '<p>Hello</p>'], 'active' => true, 'sort' => 10])
-            ->assertSessionDoesntHaveErrors()
-            ->assertRedirect(route('admin.{{ table }}.index'));
+            ->assertSessionDoesntHaveErrors();
 
+        // A new record opens on its own form, and a save keeps it open.
         $record = {{ model }}::query()->sole();
+        $created->assertRedirect(route('admin.{{ table }}.edit', $record));
         $this->assertSame('First', $record->getTranslation('name', 'en'));
 
         $this->put("/admin/{{ table }}/{$record->id}", ['name' => ['en' => 'Renamed'], 'active' => true, 'sort' => 10])
-            ->assertSessionDoesntHaveErrors();
+            ->assertSessionDoesntHaveErrors()
+            ->assertRedirect(route('admin.{{ table }}.edit', $record));
         $this->assertSame('Renamed', $record->fresh()?->getTranslation('name', 'en'));
 
         $this->delete("/admin/{{ table }}/{$record->id}")->assertRedirect(route('admin.{{ table }}.index'));

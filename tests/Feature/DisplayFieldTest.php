@@ -54,7 +54,7 @@ final class DisplayFieldTest extends TestCase
 
         $this->actingAs($this->admin(), 'admin')
             ->put("/admin/receipts/{$receipt->id}", ['name' => 'New', 'summary' => '<script>x</script>'])
-            ->assertRedirect(route('admin.receipts.index'));
+            ->assertRedirect(route('admin.receipts.edit', $receipt->id));
 
         $this->assertSame('New', $receipt->fresh()?->getAttribute('name'));
     }

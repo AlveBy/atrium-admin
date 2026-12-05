@@ -75,16 +75,18 @@ const getIconPath = (icon) => iconPaths[icon] || iconPaths['document-text']
                     <!-- Label -->
                     {{ tab.label }}
 
-                    <!-- Badge (for error count) -->
+                    <!-- How many fields of the tab did not pass the save: a
+                         warning sign and the number, never colour alone. -->
                     <span
                         v-if="tab.badge"
                         :data-tab-badge="tab.name"
-                        :class="[
-                            activeTab === tab.name ? 'bg-accent-soft text-accent' : 'bg-danger-soft text-danger',
-                            'ml-2 py-0.5 px-2 rounded-full text-xs font-medium'
-                        ]"
+                        class="ml-2 inline-flex items-center gap-1 rounded-full bg-danger-soft py-0.5 px-2 text-xs font-semibold text-danger-soft-fg"
                     >
-                        {{ tab.badge }}
+                        <svg class="h-3.5 w-3.5" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                        </svg>
+                        <span aria-hidden="true">{{ tab.badge }}</span>
+                        <span class="sr-only">{{ $tc('resource.form.tab_errors', Number(tab.badge)) }}</span>
                     </span>
                 </button>
             </nav>

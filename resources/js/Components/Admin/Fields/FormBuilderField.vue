@@ -4,7 +4,7 @@
  * Copyright (c) 2026 AlveBy. Licensed under the MIT License, see LICENSE.
  */
 
-import { computed, inject, onMounted, ref } from 'vue'
+import { computed, inject, onMounted, ref, watch } from 'vue'
 import { usePage } from '@inertiajs/vue3'
 import { t } from '@atrium/Support/i18n'
 
@@ -274,12 +274,15 @@ function span(item) {
 const input = 'w-full px-3 py-2 border border-field rounded-md bg-surface text-fg focus:ring-focus focus:border-focus disabled:opacity-60'
 const smallButton = 'p-1 rounded text-muted hover:text-fg hover:bg-hover disabled:opacity-30 disabled:cursor-not-allowed'
 
-// Fields from the server come without keys: give them keys once.
-onMounted(() => {
+// Fields from the server come without keys: give them keys, again after a
+// save, when the form starts over from the record as saved.
+const giveKeys = () => {
     if (items.value.some((item) => item._key === undefined)) {
         emit('update:modelValue', keyed(copy(items.value)))
     }
-})
+}
+onMounted(giveKeys)
+watch(items, giveKeys)
 </script>
 
 <template>
