@@ -64,6 +64,11 @@ function author(message) {
     return ''
 }
 
+// An operator's answer written in Telegram or Slack says so.
+function via(message) {
+    return message.author === 'operator' ? props.t.via?.[message.source] || '' : ''
+}
+
 function time(iso) {
     return iso ? new Date(iso).toLocaleString(locale.value, { dateStyle: 'short', timeStyle: 'short' }) : ''
 }
@@ -334,7 +339,7 @@ const field = 'block w-full rounded-md border border-field bg-surface text-fg te
                         :key="message.id"
                         :class="message.author === 'system' ? 'text-center text-sm italic text-muted' : (message.author === 'visitor' ? 'mr-12' : 'ml-12 text-right')"
                     >
-                        <p v-if="message.author !== 'system'" class="text-xs text-muted">{{ author(message) }} · {{ time(message.at) }}</p>
+                        <p v-if="message.author !== 'system'" class="text-xs text-muted">{{ author(message) }}<template v-if="via(message)"> · <span :dusk="`chat-via-${message.id}`">{{ via(message) }}</span></template> · {{ time(message.at) }}</p>
                         <p
                             class="inline-block whitespace-pre-wrap break-words text-sm text-left"
                             :class="message.author === 'system' ? '' : (message.author === 'visitor' ? 'rounded-lg px-3 py-2 bg-hover text-fg' : 'rounded-lg px-3 py-2 bg-accent text-on-accent')"
