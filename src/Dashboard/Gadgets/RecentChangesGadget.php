@@ -27,10 +27,12 @@ final class RecentChangesGadget extends Gadget
     /** How many log entries are read to find `count` different records. */
     private const LOOK_BACK = 50;
 
-    public function __construct(array $options = [], private ?ActivityFeed $feed = null)
+    private ActivityFeed $feed;
+
+    public function __construct(array $options = [])
     {
         parent::__construct($options);
-        $this->feed ??= app(ActivityFeed::class);
+        $this->feed = app(ActivityFeed::class);
     }
 
     public function component(): string
@@ -50,7 +52,7 @@ final class RecentChangesGadget extends Gadget
 
     public function isVisible(): bool
     {
-        return parent::isVisible() && (bool) config('atrium.history.enabled') && $this->feed->modules() !== [];
+        return parent::isVisible() && config()->boolean('atrium.history.enabled') && $this->feed->modules() !== [];
     }
 
     public function data(): array
@@ -73,7 +75,7 @@ final class RecentChangesGadget extends Gadget
             ->whereIn('module', array_keys($modules))
             ->limit(self::LOOK_BACK)
             ->get()
-            ->unique(static fn (Activity $entry): string => $entry->module.'#'.$entry->record_id)
+            ->unique(static fn (Activity $entry): array => [$entry->module, $entry->record_id])
             ->take($count)
             ->values();
 

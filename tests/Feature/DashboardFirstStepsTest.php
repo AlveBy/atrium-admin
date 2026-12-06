@@ -233,6 +233,7 @@ final class DashboardFirstStepsTest extends TestCase
 
     public function test_a_step_on_a_screen_the_panel_lacks_is_left_out(): void
     {
+        Exceptions::fake();
         $this->actingAs($this->admin(), 'admin');
         $this->onlySteps('acme.nowhere', 'acme.counted');
         Hook::register('atrium.ui.first-steps', 'acme.nowhere', NowhereStep::class);
@@ -241,6 +242,8 @@ final class DashboardFirstStepsTest extends TestCase
         $this->assertSame([
             ['key' => 'acme.counted', 'label' => 'Counted', 'where' => 'Somewhere', 'url' => route('admin.posts.edit', 5), 'done' => false],
         ], (new FirstStepsGadget)->data()['steps']);
+        // Left out quietly: a missing screen is not an error to report.
+        Exceptions::assertNothingReported();
     }
 
     public function test_what_is_not_a_step_is_skipped_and_a_broken_one_is_reported(): void

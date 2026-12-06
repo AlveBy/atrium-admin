@@ -10,7 +10,6 @@ declare(strict_types=1);
 namespace Atrium\Admin\Tests\Fixtures\FirstSteps;
 
 use Atrium\Admin\Dashboard\FirstStep;
-
 use RuntimeException;
 
 /** A step that cannot tell whether it is done. */
