@@ -17,9 +17,15 @@ use Atrium\Admin\Cache\RecordCache;
 use Atrium\Admin\Cache\Versions;
 use Atrium\Admin\Captcha\CaptchaManager;
 use Atrium\Admin\Contracts\Sitemapable;
+use Atrium\Admin\Dashboard\Gadgets\FirstStepsGadget;
 use Atrium\Admin\Dashboard\Gadgets\PerformanceGadget;
+use Atrium\Admin\Dashboard\Gadgets\RecentChangesGadget;
 use Atrium\Admin\Dashboard\Gadgets\RecentElementsGadget;
 use Atrium\Admin\Dashboard\Gadgets\SiteSpeedGadget;
+use Atrium\Admin\Dashboard\Steps\SearchEnginesStep;
+use Atrium\Admin\Dashboard\Steps\SecondAdminStep;
+use Atrium\Admin\Dashboard\Steps\SiteDomainStep;
+use Atrium\Admin\Dashboard\Steps\SiteStatisticsStep;
 use Atrium\Admin\Embeds\Embeds;
 use Atrium\Admin\History\ActivityLog;
 use Atrium\Admin\History\PublishingSchedule;
@@ -209,14 +215,22 @@ final class AtriumServiceProvider extends ServiceProvider
 
     /**
      * The panel's own dashboard tiles, on the point a package's go through.
-     * "Recent items" shows nothing until the layout names its model.
+     * "Recent items" shows nothing until the layout names its model. The
+     * steps of "First steps" are a registry of their own, open to modules.
      */
     private function registerGadgets(): void
     {
         $hooks = $this->app->make(Hooks::class);
+        $hooks->register('atrium.ui.gadgets', 'first-steps', FirstStepsGadget::class);
+        $hooks->register('atrium.ui.gadgets', 'recent-changes', RecentChangesGadget::class);
         $hooks->register('atrium.ui.gadgets', 'site-speed', SiteSpeedGadget::class);
         $hooks->register('atrium.ui.gadgets', 'performance', PerformanceGadget::class);
         $hooks->register('atrium.ui.gadgets', 'recent', RecentElementsGadget::class);
+
+        $hooks->register('atrium.ui.first-steps', 'site-domain', SiteDomainStep::class);
+        $hooks->register('atrium.ui.first-steps', 'site-statistics', SiteStatisticsStep::class);
+        $hooks->register('atrium.ui.first-steps', 'search-engines', SearchEnginesStep::class);
+        $hooks->register('atrium.ui.first-steps', 'second-admin', SecondAdminStep::class);
     }
 
     /**

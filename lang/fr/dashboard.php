@@ -12,6 +12,38 @@ declare(strict_types=1);
 return [
     'title' => 'Tableau de bord',
 
+    'greeting' => [
+        'morning' => 'Bonjour, :name',
+        'afternoon' => 'Bonjour, :name',
+        'evening' => 'Bonsoir, :name',
+    ],
+
+    'first_steps' => [
+        'title' => 'Premiers pas',
+        'count' => ':title · :done sur :total',
+        'left' => 'Encore :count étape|Encore :count étapes',
+        'lead' => 'Chacune prend quelques minutes.',
+        'progress' => ':done étapes sur :total faites',
+        'done' => 'Fait',
+        'do' => 'Faire',
+        'do_step' => 'Faire : :step',
+        'hide' => 'Masquer les conseils',
+        'steps' => [
+            'site_domain' => 'Connecter un domaine à vous',
+            'site_statistics' => 'Connecter les statistiques de visites',
+            'search_engines' => 'Valider le site auprès des moteurs de recherche',
+            'second_admin' => 'Inviter un autre administrateur',
+        ],
+    ],
+
+    'recent_changes' => [
+        'title' => 'Modifié récemment',
+        'empty' => 'Rien n\'a encore été modifié. Les fiches que vous et les autres modifiez apparaîtront ici.',
+        'you' => 'vous',
+        'system' => 'le système',
+        'untitled' => 'Sans titre',
+    ],
+
     'site_speed' => [
         'title' => 'Vitesse du site',
         'no_data' => 'aucune donnée',

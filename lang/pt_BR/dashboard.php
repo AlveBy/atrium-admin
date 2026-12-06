@@ -12,6 +12,38 @@ declare(strict_types=1);
 return [
     'title' => 'Painel',
 
+    'greeting' => [
+        'morning' => 'Bom dia, :name',
+        'afternoon' => 'Boa tarde, :name',
+        'evening' => 'Boa noite, :name',
+    ],
+
+    'first_steps' => [
+        'title' => 'Primeiros passos',
+        'count' => ':title · :done de :total',
+        'left' => 'Falta :count passo|Faltam :count passos',
+        'lead' => 'Cada um leva só alguns minutos.',
+        'progress' => ':done de :total passos feitos',
+        'done' => 'Feito',
+        'do' => 'Fazer',
+        'do_step' => 'Fazer: :step',
+        'hide' => 'Ocultar dicas',
+        'steps' => [
+            'site_domain' => 'Conectar um domínio próprio',
+            'site_statistics' => 'Conectar as estatísticas de visitas',
+            'search_engines' => 'Verificar o site nos buscadores',
+            'second_admin' => 'Convidar outro administrador',
+        ],
+    ],
+
+    'recent_changes' => [
+        'title' => 'Editados recentemente',
+        'empty' => 'Nada foi editado ainda. Os registros que você e outros alterarem aparecerão aqui.',
+        'you' => 'você',
+        'system' => 'o sistema',
+        'untitled' => 'Sem título',
+    ],
+
     'site_speed' => [
         'title' => 'Velocidade do site',
         'no_data' => 'sem dados',

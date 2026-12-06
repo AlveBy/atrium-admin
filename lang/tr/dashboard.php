@@ -12,6 +12,38 @@ declare(strict_types=1);
 return [
     'title' => 'Pano',
 
+    'greeting' => [
+        'morning' => 'Günaydın, :name',
+        'afternoon' => 'İyi günler, :name',
+        'evening' => 'İyi akşamlar, :name',
+    ],
+
+    'first_steps' => [
+        'title' => 'İlk adımlar',
+        'count' => ':title · :done / :total',
+        'left' => ':count adım kaldı',
+        'lead' => 'Her biri birkaç dakika sürer.',
+        'progress' => ':total adımdan :done tanesi tamam',
+        'done' => 'Tamam',
+        'do' => 'Yap',
+        'do_step' => 'Yap: :step',
+        'hide' => 'İpuçlarını gizle',
+        'steps' => [
+            'site_domain' => 'Sitenin kendi alan adını bağlayın',
+            'site_statistics' => 'Ziyaretçi istatistiklerini bağlayın',
+            'search_engines' => 'Siteyi arama motorlarında doğrulayın',
+            'second_admin' => 'Başka bir yönetici davet edin',
+        ],
+    ],
+
+    'recent_changes' => [
+        'title' => 'Son düzenlenenler',
+        'empty' => 'Henüz hiçbir şey düzenlenmedi. Sizin ve başkalarının değiştirdiği kayıtlar burada görünecek.',
+        'you' => 'siz',
+        'system' => 'sistem',
+        'untitled' => 'Başlıksız',
+    ],
+
     'site_speed' => [
         'title' => 'Site hızı',
         'no_data' => 'veri yok',

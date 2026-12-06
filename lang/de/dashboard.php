@@ -12,6 +12,38 @@ declare(strict_types=1);
 return [
     'title' => 'Dashboard',
 
+    'greeting' => [
+        'morning' => 'Guten Morgen, :name',
+        'afternoon' => 'Guten Tag, :name',
+        'evening' => 'Guten Abend, :name',
+    ],
+
+    'first_steps' => [
+        'title' => 'Erste Schritte',
+        'count' => ':title · :done von :total',
+        'left' => 'Noch :count Schritt|Noch :count Schritte',
+        'lead' => 'Jeder dauert nur ein paar Minuten.',
+        'progress' => ':done von :total Schritten erledigt',
+        'done' => 'Erledigt',
+        'do' => 'Erledigen',
+        'do_step' => 'Erledigen: :step',
+        'hide' => 'Tipps ausblenden',
+        'steps' => [
+            'site_domain' => 'Eigene Domain verbinden',
+            'site_statistics' => 'Besucherstatistik einrichten',
+            'search_engines' => 'Website bei Suchmaschinen bestätigen',
+            'second_admin' => 'Weiteren Administrator einladen',
+        ],
+    ],
+
+    'recent_changes' => [
+        'title' => 'Zuletzt bearbeitet',
+        'empty' => 'Noch nichts bearbeitet. Hier erscheinen die Einträge, die Sie und andere ändern.',
+        'you' => 'Sie',
+        'system' => 'das System',
+        'untitled' => 'Ohne Titel',
+    ],
+
     'site_speed' => [
         'title' => 'Website-Geschwindigkeit',
         'no_data' => 'keine Daten',

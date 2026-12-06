@@ -518,8 +518,9 @@ return [
     |--------------------------------------------------------------------------
     |
     | Dashboard gadgets (tiles). The panel and its modules register theirs by
-    | key in `atrium.ui.gadgets` ('site-speed', 'performance', 'recent',
-    | 'errors', 'monitoring'); `gadgets` is the layout. Each entry is a key,
+    | key in `atrium.ui.gadgets` ('first-steps', 'recent-changes',
+    | 'site-speed', 'performance', 'recent', 'errors', 'monitoring');
+    | `gadgets` is the layout. Each entry is a key,
     | a class name or an array with a `gadget` key plus instance options
     | ('title', 'width', 'model', 'count', 'enabled'). A registered tile the
     | layout does not name comes after the rest; switch one off with
@@ -540,6 +541,8 @@ return [
         ],
 
         'gadgets' => [
+            'first-steps',
+            'recent-changes',
             'site-speed',
             'performance',
         ],

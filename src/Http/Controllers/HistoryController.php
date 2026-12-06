@@ -10,12 +10,12 @@ declare(strict_types=1);
 namespace Atrium\Admin\Http\Controllers;
 
 use Atrium\Admin\Api\ApiResources;
+use Atrium\Admin\History\ActivityFeed;
 use Atrium\Admin\History\ActivityLog;
 use Atrium\Admin\History\Revisions;
 use Atrium\Admin\Models\Activity;
 use Atrium\Admin\Models\AdminUser;
 use Atrium\Admin\Models\Revision;
-use Atrium\Admin\Support\Sites;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
@@ -39,7 +39,7 @@ final class HistoryController extends Controller
 {
     private const PER_PAGE = 50;
 
-    public function __construct(private readonly ApiResources $resources, private readonly Sites $sites) {}
+    public function __construct(private readonly ApiResources $resources, private readonly ActivityFeed $feed) {}
 
     public function index(Request $request): Response
     {
@@ -50,9 +50,9 @@ final class HistoryController extends Controller
             'to' => ['nullable', 'date'],
         ]);
 
-        $modules = $this->visibleModules();
+        $modules = $this->feed->modules();
 
-        $entries = $this->entries()
+        $entries = $this->feed->entries()
             ->whereIn('module', array_keys($modules))
             ->when($filters['module'] ?? null, static fn (Builder $query, string $module) => $query->where('module', $module))
             ->when($filters['admin'] ?? null, static fn (Builder $query, int|string $admin) => $query->where('admin_user_id', $admin))
@@ -91,7 +91,7 @@ final class HistoryController extends Controller
             'to' => ['nullable', 'integer', Rule::in($versions->modelKeys())],
         ]);
 
-        $entries = $this->entries()
+        $entries = $this->feed->entries()
             ->where('module', $module)
             ->where('record_id', $record->getKey())
             ->paginate(self::PER_PAGE);
@@ -152,44 +152,6 @@ final class HistoryController extends Controller
     }
 
     /**
-     * The entries of the site the panel works with and of the shared
-     * modules, newest first.
-     *
-     * @return Builder<Activity>
-     */
-    private function entries(): Builder
-    {
-        $site = $this->sites->current()->id;
-
-        return Activity::query()
-            ->where(static fn (Builder $query) => $query->whereNull('site_id')->orWhere('site_id', $site))
-            ->orderByDesc('id');
-    }
-
-    /**
-     * The modules whose history this administrator may read: those that keep
-     * one and that they may view.
-     *
-     * @return array<string,string> key => label
-     */
-    private function visibleModules(): array
-    {
-        $user = auth()->guard((string) config('atrium.auth.guard', 'admin'))->user();
-        $history = app(ActivityLog::class);
-        $modules = [];
-
-        foreach ($this->resources->modules() as $key => $model) {
-            if ($history->enabledFor($model) && (! $user instanceof AdminUser || $user->hasAdminPermission("{$key}.view"))) {
-                $modules[$key] = $this->resources->label($key);
-            }
-        }
-
-        natcasesort($modules);
-
-        return $modules;
-    }
-
-    /**
      * Entries as the screen shows them: the module's name, the field's
      * label, and a link to the record while it is still there.
      *
@@ -199,7 +161,7 @@ final class HistoryController extends Controller
      */
     private function present(Collection $entries, array $modules): BaseCollection
     {
-        $existing = $this->existing($entries);
+        $existing = $this->feed->existing($entries);
         $labels = [];
 
         foreach ($entries->pluck('module')->unique() as $module) {
@@ -217,25 +179,6 @@ final class HistoryController extends Controller
             'url' => in_array($entry->record_id, $existing[$entry->module]) ? route("admin.{$entry->module}.edit", $entry->record_id) : null,
             'changes' => $this->labelled($entry->changes ?? [], $labels[$entry->module]),
         ]);
-    }
-
-    /**
-     * Ids of the listed records that are still there, by module: one query a
-     * module.
-     *
-     * @param  Collection<int,Activity>  $entries
-     * @return array<string,array<int,mixed>>
-     */
-    private function existing(Collection $entries): array
-    {
-        $existing = [];
-
-        foreach ($entries->groupBy('module') as $module => $group) {
-            $model = $this->resources->modules()[$module];
-            $existing[$module] = $model::query()->whereKey($group->pluck('record_id')->all())->pluck((new $model)->getKeyName())->all();
-        }
-
-        return $existing;
     }
 
     /**

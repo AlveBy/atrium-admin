@@ -12,6 +12,38 @@ declare(strict_types=1);
 return [
     'title' => 'ダッシュボード',
 
+    'greeting' => [
+        'morning' => 'おはようございます、:name さん',
+        'afternoon' => 'こんにちは、:name さん',
+        'evening' => 'こんばんは、:name さん',
+    ],
+
+    'first_steps' => [
+        'title' => 'はじめの一歩',
+        'count' => ':title · :total 件中 :done 件',
+        'left' => '残り :count 件',
+        'lead' => 'どれも数分で終わります。',
+        'progress' => ':total 件中 :done 件完了',
+        'done' => '完了',
+        'do' => '設定する',
+        'do_step' => '設定する: :step',
+        'hide' => 'ヒントを隠す',
+        'steps' => [
+            'site_domain' => 'サイト独自のドメインを接続する',
+            'site_statistics' => 'アクセス解析を接続する',
+            'search_engines' => '検索エンジンでサイトを確認する',
+            'second_admin' => '別の管理者を招待する',
+        ],
+    ],
+
+    'recent_changes' => [
+        'title' => '最近の編集',
+        'empty' => 'まだ何も編集されていません。あなたや他の人が変更したレコードがここに表示されます。',
+        'you' => 'あなた',
+        'system' => 'システム',
+        'untitled' => '無題',
+    ],
+
     'site_speed' => [
         'title' => 'サイトの速度',
         'no_data' => 'データなし',

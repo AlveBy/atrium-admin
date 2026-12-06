@@ -118,12 +118,17 @@ final class DashboardTest extends TestCase
         $this->get('/admin')->assertRedirect('/admin/login');
     }
 
-    public function test_the_panel_registers_its_own_tiles_and_lays_out_two_of_them(): void
+    public function test_the_panel_registers_its_own_tiles_and_lays_out_four_of_them(): void
     {
-        $this->assertSame(['site-speed', 'performance', 'recent'], array_keys(Hook::registered('atrium.ui.gadgets')));
-        $this->assertSame(['site-speed', 'performance'], config('atrium.dashboard.gadgets'));
+        $this->assertSame(['first-steps', 'recent-changes', 'site-speed', 'performance', 'recent'], array_keys(Hook::registered('atrium.ui.gadgets')));
+        $this->assertSame(['first-steps', 'recent-changes', 'site-speed', 'performance'], config('atrium.dashboard.gadgets'));
         // "Recent items" has no model to show until the layout names one.
-        $this->assertSame(['gadget-0' => 'SiteSpeedGadget', 'gadget-1' => 'PerformanceGadget'], $this->shown());
+        $this->assertSame([
+            'gadget-0' => 'FirstStepsGadget',
+            'gadget-1' => 'RecentChangesGadget',
+            'gadget-2' => 'SiteSpeedGadget',
+            'gadget-3' => 'PerformanceGadget',
+        ], $this->shown());
     }
 
     public function test_registered_tiles_the_layout_does_not_name_come_after_it(): void
@@ -136,6 +141,8 @@ final class DashboardTest extends TestCase
         $this->assertSame([
             'gadget-0' => 'PerformanceGadget',
             'gadget-1' => 'TileGadget',
+            'gadget-first-steps' => 'FirstStepsGadget',
+            'gadget-recent-changes' => 'RecentChangesGadget',
             'gadget-site-speed' => 'SiteSpeedGadget',
             'gadget-acme.week' => 'HtmlGadget',
         ], $this->shown());
@@ -145,6 +152,8 @@ final class DashboardTest extends TestCase
     {
         Hook::register('atrium.ui.gadgets', 'acme.tile', Tile::class);
         config(['atrium.dashboard.gadgets' => [
+            ['gadget' => 'first-steps', 'enabled' => false],
+            ['gadget' => 'recent-changes', 'enabled' => false],
             ['gadget' => 'site-speed', 'enabled' => false],
             ['gadget' => 'performance', 'enabled' => false],
             ['gadget' => 'acme.tile', 'title' => 'By key', 'width' => 'half'],
@@ -152,7 +161,7 @@ final class DashboardTest extends TestCase
 
         $this->actingAs($this->admin(), 'admin')->get('/admin')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->where('gadgets', [
-                ['key' => 'gadget-2', 'component' => 'TileGadget', 'title' => 'By key', 'width' => 'half', 'data' => ['options' => ['title' => 'By key', 'width' => 'half']]],
+                ['key' => 'gadget-4', 'component' => 'TileGadget', 'title' => 'By key', 'width' => 'half', 'data' => ['options' => ['title' => 'By key', 'width' => 'half']]],
             ]));
     }
 
@@ -162,7 +171,7 @@ final class DashboardTest extends TestCase
         Hook::register('atrium.ui.gadgets', 'acme.model', Post::class);
         Hook::register('atrium.ui.gadgets', 'acme.number', 42);
         Hook::register('atrium.ui.gadgets', 'acme.object', new Tile);
-        config(['atrium.dashboard.gadgets' => ['acme.model', 'acme.object', ['gadget' => 'site-speed', 'enabled' => false], ['gadget' => 'performance', 'enabled' => false]]]);
+        config(['atrium.dashboard.gadgets' => ['acme.model', 'acme.object', ['gadget' => 'first-steps', 'enabled' => false], ['gadget' => 'recent-changes', 'enabled' => false], ['gadget' => 'site-speed', 'enabled' => false], ['gadget' => 'performance', 'enabled' => false]]]);
 
         $this->assertSame([], $this->shown());
         Exceptions::assertNothingReported();

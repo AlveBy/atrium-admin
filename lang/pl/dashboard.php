@@ -12,6 +12,38 @@ declare(strict_types=1);
 return [
     'title' => 'Pulpit',
 
+    'greeting' => [
+        'morning' => 'Dzień dobry, :name',
+        'afternoon' => 'Dzień dobry, :name',
+        'evening' => 'Dobry wieczór, :name',
+    ],
+
+    'first_steps' => [
+        'title' => 'Pierwsze kroki',
+        'count' => ':title · :done z :total',
+        'left' => 'Został :count krok|Zostały :count kroki|Zostało :count kroków',
+        'lead' => 'Każdy zajmie kilka minut.',
+        'progress' => 'Wykonano kroków: :done z :total',
+        'done' => 'Zrobione',
+        'do' => 'Zrób to',
+        'do_step' => 'Zrób to: :step',
+        'hide' => 'Ukryj wskazówki',
+        'steps' => [
+            'site_domain' => 'Podłącz własną domenę',
+            'site_statistics' => 'Podłącz statystyki odwiedzin',
+            'search_engines' => 'Potwierdź witrynę w wyszukiwarkach',
+            'second_admin' => 'Zaproś kolejnego administratora',
+        ],
+    ],
+
+    'recent_changes' => [
+        'title' => 'Ostatnio edytowane',
+        'empty' => 'Nic jeszcze nie edytowano. Tutaj pojawią się rekordy zmieniane przez Ciebie i innych.',
+        'you' => 'Ty',
+        'system' => 'system',
+        'untitled' => 'Bez nazwy',
+    ],
+
     'site_speed' => [
         'title' => 'Szybkość witryny',
         'no_data' => 'brak danych',

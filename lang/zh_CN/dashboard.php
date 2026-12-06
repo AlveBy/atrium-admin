@@ -12,6 +12,38 @@ declare(strict_types=1);
 return [
     'title' => '仪表板',
 
+    'greeting' => [
+        'morning' => '早上好，:name',
+        'afternoon' => '下午好，:name',
+        'evening' => '晚上好，:name',
+    ],
+
+    'first_steps' => [
+        'title' => '入门步骤',
+        'count' => ':title · :done / :total',
+        'left' => '还剩 :count 步',
+        'lead' => '每一步只需几分钟。',
+        'progress' => '已完成 :done / :total 步',
+        'done' => '已完成',
+        'do' => '去完成',
+        'do_step' => '去完成：:step',
+        'hide' => '隐藏提示',
+        'steps' => [
+            'site_domain' => '绑定网站自己的域名',
+            'site_statistics' => '接入访问统计',
+            'search_engines' => '在搜索引擎中验证网站',
+            'second_admin' => '邀请另一位管理员',
+        ],
+    ],
+
+    'recent_changes' => [
+        'title' => '最近编辑',
+        'empty' => '还没有任何编辑。您和其他人修改的记录会显示在这里。',
+        'you' => '您',
+        'system' => '系统',
+        'untitled' => '无标题',
+    ],
+
     'site_speed' => [
         'title' => '网站速度',
         'no_data' => '无数据',

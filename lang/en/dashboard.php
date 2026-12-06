@@ -13,6 +13,38 @@ declare(strict_types=1);
 return [
     'title' => 'Dashboard',
 
+    'greeting' => [
+        'morning' => 'Good morning, :name',
+        'afternoon' => 'Good afternoon, :name',
+        'evening' => 'Good evening, :name',
+    ],
+
+    'first_steps' => [
+        'title' => 'First steps',
+        'count' => ':title · :done of :total',
+        'left' => ':count step left|:count steps left',
+        'lead' => 'Each one takes a couple of minutes.',
+        'progress' => ':done of :total steps done',
+        'done' => 'Done',
+        'do' => 'Do it',
+        'do_step' => 'Do it: :step',
+        'hide' => 'Hide tips',
+        'steps' => [
+            'site_domain' => "Connect the site's own domain",
+            'site_statistics' => 'Connect visitor statistics',
+            'search_engines' => 'Confirm the site in search engines',
+            'second_admin' => 'Invite another administrator',
+        ],
+    ],
+
+    'recent_changes' => [
+        'title' => 'Recently edited',
+        'empty' => 'Nothing has been edited yet. Records you and others change will show up here.',
+        'you' => 'you',
+        'system' => 'the system',
+        'untitled' => 'Untitled',
+    ],
+
     'site_speed' => [
         'title' => 'Site speed',
         'no_data' => 'no data',
