@@ -320,7 +320,7 @@ function setScreenSetting({ id, name, value }) {
                 </div>
             </div>
             <p v-if="canvas && !layout.sectionsOf(tree).length" class="mb-3 rounded-md border border-dashed border-field bg-surface px-4 py-3 text-sm text-fg" dusk="canvas-empty">ⓘ {{ t('fields.layout.empty') }}</p>
-            <slot name="preview" :type-label="typeLabel" :place-of="placeOf" :name-of="nameOf" :screen="screen" :canvas="canvas" />
+            <slot name="preview" :type-label="typeLabel" :place-of="placeOf" :name-of="nameOf" :screen="screen" :canvas="canvas" :disabled="disabled" :set="setSetting" />
         </div>
 
         <div class="min-w-0" :class="canvas ? 'lg:sticky lg:top-20 lg:col-start-2 lg:row-start-1' : slots.preview ? 'lg:col-start-1 lg:row-start-2 xl:col-start-3 xl:row-start-1' : ''">
