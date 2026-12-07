@@ -312,7 +312,7 @@ const banner = 'mb-3 rounded-md border px-4 py-2 text-sm font-medium'
             :drawn="drawn"
             :view="view"
         >
-            <template v-if="urls.preview" #preview="{ nameOf, screen, canvas, disabled, set }">
+            <template v-if="urls.preview" #preview="{ nameOf, screen, canvas, disabled, set, types, maxBlocks, full, add, drop, move, step }">
                 <Preview
                     :url="urls.preview"
                     :tree="tree"
@@ -322,9 +322,16 @@ const banner = 'mb-3 rounded-md border px-4 py-2 text-sm font-medium'
                     :name-of="(id) => nameOf(tree, id)"
                     :canvas="canvas"
                     :editable="!disabled"
+                    :types="types"
+                    :max-blocks="maxBlocks"
+                    :full="full"
                     @select="selected = $event"
                     @drawn="drawn = $event"
                     @edit="set"
+                    @add="add"
+                    @drop="drop"
+                    @move="move"
+                    @step="step"
                 />
             </template>
         </Workspace>

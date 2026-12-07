@@ -94,6 +94,14 @@ return [
         'hint' => 'Fai clic sull’immagine selezionata per sceglierne un’altra.',
         'empty' => 'Nessuna immagine scelta: senza immagine il blocco non compare nella pagina.',
     ],
+    'canvas' => [
+        'library' => 'Aggiungi un blocco',
+        'library_hint' => 'Trascina un blocco sulla pagina, oppure premilo per metterlo dopo quello selezionato.',
+        'arrange' => 'Posizione del blocco',
+        'drag' => 'Trascina per spostare',
+        'here' => 'Rilascia qui',
+        'dragging' => 'Trascinamento: :name. Esc annulla.',
+    ],
     'preview' => [
         'title' => 'Anteprima',
         'updating' => 'Aggiornamento…',

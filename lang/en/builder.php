@@ -99,6 +99,14 @@ return [
         'hint' => 'Click the selected picture to choose another one.',
         'empty' => 'No image chosen yet: until you choose one, the block is not shown on the page.',
     ],
+    'canvas' => [
+        'library' => 'Add a block',
+        'library_hint' => 'Drag a block onto the page, or press it to put it after what is selected.',
+        'arrange' => 'Position of the block',
+        'drag' => 'Drag to move',
+        'here' => 'Drop here',
+        'dragging' => 'Dragging: :name. Esc cancels.',
+    ],
     'preview' => [
         'title' => 'Preview',
         'updating' => 'Updating…',

@@ -94,6 +94,14 @@ return [
         'hint' => 'Cliquez sur l’image sélectionnée pour en choisir une autre.',
         'empty' => 'Aucune image choisie : sans image, le bloc n’est pas affiché sur la page.',
     ],
+    'canvas' => [
+        'library' => 'Ajouter un bloc',
+        'library_hint' => 'Faites glisser un bloc sur la page, ou appuyez dessus pour le placer après la sélection.',
+        'arrange' => 'Position du bloc',
+        'drag' => 'Glisser pour déplacer',
+        'here' => 'Déposer ici',
+        'dragging' => 'Déplacement : :name. Échap annule.',
+    ],
     'preview' => [
         'title' => 'Aperçu',
         'updating' => 'Actualisation…',

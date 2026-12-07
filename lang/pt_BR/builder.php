@@ -94,6 +94,14 @@ return [
         'hint' => 'Clique na imagem selecionada para escolher outra.',
         'empty' => 'Nenhuma imagem escolhida: sem ela, o bloco não aparece na página.',
     ],
+    'canvas' => [
+        'library' => 'Adicionar um bloco',
+        'library_hint' => 'Arraste um bloco para a página ou pressione-o para colocá-lo depois do selecionado.',
+        'arrange' => 'Posição do bloco',
+        'drag' => 'Arraste para mover',
+        'here' => 'Solte aqui',
+        'dragging' => 'Arrastando: :name. Esc cancela.',
+    ],
     'preview' => [
         'title' => 'Pré-visualização',
         'updating' => 'Atualizando…',

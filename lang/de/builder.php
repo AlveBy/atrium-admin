@@ -94,6 +94,14 @@ return [
         'hint' => 'Klicken Sie auf das ausgewählte Bild, um ein anderes zu wählen.',
         'empty' => 'Noch kein Bild gewählt: Ohne Bild wird der Block auf der Seite nicht angezeigt.',
     ],
+    'canvas' => [
+        'library' => 'Block hinzufügen',
+        'library_hint' => 'Ziehen Sie einen Block auf die Seite oder drücken Sie ihn, um ihn hinter dem Ausgewählten einzufügen.',
+        'arrange' => 'Position des Blocks',
+        'drag' => 'Zum Verschieben ziehen',
+        'here' => 'Hier loslassen',
+        'dragging' => 'Ziehen: :name. Esc bricht ab.',
+    ],
     'preview' => [
         'title' => 'Vorschau',
         'updating' => 'Wird aktualisiert…',

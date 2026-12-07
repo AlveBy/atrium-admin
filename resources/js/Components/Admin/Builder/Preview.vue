@@ -31,6 +31,15 @@ import { t } from '@atrium/Support/i18n'
  * selected, or "Change image", opens the library of files, and the file taken
  * from it takes the place of the picture. Its description and caption are
  * written in a bar above the page, in the language shown.
+ *
+ * Blocks are arranged on the page: the library above it offers the block types,
+ * to be dragged onto the page or pressed to go after what is selected, and the
+ * selected block is dragged by its handle. The pointer is followed here, not by
+ * the browser's drag and drop, so one drag runs from the page around the frame
+ * into the frame and on touch screens alike: where the block would land is
+ * drawn in the page with a word, and nothing is changed until the pointer is
+ * let go over a column with room. Every drag has buttons: a pressed type is
+ * added, and the selected block steps up and down.
  */
 const props = defineProps({
     url: { type: String, required: true },
@@ -43,9 +52,14 @@ const props = defineProps({
     canvas: { type: Boolean, default: false },
     // Whether what is typed may be kept: not for a record that is only read.
     editable: { type: Boolean, default: false },
+    // The block types, { type, label }, and how many blocks a column takes.
+    types: { type: Array, default: () => [] },
+    maxBlocks: { type: Number, default: 100 },
+    // Whether the column a pressed type would go into has no room.
+    full: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['select', 'drawn', 'edit'])
+const emit = defineEmits(['select', 'drawn', 'edit', 'add', 'drop', 'move', 'step'])
 
 /**
  * The width of the page drawn for each screen; a smaller frame shows it scaled
@@ -76,6 +90,15 @@ const MARKS = `
 [data-builder-editing] { outline: 4px double #3046C5; outline-offset: 2px; cursor: text; }
 [data-builder-editing]::before { content: "\\270E  " attr(data-builder-editing); background: #ffffff; color: #24379E; border: 2px solid #3046C5; box-shadow: none; }
 [contenteditable="true"] { outline: none; }
+[data-builder-handle] { position: absolute; top: calc(100% + 8px); left: -6px; z-index: 2147483647; margin: 0; padding: 2px 8px; border: 2px solid #3046C5; border-radius: 6px; background: #ffffff; color: #24379E; font: 600 12px/16px Inter, system-ui, sans-serif; white-space: nowrap; cursor: grab; touch-action: none; }
+[data-builder-dragging], [data-builder-dragging] * { cursor: grabbing !important; user-select: none; }
+[data-builder-dragging] [data-column-id] { min-height: 3.5rem; outline: 2px dashed #868D99; outline-offset: -2px; }
+[data-builder-dragging] [data-column-id][data-builder-target] { outline: 3px solid #3046C5; }
+[data-builder-lifted] { opacity: 0.45; outline: 2px dashed #3046C5; outline-offset: 2px; }
+[data-builder-drop] { position: fixed; z-index: 2147483646; height: 6px; border-radius: 3px; background: #3046C5; box-shadow: 0 0 0 2px #ffffff; pointer-events: none; }
+[data-builder-drop]::before { content: attr(data-builder-drop); position: absolute; bottom: 10px; left: 0; padding: 2px 8px; border: 2px solid #3046C5; border-radius: 6px; background: #ffffff; color: #24379E; font: 600 12px/16px Inter, system-ui, sans-serif; white-space: nowrap; }
+[data-builder-drop][data-builder-full] { background: #3F4652; }
+[data-builder-drop][data-builder-full]::before { border-color: #3F4652; color: #3F4652; }
 `
 // How much of a section's heading its name takes.
 const HEADING = 40
@@ -122,6 +145,11 @@ let stop = null
 
 // Whether the library of files is open, to take the picture of the selected block from.
 const library = ref(false)
+// Whether the shelf of block types is open, and the drag in progress.
+const shelf = ref(false)
+const dragging = ref('')
+let drag = null
+let spent = false
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
 const fallback = computed(() => (usePage().props.contentLocales || []).find((language) => language.default)?.code)
@@ -146,6 +174,14 @@ const picture = computed(() => {
     return at?.kind === 'block' && at.node.type === 'picture' ? at.node : null
 })
 const picturing = computed(() => props.canvas && props.editable && picture.value !== null)
+
+const arranging = computed(() => props.canvas && props.editable)
+// Where the selected block stands among those of its column, for its buttons.
+const block = computed(() => {
+    const at = layout.locate(props.tree, props.selected)
+
+    return arranging.value && at?.kind === 'block' ? { first: at.b === 0, last: at.b === layout.blocksOf(at.column).length - 1 } : null
+})
 
 /** What is written of a picture in the language shown; empty where only the default language has it. */
 function said(name) {
@@ -239,6 +275,9 @@ function picked(event) {
 
     event.preventDefault()
     event.stopPropagation()
+
+    // The handle of a block is for dragging, not a part of the page to pick; and the click that ends a drag picks nothing.
+    if (spent || event.target.closest?.('[data-builder-handle]')) return
 
     const node = event.target.closest?.(NODES)
 
@@ -405,6 +444,193 @@ function end(back = false) {
     }
 }
 
+/**
+ * Starts following the pointer pressed on a type of the library or on the
+ * handle of a block. Nothing happens until it has moved a few pixels, so that
+ * a press stays a click. The element pressed keeps the pointer, over the frame
+ * and outside it.
+ */
+function lift(event, what) {
+    if (event.button !== 0 || drag || !arranging.value) return
+
+    end()
+
+    const stop = new AbortController()
+    const { signal } = stop
+    const el = event.currentTarget
+
+    el.setPointerCapture?.(event.pointerId)
+    drag = { ...what, el, stop, pointer: event.pointerId, x: event.clientX, y: event.clientY, live: false, target: null, edge: 0, last: null }
+
+    // Both documents are listened to: the pointer is let go over either, and the one it is over gets its events.
+    for (const page of [document, frame.value.contentDocument]) {
+        page.addEventListener('pointermove', follow, { signal, capture: true })
+        page.addEventListener('pointerup', release, { signal, capture: true })
+        page.addEventListener('pointercancel', () => cancelDrag(), { signal, capture: true })
+        page.addEventListener('keydown', cancelOnEscape, { signal })
+    }
+}
+
+const cancelOnEscape = (event) => event.key === 'Escape' && cancelDrag()
+
+/** Where an event of the drag is: in the frame's own pixels, and in those of the editor, whichever document it came from. */
+function whereIs(event) {
+    const box = frame.value.getBoundingClientRect()
+
+    return event.target.ownerDocument === document
+        ? { fx: (event.clientX - box.left) / scale.value, fy: (event.clientY - box.top) / scale.value, px: event.clientX, py: event.clientY }
+        : { fx: event.clientX, fy: event.clientY, px: box.left + event.clientX * scale.value, py: box.top + event.clientY * scale.value }
+}
+
+function follow(event) {
+    if (!drag.live) {
+        if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 4) return
+
+        startDrag()
+    }
+
+    drag.last = event
+    aim(whereIs(event))
+}
+
+function startDrag() {
+    const page = frame.value.contentDocument
+
+    drag.live = true
+    drag.ghost = document.createElement('div')
+    drag.ghost.setAttribute('aria-hidden', 'true')
+    drag.ghost.className = 'pointer-events-none fixed left-0 top-0 z-[60] rounded-md border-2 border-accent bg-surface px-2.5 py-1 text-sm font-medium text-fg shadow-lg'
+    drag.ghost.textContent = `✥ ${drag.label}`
+    document.body.appendChild(drag.ghost)
+
+    // A page inside a frame takes the pointer from the element that holds it: over the frame, a sheet of the editor's own keeps it.
+    if (!drag.inside) {
+        const box = frame.value.getBoundingClientRect()
+
+        drag.cover = document.createElement('div')
+        drag.cover.setAttribute('aria-hidden', 'true')
+        drag.cover.style.cssText = `position:fixed;z-index:55;left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px;cursor:grabbing`
+        document.body.appendChild(drag.cover)
+    }
+
+    page.documentElement.setAttribute('data-builder-dragging', '')
+    page.querySelector(`[data-block-id="${CSS.escape(drag.id ?? '')}"]`)?.setAttribute('data-builder-lifted', '')
+    dragging.value = t('builder.canvas.dragging', { name: drag.label })
+    drag.timer = setInterval(() => {
+        if (drag.edge) {
+            frame.value.contentWindow.scrollBy(0, drag.edge)
+            aim(whereIs(drag.last))
+        }
+    }, 30)
+}
+
+/** The block the pointer is over, or where a column's blocks would take it, and the word to draw there. */
+function aim({ fx, fy, px, py }) {
+    const page = frame.value.contentDocument
+    const view = frame.value.contentWindow
+    const hit = page.elementFromPoint(fx, fy)
+    let column = hit?.closest('[data-column-id]') ?? null
+
+    // Between the columns of a section: the nearest of them.
+    if (!column && hit?.closest('[data-section-id]')) {
+        column = [...hit.closest('[data-section-id]').querySelectorAll('[data-column-id]')]
+            .map((one) => [one, Math.abs(one.getBoundingClientRect().left + one.getBoundingClientRect().width / 2 - fx)])
+            .sort((one, other) => one[1] - other[1])[0]?.[0] ?? null
+    }
+
+    drag.ghost.style.transform = `translate(${px + 12}px, ${py + 12}px)`
+    drag.edge = fy < 48 ? -14 : fy > view.innerHeight - 48 ? 14 : 0
+    page.querySelector('[data-builder-target]')?.removeAttribute('data-builder-target')
+    page.querySelector('[data-builder-drop]')?.remove()
+    drag.target = null
+
+    const at = column ? layout.locate(props.tree, column.dataset.columnId) : null
+
+    if (!at) return
+
+    // What the column holds in the tree, the block dragged left out; some of it may not be drawn.
+    const ids = layout.blocksOf(at.column).map((one) => one.id).filter((id) => id !== drag.id)
+    const drawn = [...column.querySelectorAll(':scope > [data-block-id]')]
+        .filter((one) => one.dataset.blockId !== drag.id)
+        .sort((one, other) => one.getBoundingClientRect().top - other.getBoundingClientRect().top)
+    const next = drawn.find((one) => one.getBoundingClientRect().top + one.getBoundingClientRect().height / 2 > fy)
+    const index = next ? ids.indexOf(next.dataset.blockId) : drawn.length ? ids.indexOf(drawn[drawn.length - 1].dataset.blockId) + 1 : ids.length
+    const full = ids.length >= props.maxBlocks
+    const box = column.getBoundingClientRect()
+    const line = page.createElement('div')
+
+    line.setAttribute('data-builder-drop', full ? t('builder.column_full') : t('builder.canvas.here'))
+    line.toggleAttribute('data-builder-full', full)
+    line.style.left = `${box.left}px`
+    line.style.width = `${box.width}px`
+    line.style.top = `${(next ? next.getBoundingClientRect().top - 8 : drawn.length ? drawn[drawn.length - 1].getBoundingClientRect().bottom + 4 : box.top + 12)}px`
+    page.body.appendChild(line)
+    column.setAttribute('data-builder-target', '')
+    drag.target = { column: column.dataset.columnId, index, full }
+}
+
+function release() {
+    const done = drag
+
+    stopDrag()
+
+    if (!done.live) return
+
+    spent = true
+    setTimeout(() => { spent = false })
+
+    if (!done.target || done.target.full) return
+
+    const where = { column: done.target.column, index: done.target.index }
+
+    if (done.id) {
+        emit('move', { id: done.id, ...where })
+    } else {
+        emit('drop', { type: done.type, ...where })
+    }
+}
+
+function cancelDrag() {
+    if (!drag) return
+
+    const live = drag.live
+
+    stopDrag()
+    spent = live
+    setTimeout(() => { spent = false })
+}
+
+function stopDrag() {
+    const page = frame.value?.contentDocument
+
+    drag.stop.abort()
+    clearInterval(drag.timer)
+    drag.ghost?.remove()
+    drag.cover?.remove()
+
+    for (const mark of ['data-builder-dragging', 'data-builder-target', 'data-builder-lifted']) {
+        page?.querySelectorAll(`[${mark}]`).forEach((node) => node.removeAttribute(mark))
+    }
+
+    page?.querySelector('[data-builder-drop]')?.remove()
+
+    try {
+        drag.el.releasePointerCapture?.(drag.pointer)
+    } catch {
+        // The pointer is already let go.
+    }
+
+    drag = null
+    dragging.value = ''
+}
+
+/** A type of the library: a press that did not drag adds it after what is selected. */
+function press(type) {
+    if (spent || props.full) return
+
+    emit('add', type)
+}
+
 /** Frames the node under the pointer, unless it is the selected one. */
 function hover(node) {
     frame.value?.contentDocument?.querySelector('[data-builder-hover]')?.removeAttribute('data-builder-hover')
@@ -426,6 +652,8 @@ function mark(show) {
         node.removeAttribute('data-builder-parent')
     }
 
+    page.querySelectorAll('[data-builder-handle]').forEach((node) => node.remove())
+
     if (!props.selected) return
 
     const id = CSS.escape(props.selected)
@@ -434,6 +662,23 @@ function mark(show) {
 
     node.removeAttribute('data-builder-hover')
     node.setAttribute('data-builder-selected', t('builder.preview.selected', { place: nameOfNode(node) }))
+
+    // A block is dragged by its handle: a word, for the pointer only; the buttons above are for the keyboard.
+    if (arranging.value && node.dataset.blockId !== undefined) {
+        const handle = page.createElement('button')
+
+        handle.type = 'button'
+        handle.tabIndex = -1
+        handle.setAttribute('data-builder-handle', '')
+        handle.setAttribute('aria-hidden', 'true')
+        handle.textContent = `✥ ${t('builder.canvas.drag')}`
+        handle.addEventListener('pointerdown', (event) => {
+            event.preventDefault()
+            event.stopPropagation()
+            lift(event, { id: props.selected, label: props.nameOf(props.selected), inside: true })
+        })
+        node.appendChild(handle)
+    }
 
     const section = node.dataset.sectionId === undefined ? node.closest('[data-section-id]') : null
     section?.setAttribute('data-builder-parent', nameOfNode(section))
@@ -450,7 +695,12 @@ function loaded() {
     const page = frame.value?.contentDocument
     if (!page || !html.value) return
 
-    // The page the writing was in is gone.
+    // The page the writing and the drag were in is gone.
+    drag?.stop.abort()
+    clearInterval(drag?.timer)
+    drag?.ghost?.remove()
+    drag = null
+    dragging.value = ''
     stop?.abort()
     editedEl = null
     editing.value = null
@@ -491,6 +741,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+    cancelDrag()
     stop?.abort()
     clearTimeout(timer)
     request?.abort()
@@ -504,55 +755,93 @@ onBeforeUnmount(() => {
         <div class="mb-2 flex flex-wrap items-baseline justify-between gap-2">
             <h2 class="text-sm font-semibold text-fg">{{ t('builder.preview.title') }}</h2>
             <p class="text-sm text-muted" role="status">
-                <template v-if="state === 'loading'">⟳ {{ t('builder.preview.updating') }}</template>
+                <template v-if="dragging">{{ dragging }}</template>
+                <template v-else-if="state === 'loading'">⟳ {{ t('builder.preview.updating') }}</template>
                 <template v-else-if="editing">{{ t('builder.edit.hint') }}</template>
                 <template v-else-if="state === 'ready' && picturing">{{ t('builder.image.hint') }}</template>
                 <template v-else-if="state === 'ready'">{{ canvas && editable ? t('builder.edit.pointer') : t('builder.preview.hint') }}</template>
             </p>
         </div>
 
-        <div v-if="writable || embedded" class="mb-2 flex flex-wrap items-center gap-2" dusk="builder-text-bar">
-            <template v-if="editing">
-                <div role="toolbar" class="flex flex-wrap gap-1" :aria-label="t('builder.edit.toolbar')" dusk="builder-text-toolbar">
-                    <button
-                        v-for="one in FORMATS"
-                        :key="one.key"
-                        type="button"
-                        class="inline-flex items-center gap-1 rounded-md border-2 px-2.5 py-1 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-focus"
-                        :class="one.is(active) ? 'border-accent bg-accent-soft text-accent-soft-fg' : 'border-field bg-surface text-fg hover:bg-hover'"
-                        :aria-pressed="one.is(active) ? 'true' : 'false'"
-                        :dusk="`text-${one.key}`"
-                        @mousedown.prevent
-                        @click="format(one)"
-                    >
-                        <span aria-hidden="true" class="font-bold">{{ one.mark }}</span>
-                        {{ t(`builder.edit.${one.key}`) }}
-                        <span v-if="one.is(active)" aria-hidden="true">✓</span>
-                    </button>
-                </div>
-                <button type="button" :class="SMALL_BUTTON" dusk="text-done" @mousedown.prevent @click="end(true)">
-                    <span aria-hidden="true">✓</span> {{ t('builder.edit.done') }}
-                </button>
-            </template>
-            <button v-else-if="writable" type="button" :class="SMALL_BUTTON" data-control="edit-text" dusk="text-edit" @click="begin(selected)">
-                <span aria-hidden="true">✎</span> {{ t('builder.edit.start') }}
+        <div v-if="arranging && types.length" class="mb-2" dusk="canvas-library-bar">
+            <button type="button" :class="SMALL_BUTTON" :aria-expanded="shelf ? 'true' : 'false'" aria-controls="canvas-library" dusk="canvas-library-toggle" @click="shelf = !shelf">
+                <span aria-hidden="true">{{ shelf ? '▾' : '▸' }}</span> {{ t('builder.canvas.library') }}
             </button>
-            <p v-else class="text-sm text-muted" dusk="text-embedded">ⓘ {{ t('builder.edit.embedded') }}</p>
+            <div v-if="shelf" id="canvas-library" class="mt-2 rounded-md border border-field bg-surface p-3" dusk="canvas-library">
+                <p class="text-sm text-muted">{{ t('builder.canvas.library_hint') }}</p>
+                <ul class="mt-2 flex flex-wrap gap-2">
+                    <li v-for="type in types" :key="type.type">
+                        <button
+                            type="button"
+                            class="inline-flex cursor-grab touch-none items-center gap-1.5 rounded-md border border-field bg-surface px-2.5 py-1.5 text-sm font-medium text-fg hover:bg-hover focus:outline-none focus:ring-2 focus:ring-focus"
+                            :class="full ? 'opacity-50' : ''"
+                            :aria-disabled="full ? 'true' : null"
+                            :aria-label="t('builder.add_type', { type: type.label })"
+                            :dusk="`canvas-add-${type.type}`"
+                            @pointerdown="lift($event, { type: type.type, label: type.label, inside: false })"
+                            @click="press(type.type)"
+                        >
+                            <span aria-hidden="true">+</span> {{ type.label }}
+                        </button>
+                    </li>
+                </ul>
+                <p v-if="full" class="mt-2 text-sm text-fg" dusk="canvas-library-full">ⓘ {{ t('builder.column_full') }}</p>
+            </div>
         </div>
 
-        <div v-if="picturing" class="mb-2 flex flex-wrap items-end gap-3" role="group" :aria-label="t('builder.image.toolbar')" dusk="builder-image-bar">
-            <button type="button" :class="SMALL_BUTTON" data-control="change-image" dusk="image-change" @click="library = true">
-                <span aria-hidden="true">▣</span> {{ t(picture.settings?.image ? 'builder.image.change' : 'builder.image.choose') }}
-            </button>
-            <label class="flex min-w-[12rem] flex-1 flex-col text-sm font-medium text-fg">
-                {{ t('builder.image.alt') }}
-                <input type="text" maxlength="255" class="mt-1 rounded-md border border-field bg-surface px-2.5 py-1.5 font-normal text-fg focus:outline-none focus:ring-2 focus:ring-focus" dusk="image-alt" :value="said('alt')" @input="say('alt', $event.target.value)">
-            </label>
-            <label class="flex min-w-[12rem] flex-1 flex-col text-sm font-medium text-fg">
-                {{ t('builder.image.caption') }}
-                <input type="text" maxlength="255" class="mt-1 rounded-md border border-field bg-surface px-2.5 py-1.5 font-normal text-fg focus:outline-none focus:ring-2 focus:ring-focus" dusk="image-caption" :value="said('caption')" @input="say('caption', $event.target.value)">
-            </label>
-            <p v-if="!picture.settings?.image" class="basis-full text-sm text-muted" dusk="image-empty">ⓘ {{ t('builder.image.empty') }}</p>
+        <div v-if="block" class="mb-2 flex flex-wrap items-end gap-x-3 gap-y-2" dusk="builder-block-bar">
+            <div role="group" class="flex gap-1" :aria-label="t('builder.canvas.arrange')" dusk="builder-block-move">
+                <button type="button" :class="SMALL_BUTTON" :disabled="block.first" :data-control="`up:${selected}`" dusk="block-up" @click="emit('step', { id: selected, by: -1 })">
+                    <span aria-hidden="true">↑</span> {{ t('fields.layout.move_up') }}
+                </button>
+                <button type="button" :class="SMALL_BUTTON" :disabled="block.last" :data-control="`down:${selected}`" dusk="block-down" @click="emit('step', { id: selected, by: 1 })">
+                    <span aria-hidden="true">↓</span> {{ t('fields.layout.move_down') }}
+                </button>
+            </div>
+
+            <div v-if="writable || embedded" class="flex flex-wrap items-center gap-2" dusk="builder-text-bar">
+                <template v-if="editing">
+                    <div role="toolbar" class="flex flex-wrap gap-1" :aria-label="t('builder.edit.toolbar')" dusk="builder-text-toolbar">
+                        <button
+                            v-for="one in FORMATS"
+                            :key="one.key"
+                            type="button"
+                            class="inline-flex items-center gap-1 rounded-md border-2 px-2.5 py-1 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-focus"
+                            :class="one.is(active) ? 'border-accent bg-accent-soft text-accent-soft-fg' : 'border-field bg-surface text-fg hover:bg-hover'"
+                            :aria-pressed="one.is(active) ? 'true' : 'false'"
+                            :dusk="`text-${one.key}`"
+                            @mousedown.prevent
+                            @click="format(one)"
+                        >
+                            <span aria-hidden="true" class="font-bold">{{ one.mark }}</span>
+                            {{ t(`builder.edit.${one.key}`) }}
+                            <span v-if="one.is(active)" aria-hidden="true">✓</span>
+                        </button>
+                    </div>
+                    <button type="button" :class="SMALL_BUTTON" dusk="text-done" @mousedown.prevent @click="end(true)">
+                        <span aria-hidden="true">✓</span> {{ t('builder.edit.done') }}
+                    </button>
+                </template>
+                <button v-else-if="writable" type="button" :class="SMALL_BUTTON" data-control="edit-text" dusk="text-edit" @click="begin(selected)">
+                    <span aria-hidden="true">✎</span> {{ t('builder.edit.start') }}
+                </button>
+                <p v-else class="text-sm text-muted" dusk="text-embedded">ⓘ {{ t('builder.edit.embedded') }}</p>
+            </div>
+
+            <div v-if="picturing" class="flex flex-1 flex-wrap items-end gap-3" role="group" :aria-label="t('builder.image.toolbar')" dusk="builder-image-bar">
+                <button type="button" :class="SMALL_BUTTON" data-control="change-image" dusk="image-change" @click="library = true">
+                    <span aria-hidden="true">▣</span> {{ t(picture.settings?.image ? 'builder.image.change' : 'builder.image.choose') }}
+                </button>
+                <label class="flex min-w-[12rem] flex-1 flex-col text-sm font-medium text-fg">
+                    {{ t('builder.image.alt') }}
+                    <input type="text" maxlength="255" class="mt-1 rounded-md border border-field bg-surface px-2.5 py-1.5 font-normal text-fg focus:outline-none focus:ring-2 focus:ring-focus" dusk="image-alt" :value="said('alt')" @input="say('alt', $event.target.value)">
+                </label>
+                <label class="flex min-w-[12rem] flex-1 flex-col text-sm font-medium text-fg">
+                    {{ t('builder.image.caption') }}
+                    <input type="text" maxlength="255" class="mt-1 rounded-md border border-field bg-surface px-2.5 py-1.5 font-normal text-fg focus:outline-none focus:ring-2 focus:ring-focus" dusk="image-caption" :value="said('caption')" @input="say('caption', $event.target.value)">
+                </label>
+                <p v-if="!picture.settings?.image" class="basis-full text-sm text-muted" dusk="image-empty">ⓘ {{ t('builder.image.empty') }}</p>
+            </div>
         </div>
 
         <p v-if="state === 'failed'" role="alert" class="mb-2 rounded-md border-2 border-danger bg-danger-soft px-3 py-2 text-sm font-medium text-danger-soft-fg" dusk="builder-preview-error">⚠ {{ error }}</p>

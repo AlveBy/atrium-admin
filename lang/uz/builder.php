@@ -94,6 +94,14 @@ return [
         'hint' => 'Boshqasini tanlash uchun tanlangan rasmni bosing.',
         'empty' => 'Rasm hali tanlanmagan: u boʻlmaguncha blok sahifada koʻrsatilmaydi.',
     ],
+    'canvas' => [
+        'library' => 'Blok qoʻshish',
+        'library_hint' => 'Blokni sahifaga sudrab keling yoki tanlanganidan keyin qoʻyish uchun uni bosing.',
+        'arrange' => 'Blokning oʻrni',
+        'drag' => 'Koʻchirish uchun sudrang',
+        'here' => 'Shu yerga qoʻyib yuboring',
+        'dragging' => 'Sudrash: :name. Esc bekor qiladi.',
+    ],
     'preview' => [
         'title' => 'Oldindan koʻrish',
         'updating' => 'Yangilanmoqda…',

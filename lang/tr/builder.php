@@ -94,6 +94,14 @@ return [
         'hint' => 'Başka bir görsel seçmek için seçili görsele tıklayın.',
         'empty' => 'Henüz görsel seçilmedi: görsel olmadan blok sayfada gösterilmez.',
     ],
+    'canvas' => [
+        'library' => 'Blok ekle',
+        'library_hint' => 'Bir bloğu sayfaya sürükleyin ya da seçilenin ardına koymak için ona basın.',
+        'arrange' => 'Bloğun konumu',
+        'drag' => 'Taşımak için sürükleyin',
+        'here' => 'Buraya bırakın',
+        'dragging' => 'Sürükleniyor: :name. Esc iptal eder.',
+    ],
     'preview' => [
         'title' => 'Önizleme',
         'updating' => 'Güncelleniyor…',
