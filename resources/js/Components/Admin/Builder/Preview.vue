@@ -696,11 +696,7 @@ function loaded() {
     if (!page || !html.value) return
 
     // The page the writing and the drag were in is gone.
-    drag?.stop.abort()
-    clearInterval(drag?.timer)
-    drag?.ghost?.remove()
-    drag = null
-    dragging.value = ''
+    cancelDrag()
     stop?.abort()
     editedEl = null
     editing.value = null
