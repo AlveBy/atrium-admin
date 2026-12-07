@@ -85,6 +85,15 @@ return [
         'editing' => 'Düzenleniyor: :place',
         'pointer' => 'Bir bölümünü seçmek için sayfaya tıklayın. İçine yazmak için seçili metne tıklayın.',
     ],
+    'image' => [
+        'choose' => 'Görsel seç',
+        'change' => 'Görseli değiştir',
+        'alt' => 'Görsel açıklaması',
+        'caption' => 'Alt yazı',
+        'toolbar' => 'Görsel',
+        'hint' => 'Başka bir görsel seçmek için seçili görsele tıklayın.',
+        'empty' => 'Henüz görsel seçilmedi: görsel olmadan blok sayfada gösterilmez.',
+    ],
     'preview' => [
         'title' => 'Önizleme',
         'updating' => 'Güncelleniyor…',

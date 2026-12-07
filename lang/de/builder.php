@@ -85,6 +85,15 @@ return [
         'editing' => 'Bearbeitung: :place',
         'pointer' => 'Klicken Sie auf die Seite, um einen Teil auszuwählen. Klicken Sie auf einen ausgewählten Text, um darin zu schreiben.',
     ],
+    'image' => [
+        'choose' => 'Bild auswählen',
+        'change' => 'Bild ändern',
+        'alt' => 'Bildbeschreibung',
+        'caption' => 'Bildunterschrift',
+        'toolbar' => 'Bild',
+        'hint' => 'Klicken Sie auf das ausgewählte Bild, um ein anderes zu wählen.',
+        'empty' => 'Noch kein Bild gewählt: Ohne Bild wird der Block auf der Seite nicht angezeigt.',
+    ],
     'preview' => [
         'title' => 'Vorschau',
         'updating' => 'Wird aktualisiert…',

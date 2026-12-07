@@ -85,6 +85,15 @@ return [
         'editing' => 'Modifica: :place',
         'pointer' => 'Fai clic sulla pagina per selezionarne una parte. Fai clic su un testo selezionato per scrivere al suo interno.',
     ],
+    'image' => [
+        'choose' => 'Scegli immagine',
+        'change' => 'Cambia immagine',
+        'alt' => 'Descrizione dell’immagine',
+        'caption' => 'Didascalia',
+        'toolbar' => 'Immagine',
+        'hint' => 'Fai clic sull’immagine selezionata per sceglierne un’altra.',
+        'empty' => 'Nessuna immagine scelta: senza immagine il blocco non compare nella pagina.',
+    ],
     'preview' => [
         'title' => 'Anteprima',
         'updating' => 'Aggiornamento…',

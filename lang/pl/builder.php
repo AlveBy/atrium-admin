@@ -85,6 +85,15 @@ return [
         'editing' => 'Edycja: :place',
         'pointer' => 'Kliknij stronę, aby zaznaczyć jej część. Kliknij zaznaczony tekst, aby w nim pisać.',
     ],
+    'image' => [
+        'choose' => 'Wybierz obraz',
+        'change' => 'Zmień obraz',
+        'alt' => 'Opis obrazu',
+        'caption' => 'Podpis',
+        'toolbar' => 'Obraz',
+        'hint' => 'Kliknij zaznaczony obraz, aby wybrać inny.',
+        'empty' => 'Nie wybrano jeszcze obrazu: bez niego blok nie jest pokazywany na stronie.',
+    ],
     'preview' => [
         'title' => 'Podgląd',
         'updating' => 'Aktualizowanie…',

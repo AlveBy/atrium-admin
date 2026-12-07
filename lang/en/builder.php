@@ -90,6 +90,15 @@ return [
         'editing' => 'Editing: :place',
         'pointer' => 'Click the page to select a part of it. Click a selected text to write in it.',
     ],
+    'image' => [
+        'choose' => 'Choose image',
+        'change' => 'Change image',
+        'alt' => 'Image description',
+        'caption' => 'Caption',
+        'toolbar' => 'Picture',
+        'hint' => 'Click the selected picture to choose another one.',
+        'empty' => 'No image chosen yet: until you choose one, the block is not shown on the page.',
+    ],
     'preview' => [
         'title' => 'Preview',
         'updating' => 'Updating…',

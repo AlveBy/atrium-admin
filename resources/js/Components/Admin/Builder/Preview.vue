@@ -6,6 +6,7 @@
 
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { usePage } from '@inertiajs/vue3'
+import FileManager from '../FileManager.vue'
 import { SMALL_BUTTON } from './classes'
 import * as layout from '../../../Support/layoutTree'
 import { ajaxHeaders, responseErrorMessage } from '../../../Support/csrf'
@@ -25,6 +26,11 @@ import { t } from '@atrium/Support/i18n'
  * shown, and nothing of the frame is redrawn until the writing ends, so that
  * the caret stays. A text that holds an inserted form or block is not written
  * here, since the frame shows what those draw, not what the text holds.
+ *
+ * A picture is changed where it stands too: a click on the picture that is
+ * selected, or "Change image", opens the library of files, and the file taken
+ * from it takes the place of the picture. Its description and caption are
+ * written in a bar above the page, in the language shown.
  */
 const props = defineProps({
     url: { type: String, required: true },
@@ -114,6 +120,9 @@ let typed = false
 let own = false
 let stop = null
 
+// Whether the library of files is open, to take the picture of the selected block from.
+const library = ref(false)
+
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
 const fallback = computed(() => (usePage().props.contentLocales || []).find((language) => language.default)?.code)
 // The block selected, if it is a text.
@@ -128,6 +137,38 @@ function textOf(node) {
     const values = isObject(node?.settings?.html) ? node.settings.html : {}
 
     return [props.language, fallback.value].map((code) => values[code]).find((value) => typeof value === 'string' && value.trim() !== '') ?? ''
+}
+
+// The block selected, if it is a picture.
+const picture = computed(() => {
+    const at = layout.locate(props.tree, props.selected)
+
+    return at?.kind === 'block' && at.node.type === 'picture' ? at.node : null
+})
+const picturing = computed(() => props.canvas && props.editable && picture.value !== null)
+
+/** What is written of a picture in the language shown; empty where only the default language has it. */
+function said(name) {
+    const values = picture.value?.settings?.[name]
+
+    return isObject(values) && typeof values[props.language] === 'string' ? values[props.language] : ''
+}
+
+function say(name, value) {
+    const values = picture.value.settings?.[name]
+
+    emit('edit', { id: props.selected, name, value: { ...(isObject(values) ? values : {}), [props.language]: value } })
+}
+
+function choose(file) {
+    if (file?.url && picture.value) {
+        emit('edit', { id: props.selected, name: 'image', value: file.url })
+    }
+}
+
+function closeLibrary() {
+    library.value = false
+    nextTick(() => document.querySelector('[data-control="change-image"]')?.focus())
 }
 
 const embedded = computed(() => text.value !== null && /data-atrium-embed/i.test(textOf(text.value)))
@@ -211,6 +252,11 @@ function picked(event) {
 
     if (event.type === 'click' && id === props.selected && writable.value) {
         begin(id, { x: event.clientX, y: event.clientY })
+        return
+    }
+
+    if (event.type === 'click' && id === props.selected && picturing.value) {
+        library.value = true
         return
     }
 
@@ -460,6 +506,7 @@ onBeforeUnmount(() => {
             <p class="text-sm text-muted" role="status">
                 <template v-if="state === 'loading'">⟳ {{ t('builder.preview.updating') }}</template>
                 <template v-else-if="editing">{{ t('builder.edit.hint') }}</template>
+                <template v-else-if="state === 'ready' && picturing">{{ t('builder.image.hint') }}</template>
                 <template v-else-if="state === 'ready'">{{ canvas && editable ? t('builder.edit.pointer') : t('builder.preview.hint') }}</template>
             </p>
         </div>
@@ -493,6 +540,21 @@ onBeforeUnmount(() => {
             <p v-else class="text-sm text-muted" dusk="text-embedded">ⓘ {{ t('builder.edit.embedded') }}</p>
         </div>
 
+        <div v-if="picturing" class="mb-2 flex flex-wrap items-end gap-3" role="group" :aria-label="t('builder.image.toolbar')" dusk="builder-image-bar">
+            <button type="button" :class="SMALL_BUTTON" data-control="change-image" dusk="image-change" @click="library = true">
+                <span aria-hidden="true">▣</span> {{ t(picture.settings?.image ? 'builder.image.change' : 'builder.image.choose') }}
+            </button>
+            <label class="flex min-w-[12rem] flex-1 flex-col text-sm font-medium text-fg">
+                {{ t('builder.image.alt') }}
+                <input type="text" maxlength="255" class="mt-1 rounded-md border border-field bg-surface px-2.5 py-1.5 font-normal text-fg focus:outline-none focus:ring-2 focus:ring-focus" dusk="image-alt" :value="said('alt')" @input="say('alt', $event.target.value)">
+            </label>
+            <label class="flex min-w-[12rem] flex-1 flex-col text-sm font-medium text-fg">
+                {{ t('builder.image.caption') }}
+                <input type="text" maxlength="255" class="mt-1 rounded-md border border-field bg-surface px-2.5 py-1.5 font-normal text-fg focus:outline-none focus:ring-2 focus:ring-focus" dusk="image-caption" :value="said('caption')" @input="say('caption', $event.target.value)">
+            </label>
+            <p v-if="!picture.settings?.image" class="basis-full text-sm text-muted" dusk="image-empty">ⓘ {{ t('builder.image.empty') }}</p>
+        </div>
+
         <p v-if="state === 'failed'" role="alert" class="mb-2 rounded-md border-2 border-danger bg-danger-soft px-3 py-2 text-sm font-medium text-danger-soft-fg" dusk="builder-preview-error">⚠ {{ error }}</p>
 
         <div ref="box" class="relative overflow-hidden rounded-md border border-field bg-surface" :class="canvas ? 'h-[calc(100vh-13rem)] min-h-[28rem]' : 'h-[75vh]'">
@@ -509,5 +571,7 @@ onBeforeUnmount(() => {
                 @load="loaded"
             />
         </div>
+
+        <FileManager :show="library" type="image" @select="choose" @close="closeLibrary" />
     </section>
 </template>

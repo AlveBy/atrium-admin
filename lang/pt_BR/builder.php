@@ -85,6 +85,15 @@ return [
         'editing' => 'Editando: :place',
         'pointer' => 'Clique na página para selecionar uma parte. Clique em um texto selecionado para escrever nele.',
     ],
+    'image' => [
+        'choose' => 'Escolher imagem',
+        'change' => 'Trocar imagem',
+        'alt' => 'Descrição da imagem',
+        'caption' => 'Legenda',
+        'toolbar' => 'Imagem',
+        'hint' => 'Clique na imagem selecionada para escolher outra.',
+        'empty' => 'Nenhuma imagem escolhida: sem ela, o bloco não aparece na página.',
+    ],
     'preview' => [
         'title' => 'Pré-visualização',
         'updating' => 'Atualizando…',

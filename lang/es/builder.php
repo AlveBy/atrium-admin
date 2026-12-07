@@ -85,6 +85,15 @@ return [
         'editing' => 'Editando: :place',
         'pointer' => 'Haz clic en la página para seleccionar una parte. Haz clic en un texto seleccionado para escribir en él.',
     ],
+    'image' => [
+        'choose' => 'Elegir imagen',
+        'change' => 'Cambiar imagen',
+        'alt' => 'Descripción de la imagen',
+        'caption' => 'Pie de imagen',
+        'toolbar' => 'Imagen',
+        'hint' => 'Haz clic en la imagen seleccionada para elegir otra.',
+        'empty' => 'Aún no hay imagen: sin ella el bloque no se muestra en la página.',
+    ],
     'preview' => [
         'title' => 'Vista previa',
         'updating' => 'Actualizando…',

@@ -85,6 +85,15 @@ return [
         'editing' => 'Tahrirlash: :place',
         'pointer' => 'Qismini tanlash uchun sahifani bosing. Tanlangan matnga yozish uchun uni bosing.',
     ],
+    'image' => [
+        'choose' => 'Rasmni tanlash',
+        'change' => 'Rasmni almashtirish',
+        'alt' => 'Rasm tavsifi',
+        'caption' => 'Izoh',
+        'toolbar' => 'Rasm',
+        'hint' => 'Boshqasini tanlash uchun tanlangan rasmni bosing.',
+        'empty' => 'Rasm hali tanlanmagan: u boʻlmaguncha blok sahifada koʻrsatilmaydi.',
+    ],
     'preview' => [
         'title' => 'Oldindan koʻrish',
         'updating' => 'Yangilanmoqda…',
