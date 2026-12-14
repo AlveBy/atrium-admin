@@ -30,8 +30,9 @@ import { t } from '@atrium/Support/i18n'
  * the keyboard stays on the node that moved.
  *
  * While the page is empty, and until "Empty" is chosen, the landing templates
- * are offered above it; `template` is emitted after the tree of one. Ready
- * sections of the library are added to any page.
+ * are offered above it. Ready sections of the library are added to any page.
+ *
+ * `press` takes a key meant for what is selected, for an editor that has keys.
  */
 const props = defineProps({
     modelValue: { type: [Object, Array, String], default: null },
@@ -60,7 +61,7 @@ const props = defineProps({
     view: { type: String, default: 'outline' },
 })
 
-const emit = defineEmits(['update:modelValue', 'update:selected', 'template'])
+const emit = defineEmits(['update:modelValue', 'update:selected'])
 
 const slots = useSlots()
 const root = ref(null)
@@ -125,7 +126,6 @@ function startFrom({ tree: next, name }) {
     emit('update:modelValue', next)
     announce('template', name)
     focus(`select:${layout.sectionsOf(next)[0]?.id}`, 'add-section')
-    emit('template')
 }
 
 const picking = ref(false)
@@ -257,6 +257,76 @@ function removeNode(id) {
         'add-section',
     )
 }
+
+/** The node an arrow leads to: up and down among those of its kind, sideways among the columns of its section. */
+function beside(at, key) {
+    const columns = layout.columnsOf(at.section)
+
+    if (key === 'ArrowLeft' || key === 'ArrowRight') {
+        const column = at.kind === 'section' ? null : columns[at.c + (key === 'ArrowLeft' ? -1 : 1)]
+
+        return column && ((at.kind === 'block' && layout.blocksOf(column)[0]) || column)
+    }
+
+    const sections = layout.sectionsOf(tree.value)
+    const every = at.kind === 'section'
+        ? sections
+        : sections.flatMap(layout.columnsOf).flatMap((column) => (at.kind === 'column' ? [column] : layout.blocksOf(column)))
+
+    return every[every.findIndex((node) => node.id === at.node.id) + (key === 'ArrowUp' ? -1 : 1)]
+}
+
+/** Selects with a key, and says what. */
+function choose(node) {
+    select(node.id)
+    announce('selected', placeOf(tree.value, node.id))
+}
+
+/**
+ * A key pressed where no words are written: Escape, the arrows, Enter, Delete
+ * and Ctrl+D (⌘ on a Mac). A list and a choice of one keep their arrows and
+ * Enter, a button and a link their Enter.
+ */
+function press(event) {
+    const at = layout.locate(tree.value, props.selected)
+    const command = event.ctrlKey || event.metaKey
+    const arrow = event.key.startsWith('Arrow')
+    const taken = (selector) => event.target.closest?.(selector)
+
+    if (!at || props.disabled || ((arrow || event.key === 'Enter') && taken('select, input'))) return
+
+    if (event.key === 'Enter' && taken('button, a, summary')) return
+
+    let act = null
+
+    if (event.key === 'Escape') {
+        act = () => (at.kind === 'section' ? select(null) : choose(at.section))
+    } else if (command && event.code === 'KeyD') {
+        // Taken even without room: the browser would bookmark the page.
+        event.preventDefault()
+        act = layout.roomForCopy(tree.value, at.node.id, props.maxSections, props.maxBlocks) ? () => copyNode(at.node.id) : null
+    } else if (!command && (event.key === 'Delete' || event.key === 'Backspace')) {
+        act = () => removeNode(at.node.id)
+    } else if (!command && event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+        const around = at.kind === 'section' ? layout.sectionsOf(tree.value) : at.kind === 'column' ? layout.columnsOf(at.section) : layout.blocksOf(at.column)
+        const by = event.key === 'ArrowUp' ? -1 : 1
+        event.preventDefault()
+        act = around[around.findIndex((node) => node.id === at.node.id) + by] ? () => stepNode({ id: at.node.id, by }) : null
+    } else if (!command && !event.altKey && !event.shiftKey && arrow) {
+        const node = beside(at, event.key)
+        act = node ? () => choose(node) : null
+    } else if (!command && event.key === 'Enter' && at.kind !== 'block') {
+        const inside = (at.kind === 'section' ? layout.columnsOf(at.section) : [at.column]).flatMap(layout.blocksOf)[0]
+        act = inside ? () => choose(inside) : null
+    }
+
+    if (act) {
+        event.preventDefault()
+        act()
+    }
+}
+
+defineExpose({ press, announce })
 
 function setSetting({ id, name, value }) {
     const node = layout.locate(tree.value, id)?.node

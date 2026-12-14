@@ -26,6 +26,8 @@ import { t } from '@atrium/Support/i18n'
  * shown, and nothing of the frame is redrawn until the writing ends, so that
  * the caret stays. A text that holds an inserted form or block is not written
  * here, since the frame shows what those draw, not what the text holds.
+ * The address of a link (the button, or Ctrl+K) is asked for as the panel's
+ * text field asks for it.
  *
  * A picture is changed where it stands too: a click on the picture that is
  * selected, or "Change image", opens the library of files, and the file taken
@@ -59,7 +61,7 @@ const props = defineProps({
     full: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['select', 'drawn', 'edit', 'add', 'drop', 'move', 'step'])
+const emit = defineEmits(['select', 'drawn', 'edit', 'add', 'drop', 'move', 'step', 'key'])
 
 /**
  * The width of the page drawn for each screen; a smaller frame shows it scaled
@@ -111,6 +113,7 @@ const FORMATS = [
     { key: 'paragraph', command: 'formatBlock', value: '<p>', mark: '¶', is: (state) => state.block === 'p' },
     { key: 'list', command: 'insertUnorderedList', mark: '•', is: (state) => state.list },
     { key: 'numbered', command: 'insertOrderedList', mark: '1.', is: (state) => state.numbered },
+    { key: 'link', mark: '↗', is: (state) => state.link },
 ]
 
 const box = ref(null)
@@ -145,6 +148,8 @@ let stop = null
 
 // Whether the library of files is open, to take the picture of the selected block from.
 const library = ref(false)
+// Whether the address of a link is being asked for: the writing waits for it.
+let asking = false
 // Whether the shelf of block types is open, and the drag in progress.
 const shelf = ref(false)
 const dragging = ref('')
@@ -351,6 +356,7 @@ function look() {
     if (!page || !editedEl || !editedEl.contains(page.getSelection()?.anchorNode)) return
 
     active.value = {
+        link: Boolean(linkAt(page)),
         bold: page.queryCommandState('bold'),
         italic: page.queryCommandState('italic'),
         block: String(page.queryCommandValue('formatBlock')).toLowerCase(),
@@ -359,7 +365,52 @@ function look() {
     }
 }
 
+/** The link the caret stands in, if any. */
+function linkAt(page) {
+    const node = page.getSelection().anchorNode
+    const link = (node?.nodeType === 1 ? node : node?.parentElement)?.closest('a')
+
+    return link && editedEl.contains(link) ? link : null
+}
+
+/**
+ * Links the words selected, or the link the caret is in, to an address asked
+ * for; an empty one takes their link away.
+ */
+function askLink() {
+    const page = frame.value.contentDocument
+    const selection = page.getSelection()
+    const link = linkAt(page)
+
+    // With nothing selected there is nothing to make a link of.
+    if (!editedEl.contains(selection.anchorNode) || (selection.isCollapsed && !link)) return
+
+    const range = selection.getRangeAt(0).cloneRange()
+
+    asking = true
+    const url = window.prompt(t('fields.editor.link_prompt'), link?.getAttribute('href') ?? '')?.trim()
+    editedEl.focus()
+    asking = false
+
+    if (link && range.collapsed) {
+        range.selectNodeContents(link)
+    }
+
+    selection.removeAllRanges()
+    selection.addRange(range)
+
+    // Given up, or an address that would run something when pressed.
+    if (url === undefined || /^(javascript|data|vbscript):/i.test(url)) return
+
+    page.execCommand(url ? 'createLink' : 'unlink', false, url || null)
+    typed = true
+    push()
+    look()
+}
+
 function format(one) {
+    if (one.key === 'link') return askLink()
+
     frame.value.contentDocument.execCommand(one.command, false, one.value ?? null)
     typed = true
     push()
@@ -388,11 +439,14 @@ function begin(id, point = null) {
     node.setAttribute('data-builder-editing', t('builder.edit.editing', { place: props.nameOf(id) }))
 
     const { signal } = stop
-    content.addEventListener('input', () => { typed = true; push() }, { signal })
+    content.addEventListener('input', () => { typed = true; push(); look() }, { signal })
     content.addEventListener('keydown', (event) => {
         if (event.key === 'Escape') {
             event.preventDefault()
             end(true)
+        } else if ((event.ctrlKey || event.metaKey) && event.code === 'KeyK') {
+            event.preventDefault()
+            askLink()
         }
     }, { signal })
     // Only the words of what is pasted, with no page's styles or scripts.
@@ -401,7 +455,7 @@ function begin(id, point = null) {
         page.execCommand('insertText', false, event.clipboardData.getData('text/plain'))
     }, { signal })
     content.addEventListener('drop', (event) => event.preventDefault(), { signal })
-    content.addEventListener('blur', () => end(), { signal })
+    content.addEventListener('blur', () => asking || end(), { signal })
     page.addEventListener('selectionchange', look, { signal })
 
     editing.value = id
@@ -467,11 +521,28 @@ function lift(event, what) {
         page.addEventListener('pointermove', follow, { signal, capture: true })
         page.addEventListener('pointerup', release, { signal, capture: true })
         page.addEventListener('pointercancel', () => cancelDrag(), { signal, capture: true })
-        page.addEventListener('keydown', cancelOnEscape, { signal })
+        // Caught first, so that the Escape of a drag is not also the editor's.
+        page.addEventListener('keydown', cancelOnEscape, { signal, capture: true })
     }
 }
 
-const cancelOnEscape = (event) => event.key === 'Escape' && cancelDrag()
+function cancelOnEscape(event) {
+    if (event.key !== 'Escape') return
+
+    event.preventDefault()
+    cancelDrag()
+}
+
+/** Starts writing in the selected text, for the editor's Enter; whether it could. */
+function write() {
+    if (!writable.value || editing.value) return false
+
+    begin(props.selected)
+
+    return true
+}
+
+defineExpose({ write })
 
 /** Where an event of the drag is: in the frame's own pixels, and in those of the editor, whichever document it came from. */
 function whereIs(event) {
@@ -710,6 +781,8 @@ function loaded() {
     page.addEventListener('mouseover', (event) => hover(event.target.closest?.(NODES) ?? null))
     page.addEventListener('mouseout', (event) => event.relatedTarget || hover(null))
     page.addEventListener('submit', (event) => event.preventDefault(), true)
+    // Keys pressed in the page stay in its document: the editor is told of them.
+    page.addEventListener('keydown', (event) => emit('key', event))
 
     frame.value.contentWindow.scrollTo(0, scrolled)
     emit('drawn', [...page.querySelectorAll('[data-block-id]')].map((node) => node.dataset.blockId))

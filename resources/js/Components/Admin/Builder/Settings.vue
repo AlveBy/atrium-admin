@@ -9,7 +9,7 @@ import FormField from '../Fields/FormField.vue'
 import ScreenSettings from './ScreenSettings.vue'
 import Choices from './Choices.vue'
 import { SMALL_BUTTON } from './classes'
-import { ROWS, blocksOf, columnsOf, locate, merged, object, sectionsOf } from '../../../Support/layoutTree'
+import { ROWS, blocksOf, columnsOf, locate, merged, object, roomForCopy as hasRoom, sectionsOf } from '../../../Support/layoutTree'
 import { initialValue } from '../../../Support/contentLocale'
 import { t } from '@atrium/Support/i18n'
 
@@ -133,10 +133,7 @@ const row = computed(() => {
     }
 })
 
-/** Whether there is room for a copy of the selected node beside it. */
-const roomForCopy = computed(() => (found.value?.kind === 'section'
-    ? sectionsOf(props.tree).length < props.maxSections
-    : blocksOf(found.value?.column).length < props.maxBlocks))
+const roomForCopy = computed(() => hasRoom(props.tree, props.selected, props.maxSections, props.maxBlocks))
 
 const acted = computed(() => props.canvas && !props.disabled && (found.value?.kind === 'section' || found.value?.kind === 'block'))
 

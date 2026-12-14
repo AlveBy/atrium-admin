@@ -336,6 +336,54 @@ export function target(tree, selected) {
     return column ? { columnId: column.id, index: blocksOf(column).length } : null;
 }
 
+/** Whether there is room for a copy beside a section or a block; a column is not copied. */
+export function roomForCopy(tree, id, maxSections, maxBlocks) {
+    const found = locate(tree, id);
+
+    if (found?.kind === 'section') {
+        return sectionsOf(tree).length < maxSections;
+    }
+
+    return found?.kind === 'block' && blocksOf(found.column).length < maxBlocks;
+}
+
+/** Every node of the tree, outer ones before what they hold. */
+const nodesOf = (tree) => sectionsOf(tree).flatMap((section) => [
+    section,
+    ...columnsOf(section).flatMap((column) => [column, ...blocksOf(column)]),
+]);
+
+/**
+ * What was typed between two trees: "node:setting" when they differ in the
+ * words of that one setting of one node, and null otherwise.
+ */
+export function typed(before, after) {
+    const [one, other] = [nodesOf(before), nodesOf(after)];
+    const changes = [];
+
+    if (one.length !== other.length) {
+        return null;
+    }
+
+    for (const [at, node] of other.entries()) {
+        if (node.id !== one[at].id) {
+            return null;
+        }
+
+        const [was, is] = [object(one[at].settings), object(node.settings)];
+
+        for (const name of new Set([...Object.keys(was), ...Object.keys(is)])) {
+            if (written(was[name]) !== written(is[name])) {
+                changes.push({ run: `${node.id}:${name}`, value: is[name] });
+            }
+        }
+    }
+
+    const words = changes.length === 1 ? (isObject(changes[0].value) ? Object.values(changes[0].value) : [changes[0].value]) : [];
+
+    return words.length && words.every((word) => typeof word === 'string') ? changes[0].run : null;
+}
+
 /** The same content: key order aside, an empty list and an empty object alike. */
 function written(value) {
     if (Array.isArray(value)) {
