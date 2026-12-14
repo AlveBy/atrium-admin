@@ -102,6 +102,20 @@ return [
         'here' => 'Déposer ici',
         'dragging' => 'Déplacement : :name. Échap annule.',
     ],
+    'panel' => [
+        'path' => 'Chemin',
+        'columns' => 'Colonnes',
+        'columns_hint' => 'Les blocs d’une colonne retirée passent dans la dernière qui reste.',
+        'rows' => [
+            'one' => 'Une',
+            'two' => 'Deux égales',
+            'three' => 'Trois égales',
+            'wide' => 'Large et étroite',
+            'narrow' => 'Étroite et large',
+        ],
+        'actions' => 'Actions',
+        'copy' => 'Dupliquer',
+    ],
     'preview' => [
         'title' => 'Aperçu',
         'updating' => 'Actualisation…',
@@ -158,6 +172,8 @@ return [
         'removed' => 'Supprimé : :place',
         'template' => 'Modèle ajouté : :place',
         'section' => 'Section ajoutée : :place',
+        'copied' => 'Copié : :place',
+        'columns' => 'Colonnes modifiées : :place',
     ],
     'count' => [
         'sections' => ':count section|:count sections',

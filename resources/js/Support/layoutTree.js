@@ -106,6 +106,69 @@ export function addSection(tree, version, section) {
     return changed(tree, version, (next) => next.sections.push(section));
 }
 
+/** The rows a section can be made into: what each of its columns takes of the twelve. */
+export const ROWS = { one: [12], two: [6, 6], three: [4, 4, 4], wide: [8, 4], narrow: [4, 8] };
+
+/** The blocks of the columns a row of `count` has no place for, and of the last one it keeps. */
+export function merged(section, count) {
+    return columnsOf(section).slice(count - 1).flatMap(blocksOf);
+}
+
+/**
+ * Makes a section a row of these spans. Its columns stay as they are, further
+ * ones come from `column`, and the blocks of those taken away go to the last
+ * that stays.
+ */
+export function setRow(tree, version, sectionId, spans, column) {
+    const found = locate(tree, sectionId);
+
+    return changed(tree, version, (next) => {
+        const section = next.sections[found.s];
+        const kept = list(section.columns).slice(0, spans.length);
+
+        if (columnsOf(section).length > spans.length) {
+            kept[spans.length - 1].blocks = merged(section, spans.length);
+        }
+
+        while (kept.length < spans.length) {
+            kept.push(column());
+        }
+
+        kept.forEach((one, at) => { one.settings = { ...object(one.settings), span: spans[at] }; });
+        section.columns = kept;
+    });
+}
+
+/** A node and all it holds, under ids of their own. */
+function renamed(node, kind) {
+    const copy = { ...node, id: newId(kind[0]) };
+
+    if (kind === 'section') {
+        copy.columns = columnsOf(node).map((column) => renamed(column, 'column'));
+    }
+
+    if (kind === 'column') {
+        copy.blocks = blocksOf(node).map((block) => renamed(block, 'block'));
+    }
+
+    return copy;
+}
+
+/** Puts a copy of a node right after it: the new tree and the id of the copy. */
+export function duplicate(tree, version, id) {
+    const found = locate(tree, id);
+    let made = null;
+
+    const next = changed(tree, version, (copy) => {
+        const [items, index] = siblings(copy, found);
+        const node = renamed(items[index], found.kind);
+        made = node.id;
+        items.splice(index + 1, 0, node);
+    });
+
+    return { tree: next, id: made };
+}
+
 /** Puts sections into the page one after another, the first at `index`. */
 export function insertSections(tree, version, sections, index) {
     return changed(tree, version, (next) => next.sections.splice(index, 0, ...sections));

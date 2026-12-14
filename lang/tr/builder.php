@@ -102,6 +102,20 @@ return [
         'here' => 'Buraya bırakın',
         'dragging' => 'Sürükleniyor: :name. Esc iptal eder.',
     ],
+    'panel' => [
+        'path' => 'Konum',
+        'columns' => 'Sütunlar',
+        'columns_hint' => 'Kaldırılan sütunun blokları kalan son sütuna taşınır.',
+        'rows' => [
+            'one' => 'Tek',
+            'two' => 'İki eşit',
+            'three' => 'Üç eşit',
+            'wide' => 'Geniş ve dar',
+            'narrow' => 'Dar ve geniş',
+        ],
+        'actions' => 'İşlemler',
+        'copy' => 'Kopyala',
+    ],
     'preview' => [
         'title' => 'Önizleme',
         'updating' => 'Güncelleniyor…',
@@ -158,6 +172,8 @@ return [
         'removed' => 'Silindi: :place',
         'template' => 'Şablon eklendi: :place',
         'section' => 'Bölüm eklendi: :place',
+        'copied' => 'Kopyalandı: :place',
+        'columns' => 'Sütunlar değiştirildi: :place',
     ],
     'count' => [
         'sections' => ':count bölüm',

@@ -223,6 +223,16 @@ function stepNode({ id, by }) {
     focus(`${one}:${id}`, `${other}:${id}`)
 }
 
+function copyNode(id) {
+    const { tree: next, id: made } = layout.duplicate(tree.value, props.version, id)
+    change(next, 'copied', made)
+    select(made)
+}
+
+function arrange({ id, spans }) {
+    change(layout.setRow(tree.value, props.version, id, spans, newColumn), 'columns', id)
+}
+
 function removeNode(id) {
     const at = layout.locate(tree.value, id)
     const around = at.kind === 'section'
@@ -323,7 +333,8 @@ function setScreenSetting({ id, name, value }) {
             <slot name="preview" :type-label="typeLabel" :place-of="placeOf" :name-of="nameOf" :screen="screen" :canvas="canvas" :disabled="disabled" :set="setSetting" :types="types" :max-blocks="maxBlocks" :full="full" :add="addBlock" :drop="dropBlock" :move="moveBlock" :step="stepNode" />
         </div>
 
-        <div class="min-w-0" :class="canvas ? 'lg:sticky lg:top-20 lg:col-start-2 lg:row-start-1' : slots.preview ? 'lg:col-start-1 lg:row-start-2 xl:col-start-3 xl:row-start-1' : ''">
+        <!-- On the canvas the settings stay beside the page, and scroll by themselves when there are many. -->
+        <div class="min-w-0" :class="canvas ? 'lg:sticky lg:top-20 lg:col-start-2 lg:row-start-1 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:p-1' : slots.preview ? 'lg:col-start-1 lg:row-start-2 xl:col-start-3 xl:row-start-1' : ''">
             <ScreenSwitcher v-if="!slots.preview" v-model="screen" class="mb-3" />
             <Settings
                 :tree="tree"
@@ -336,8 +347,15 @@ function setScreenSetting({ id, name, value }) {
                 :block-fields="blockFields"
                 :type-label="typeLabel"
                 :max-blocks="maxBlocks"
+                :max-sections="maxSections"
+                :canvas="canvas"
                 :problem="selected && selected === failed ? problem : null"
                 :disabled="disabled"
+                @select="select"
+                @step="stepNode"
+                @copy="copyNode"
+                @remove="removeNode"
+                @arrange="arrange"
                 @set="setSetting"
                 @set-screen="setScreenSetting"
                 @move="moveBlock"

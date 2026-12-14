@@ -102,6 +102,20 @@ return [
         'here' => 'ここで離す',
         'dragging' => 'ドラッグ中：:name。Esc で取り消します。',
     ],
+    'panel' => [
+        'path' => '現在の位置',
+        'columns' => '列',
+        'columns_hint' => '削除した列のブロックは、残る最後の列に移ります。',
+        'rows' => [
+            'one' => '1列',
+            'two' => '2列（均等）',
+            'three' => '3列（均等）',
+            'wide' => '広い＋狭い',
+            'narrow' => '狭い＋広い',
+        ],
+        'actions' => '操作',
+        'copy' => '複製',
+    ],
     'preview' => [
         'title' => 'プレビュー',
         'updating' => '更新中…',
@@ -158,6 +172,8 @@ return [
         'removed' => '削除しました: :place',
         'template' => 'テンプレートを追加しました: :place',
         'section' => 'セクションを追加しました: :place',
+        'copied' => 'コピーしました: :place',
+        'columns' => '列を変更しました: :place',
     ],
     'count' => [
         'sections' => ':count セクション',

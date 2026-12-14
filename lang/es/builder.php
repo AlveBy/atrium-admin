@@ -102,6 +102,20 @@ return [
         'here' => 'Suelta aquí',
         'dragging' => 'Arrastrando: :name. Esc cancela.',
     ],
+    'panel' => [
+        'path' => 'Ruta',
+        'columns' => 'Columnas',
+        'columns_hint' => 'Los bloques de una columna quitada pasan a la última que queda.',
+        'rows' => [
+            'one' => 'Una',
+            'two' => 'Dos iguales',
+            'three' => 'Tres iguales',
+            'wide' => 'Ancha y estrecha',
+            'narrow' => 'Estrecha y ancha',
+        ],
+        'actions' => 'Acciones',
+        'copy' => 'Duplicar',
+    ],
     'preview' => [
         'title' => 'Vista previa',
         'updating' => 'Actualizando…',
@@ -158,6 +172,8 @@ return [
         'removed' => 'Eliminado: :place',
         'template' => 'Plantilla añadida: :place',
         'section' => 'Sección añadida: :place',
+        'copied' => 'Copiado: :place',
+        'columns' => 'Columnas cambiadas: :place',
     ],
     'count' => [
         'sections' => ':count sección|:count secciones',

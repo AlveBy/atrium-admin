@@ -6,6 +6,7 @@
 
 import { computed } from 'vue'
 import FormField from '../Fields/FormField.vue'
+import Choices from './Choices.vue'
 import { inheritedOn, object } from '../../../Support/layoutTree'
 import { t } from '@atrium/Support/i18n'
 
@@ -17,6 +18,8 @@ const props = defineProps({
     node: { type: Object, required: true },
     screen: { type: String, required: true },
     fields: { type: Array, required: true },
+    // Beside the canvas a short list is chosen with one press.
+    canvas: { type: Boolean, default: false },
     disabled: { type: Boolean, default: false },
 })
 
@@ -53,7 +56,16 @@ const entries = computed(() => props.fields.map((field) => ({
         <!-- Keyed by the screen: an input never carries a value to another one. -->
         <div :key="screen" class="mt-3 space-y-4">
             <div v-for="entry in entries" :key="entry.field.name" :dusk="`layout-screen-${entry.setting}`">
+                <!-- "Not set" is a choice of its own: the node then follows the wider screen. -->
+                <Choices
+                    v-if="canvas && entry.field.type === 'select'"
+                    :field="entry.field"
+                    :model-value="entry.value"
+                    :unset="entry.field.placeholder"
+                    @update:model-value="emit('set', { id: node.id, name: entry.setting, value: $event })"
+                />
                 <FormField
+                    v-else
                     :field="entry.field"
                     :model-value="entry.value"
                     :errors="noErrors"

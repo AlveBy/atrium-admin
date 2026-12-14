@@ -107,6 +107,20 @@ return [
         'here' => 'Drop here',
         'dragging' => 'Dragging: :name. Esc cancels.',
     ],
+    'panel' => [
+        'path' => 'Path',
+        'columns' => 'Columns',
+        'columns_hint' => 'Blocks of a column taken away move into the last one that stays.',
+        'rows' => [
+            'one' => 'One',
+            'two' => 'Two equal',
+            'three' => 'Three equal',
+            'wide' => 'Wide and narrow',
+            'narrow' => 'Narrow and wide',
+        ],
+        'actions' => 'Actions',
+        'copy' => 'Copy',
+    ],
     'preview' => [
         'title' => 'Preview',
         'updating' => 'Updating…',
@@ -163,6 +177,8 @@ return [
         'removed' => 'Removed: :place',
         'template' => 'Added the template: :place',
         'section' => 'Added the section: :place',
+        'copied' => 'Copied: :place',
+        'columns' => 'Columns changed: :place',
     ],
     'count' => [
         'sections' => ':count section|:count sections',

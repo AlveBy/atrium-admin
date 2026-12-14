@@ -102,6 +102,20 @@ return [
         'here' => 'Hier loslassen',
         'dragging' => 'Ziehen: :name. Esc bricht ab.',
     ],
+    'panel' => [
+        'path' => 'Pfad',
+        'columns' => 'Spalten',
+        'columns_hint' => 'Blöcke einer entfernten Spalte wandern in die letzte verbleibende.',
+        'rows' => [
+            'one' => 'Eine',
+            'two' => 'Zwei gleiche',
+            'three' => 'Drei gleiche',
+            'wide' => 'Breit und schmal',
+            'narrow' => 'Schmal und breit',
+        ],
+        'actions' => 'Aktionen',
+        'copy' => 'Duplizieren',
+    ],
     'preview' => [
         'title' => 'Vorschau',
         'updating' => 'Wird aktualisiert…',
@@ -158,6 +172,8 @@ return [
         'removed' => 'Entfernt: :place',
         'template' => 'Vorlage hinzugefügt: :place',
         'section' => 'Abschnitt hinzugefügt: :place',
+        'copied' => 'Kopiert: :place',
+        'columns' => 'Spalten geändert: :place',
     ],
     'count' => [
         'sections' => ':count Abschnitt|:count Abschnitte',

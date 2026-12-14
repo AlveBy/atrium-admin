@@ -7,8 +7,9 @@
 import { computed, ref, watch } from 'vue'
 import FormField from '../Fields/FormField.vue'
 import ScreenSettings from './ScreenSettings.vue'
+import Choices from './Choices.vue'
 import { SMALL_BUTTON } from './classes'
-import { blocksOf, columnsOf, locate, object, sectionsOf } from '../../../Support/layoutTree'
+import { ROWS, blocksOf, columnsOf, locate, merged, object, sectionsOf } from '../../../Support/layoutTree'
 import { initialValue } from '../../../Support/contentLocale'
 import { t } from '@atrium/Support/i18n'
 
@@ -19,6 +20,11 @@ import { t } from '@atrium/Support/i18n'
  * first, and what holds on every screen follows. A type may have further
  * fields for the value of one of its settings (the module of a list), and
  * fields of one `group` stand together under its name, folded away.
+ *
+ * Beside the canvas, where there is no structure, the panel also says where the
+ * selected node sits and selects what is around it, lays the settings of the
+ * layout out as switches, arranges the columns of a section, and copies and
+ * deletes a section or a block.
  */
 const props = defineProps({
     tree: { type: [Object, Array, String], default: null },
@@ -31,12 +37,14 @@ const props = defineProps({
     screenFields: { type: Object, required: true },
     typeLabel: { type: Function, required: true },
     maxBlocks: { type: Number, required: true },
+    maxSections: { type: Number, required: true },
+    canvas: { type: Boolean, default: false },
     // What the server said about the selected node.
     problem: { type: String, default: null },
     disabled: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['set', 'set-screen', 'move'])
+const emit = defineEmits(['set', 'set-screen', 'move', 'select', 'step', 'copy', 'remove', 'arrange'])
 
 const found = computed(() => (props.selected ? locate(props.tree, props.selected) : null))
 const type = computed(() => props.types.find((item) => item.type === found.value?.node.type))
@@ -91,6 +99,50 @@ const title = computed(() => {
     return t(`fields.layout.places.${at.kind}`, place)
 })
 
+/** What is around the selected node, outermost first. */
+const around = computed(() => {
+    const at = found.value
+    if (!props.canvas || !at || at.kind === 'section') return []
+
+    return [
+        { id: at.section.id, label: t('fields.layout.section', { section: at.s + 1 }) },
+        ...(at.kind === 'block' ? [{ id: at.column.id, label: t('fields.layout.column', { column: at.c + 1 }) }] : []),
+    ]
+})
+
+/** The arrangements of columns for the selected section, and the one it has. */
+const row = computed(() => {
+    const at = found.value
+    if (!props.canvas || at?.kind !== 'section') return null
+
+    const spans = columnsOf(at.section).map((column) => object(column.settings).span ?? 12).join()
+
+    return {
+        current: Object.keys(ROWS).find((name) => ROWS[name].join() === spans) ?? '',
+        field: {
+            name: `layout-${at.node.id}-columns`,
+            label: t('builder.panel.columns'),
+            disabled: props.disabled,
+            options: Object.entries(ROWS).map(([value, bars]) => ({
+                value,
+                bars,
+                label: t(`builder.panel.rows.${value}`),
+                disabled: merged(at.section, bars.length).length > props.maxBlocks,
+            })),
+        },
+    }
+})
+
+/** Whether there is room for a copy of the selected node beside it. */
+const roomForCopy = computed(() => (found.value?.kind === 'section'
+    ? sectionsOf(props.tree).length < props.maxSections
+    : blocksOf(found.value?.column).length < props.maxBlocks))
+
+const acted = computed(() => props.canvas && !props.disabled && (found.value?.kind === 'section' || found.value?.kind === 'block'))
+
+/** A short list of the layout's own is chosen with one press beside the canvas. */
+const switched = (field) => props.canvas && found.value.kind !== 'block' && field.type === 'select'
+
 /** Every column a block can go to. */
 const places = computed(() => sectionsOf(props.tree).flatMap((section, s) => columnsOf(section).map((column, c) => ({
     id: column.id,
@@ -105,6 +157,13 @@ watch(() => [props.selected, found.value?.column?.id], () => { chosen.value = fo
 
 <template>
     <section :aria-label="t('builder.settings')" dusk="layout-panel">
+        <nav v-if="around.length" class="mb-1 flex flex-wrap items-center gap-1 text-sm text-muted" :aria-label="t('builder.panel.path')" dusk="layout-path">
+            <template v-for="one in around" :key="one.id">
+                <button type="button" class="rounded px-1 font-medium text-fg underline underline-offset-2 hover:bg-hover focus:outline-none focus:ring-2 focus:ring-focus" @click="emit('select', one.id)">{{ one.label }}</button>
+                <span aria-hidden="true">›</span>
+            </template>
+        </nav>
+
         <h2 class="text-sm font-semibold text-fg" dusk="layout-panel-title">{{ title }}</h2>
 
         <p v-if="!found" class="mt-2 text-sm text-muted">{{ t('builder.nothing_selected') }}</p>
@@ -118,11 +177,21 @@ watch(() => [props.selected, found.value?.column?.id], () => { chosen.value = fo
 
             <!-- Keyed by the node: an editor of text starts anew for each. -->
             <div :key="found.node.id" class="mt-3 flex flex-col gap-5">
+                <div v-if="row" dusk="layout-columns">
+                    <Choices
+                        :field="row.field"
+                        :model-value="row.current"
+                        @update:model-value="emit('arrange', { id: found.node.id, spans: ROWS[$event] })"
+                    />
+                    <p class="mt-1 text-sm text-muted">{{ t('builder.panel.columns_hint') }}</p>
+                </div>
+
                 <ScreenSettings
                     v-if="narrow && perScreen.length"
                     :node="found.node"
                     :screen="screen"
                     :fields="perScreen"
+                    :canvas="canvas"
                     :disabled="disabled"
                     @set="emit('set-screen', $event)"
                 />
@@ -141,7 +210,14 @@ watch(() => [props.selected, found.value?.column?.id], () => { chosen.value = fo
                             {{ group.set ? `${group.name} (${group.set})` : group.name }}
                         </summary>
                         <div v-for="entry in group.entries" :key="entry.key" :dusk="`layout-setting-${entry.setting}`">
+                            <Choices
+                                v-if="switched(entry.field)"
+                                :field="entry.field"
+                                :model-value="entry.value"
+                                @update:model-value="emit('set', { id: found.node.id, name: entry.setting, value: $event })"
+                            />
                             <FormField
+                                v-else
                                 :field="entry.field"
                                 :model-value="entry.value"
                                 :errors="noErrors"
@@ -156,6 +232,7 @@ watch(() => [props.selected, found.value?.column?.id], () => { chosen.value = fo
                     :node="found.node"
                     :screen="screen"
                     :fields="perScreen"
+                    :canvas="canvas"
                     :disabled="disabled"
                     @set="emit('set-screen', $event)"
                 />
@@ -171,6 +248,24 @@ watch(() => [props.selected, found.value?.column?.id], () => { chosen.value = fo
                         {{ t('builder.move') }}
                     </button>
                 </div>
+            </div>
+
+            <div v-if="acted" role="group" class="mt-5 flex flex-wrap gap-2 border-t border-line pt-3" :aria-label="t('builder.panel.actions')" dusk="layout-actions">
+                <!-- A block steps up and down with the buttons above the page. -->
+                <template v-if="found.kind === 'section'">
+                    <button type="button" :class="SMALL_BUTTON" :disabled="found.s === 0" :data-control="`up:${found.node.id}`" dusk="panel-up" @click="emit('step', { id: found.node.id, by: -1 })">
+                        <span aria-hidden="true">↑</span> {{ t('fields.layout.move_up') }}
+                    </button>
+                    <button type="button" :class="SMALL_BUTTON" :disabled="found.s === sectionsOf(tree).length - 1" :data-control="`down:${found.node.id}`" dusk="panel-down" @click="emit('step', { id: found.node.id, by: 1 })">
+                        <span aria-hidden="true">↓</span> {{ t('fields.layout.move_down') }}
+                    </button>
+                </template>
+                <button type="button" :class="SMALL_BUTTON" :disabled="!roomForCopy" dusk="panel-copy" @click="emit('copy', found.node.id)">
+                    <span aria-hidden="true">⧉</span> {{ t('builder.panel.copy') }}
+                </button>
+                <button type="button" class="inline-flex items-center gap-1 rounded-md border border-danger bg-surface px-2.5 py-1.5 text-sm font-medium text-danger hover:bg-danger-soft focus:outline-none focus:ring-2 focus:ring-focus" dusk="panel-delete" @click="emit('remove', found.node.id)">
+                    <span aria-hidden="true">✕</span> {{ t('common.delete') }}
+                </button>
             </div>
         </template>
     </section>

@@ -102,6 +102,20 @@ return [
         'here' => 'Shu yerga qoʻyib yuboring',
         'dragging' => 'Sudrash: :name. Esc bekor qiladi.',
     ],
+    'panel' => [
+        'path' => 'Joylashuvi',
+        'columns' => 'Ustunlar',
+        'columns_hint' => 'Olib tashlangan ustunning bloklari qolgan oxirgi ustunga o‘tadi.',
+        'rows' => [
+            'one' => 'Bitta',
+            'two' => 'Ikkita teng',
+            'three' => 'Uchta teng',
+            'wide' => 'Keng va tor',
+            'narrow' => 'Tor va keng',
+        ],
+        'actions' => 'Amallar',
+        'copy' => 'Nusxalash',
+    ],
     'preview' => [
         'title' => 'Oldindan koʻrish',
         'updating' => 'Yangilanmoqda…',
@@ -158,6 +172,8 @@ return [
         'removed' => 'Oʻchirildi: :place',
         'template' => 'Shablon qoʻshildi: :place',
         'section' => 'Seksiya qoʻshildi: :place',
+        'copied' => 'Nusxalandi: :place',
+        'columns' => 'Ustunlar o‘zgartirildi: :place',
     ],
     'count' => [
         'sections' => ':count ta seksiya',

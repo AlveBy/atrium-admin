@@ -102,6 +102,20 @@ return [
         'here' => '在此松开',
         'dragging' => '正在拖动：:name。按 Esc 取消。',
     ],
+    'panel' => [
+        'path' => '当前位置',
+        'columns' => '列',
+        'columns_hint' => '被移除列中的区块会移到保留的最后一列。',
+        'rows' => [
+            'one' => '一列',
+            'two' => '两列等宽',
+            'three' => '三列等宽',
+            'wide' => '左宽右窄',
+            'narrow' => '左窄右宽',
+        ],
+        'actions' => '操作',
+        'copy' => '复制',
+    ],
     'preview' => [
         'title' => '预览',
         'updating' => '正在更新…',
@@ -158,6 +172,8 @@ return [
         'removed' => '已删除：:place',
         'template' => '已添加模板：:place',
         'section' => '已添加分区：:place',
+        'copied' => '已复制：:place',
+        'columns' => '已更改列：:place',
     ],
     'count' => [
         'sections' => ':count 个分区',
