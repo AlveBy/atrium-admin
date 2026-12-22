@@ -150,6 +150,7 @@ let stop = null
 const library = ref(false)
 // Whether the address of a link is being asked for: the writing waits for it.
 let asking = false
+let asked = 0
 // Whether the shelf of block types is open, and the drag in progress.
 const shelf = ref(false)
 const dragging = ref('')
@@ -390,7 +391,9 @@ function askLink() {
     asking = true
     const url = window.prompt(t('fields.editor.link_prompt'), link?.getAttribute('href') ?? '')?.trim()
     editedEl.focus()
-    asking = false
+    // The browser may tell the writing it lost the focus only after the question is closed.
+    clearTimeout(asked)
+    asked = setTimeout(() => { asking = false }, 500)
 
     if (link && range.collapsed) {
         range.selectNodeContents(link)
