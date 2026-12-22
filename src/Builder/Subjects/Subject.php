@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Atrium\Admin\Builder\Subjects;
 
 use Atrium\Admin\Contracts\Administrable;
+use Atrium\Admin\Fields\Field;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -24,6 +25,9 @@ use Illuminate\Database\Eloquent\Model;
  */
 interface Subject
 {
+    /** The field of the module's form this edits, for the editor to describe it. */
+    public function field(): Field;
+
     /** The name a draft and a version hold the value under. */
     public function name(): string;
 

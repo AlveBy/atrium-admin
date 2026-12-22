@@ -10,12 +10,16 @@ declare(strict_types=1);
 namespace Atrium\Admin\Tests\Feature;
 
 use Atrium\Admin\Builder\Layout;
+use Atrium\Admin\Fields\FormBuilderField;
 use Atrium\Admin\History\Revisions;
 use Atrium\Admin\Http\Controllers\BuilderController;
+use Atrium\Admin\Models\AdminRole;
+use Atrium\Admin\Models\AdminUser;
 use Atrium\Admin\Tests\Fixtures\Billboard;
 use Atrium\Admin\Tests\Fixtures\Questionnaire;
 use Atrium\Admin\Tests\TestCase;
 use Illuminate\Testing\TestResponse;
+use Inertia\Testing\AssertableInertia;
 
 /**
  * The editor's steps on the fields of a form: a list of fields and the texts
@@ -278,14 +282,98 @@ final class FormEditorStepsTest extends TestCase
         $this->getJson($this->url($record, '/usage'))->assertOk()->assertExactJson(['places' => [['title' => 'On Poll', 'url' => 'http://localhost/admin/pages/1/edit', 'where' => 'A block']]]);
     }
 
-    public function test_the_fields_of_a_form_have_no_screen_yet_and_the_blocks_of_a_page_have_no_places(): void
+    public function test_the_form_editor_opens_with_what_is_published_and_where_the_form_stands(): void
     {
         $record = $this->questionnaire();
-        $page = Billboard::query()->create(['name' => 'Summer', 'active' => true, 'layout' => ['version' => 1, 'sections' => []]]);
+        $url = fn (string $path): string => url($this->url($record, $path));
 
-        $this->get($this->url($record))->assertNotFound();
+        $this->get($this->url($record))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Admin/Builder/FormEditor', false)
+            ->where('title', 'Poll')
+            ->where('recordId', $record->id)
+            ->where('field.name', 'builder')
+            ->where('field.label', 'Questions')
+            ->where('tree', $this->held($record))
+            ->where('published', $this->held($record))
+            ->where('draft', null)
+            ->where('urls.usage', $url('/usage'))
+            ->where('urls.publish', $url('/publish')));
+    }
+
+    private function editorsOffered(array $fields): void
+    {
+        $record = $this->questionnaire();
+        // The number is the database's: MySQL and PostgreSQL count on past a rolled back test.
+        $expected = [];
+
+        foreach ($fields as $field) {
+            $expected[$field] = route('admin.questionnaires.builder', ['id' => $record->id, 'field' => $field]);
+        }
+
+        $this->get("/admin/questionnaires/{$record->id}/edit")->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('editors', $expected)->where('builders', []));
+    }
+
+    public function test_the_edit_screen_links_to_the_form_editor_of_the_fields(): void
+    {
+        $this->editorsOffered(['builder']);
+    }
+
+    public function test_the_edit_screen_has_no_link_to_fields_the_form_does_not_let_change(): void
+    {
+        Questionnaire::$editable = false;
+
+        $this->editorsOffered([]);
+    }
+
+    public function test_the_edit_screen_has_no_link_for_who_may_only_view(): void
+    {
+        $viewer = AdminUser::query()->create(['name' => 'Viewer', 'email' => 'viewer@example.com', 'password' => 'secret-password', 'is_active' => true]);
+        $viewer->roles()->attach(AdminRole::query()->create(['name' => 'Viewers', 'permissions' => ['questionnaires.view']]));
+        $this->actingAs($viewer->fresh(), 'admin');
+
+        $this->editorsOffered([]);
+    }
+
+    public function test_each_form_field_that_may_be_changed_has_its_own_editor_link(): void
+    {
+        $fields = [
+            ...Questionnaire::getAdministrationFields(),
+            FormBuilderField::make('second'),
+            FormBuilderField::make('locked')->readonly(),
+        ];
+        $editor = static fn (string $field): string => route('admin.questionnaires.builder', ['id' => 5, 'field' => $field]);
+
+        $this->assertSame(['builder' => $editor('builder'), 'second' => $editor('second')], BuilderController::editorsFor('admin.questionnaires', 5, $fields));
+    }
+
+    public function test_a_module_without_the_editor_s_routes_gets_no_form_editor_links(): void
+    {
+        $fields = Questionnaire::getAdministrationFields();
+
+        $this->assertSame([], BuilderController::editorsFor('admin.nothing', 5, $fields));
+        $this->assertSame(['builder' => route('admin.questionnaires.builder', ['id' => 5, 'field' => 'builder'])], BuilderController::editorsFor('admin.questionnaires', 5, $fields));
+    }
+
+    public function test_the_blocks_of_a_page_have_no_places(): void
+    {
+        $page = Billboard::query()->create(['name' => 'Summer', 'active' => true, 'layout' => ['version' => 1, 'sections' => []]]);
+        $record = $this->questionnaire();
+
         $this->getJson("/admin/billboards/{$page->id}/builder/layout/usage")->assertNotFound();
         $this->getJson($this->url($record, '/usage', 'name'))->assertNotFound();
+        $this->get("/admin/billboards/{$page->id}/builder/layout")->assertInertia(fn (AssertableInertia $screen) => $screen->component('Admin/Builder/Editor', false)->where('urls.usage', null));
+    }
+
+    public function test_a_mark_the_list_of_fields_makes_is_not_written_with_the_field(): void
+    {
+        $record = $this->questionnaire();
+        $value = self::value([self::question('one', ['_key' => 'f1x1', 'key' => 'k1'])]);
+
+        $this->send('postJson', $record, '/publish', $value)->assertOk();
+
+        // MySQL keeps the keys of a JSON column in its own order.
+        $this->assertEquals([self::question('one')], $record->fresh()->builder);
     }
 
     public function test_a_list_of_questions_the_form_does_not_let_change_is_not_edited(): void

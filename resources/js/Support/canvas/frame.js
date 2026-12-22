@@ -56,10 +56,12 @@ export const MARKS = `
 
 /**
  * The frame's state: `url` takes the draft to be drawn as `body()` says,
- * `screen()` is the screen shown. Draws once mounted; `schedule()` draws
+ * `screen()` is the screen shown. With `fit` ({ min, max }) the page is as
+ * wide as the room there is, within those widths, and is not scaled down: a
+ * form is read at its own size. Draws once mounted; `schedule()` draws
  * again a moment after the last change, keeping the frame's scroll.
  */
-export function useFrame({ url, body, screen }) {
+export function useFrame({ url, body, screen, fit = null }) {
     const box = ref(null)
     const frame = ref(null)
     const html = ref('')
@@ -67,7 +69,11 @@ export function useFrame({ url, body, screen }) {
     const error = ref('')
     const width = ref(PAGES.desktop)
 
-    const wide = computed(() => (screen() === 'desktop' ? Math.max(width.value, PAGES.desktop) : PAGES[screen()]))
+    const wide = computed(() => {
+        if (fit) return Math.min(fit.max, Math.max(fit.min, width.value))
+
+        return screen() === 'desktop' ? Math.max(width.value, PAGES.desktop) : PAGES[screen()]
+    })
     const scale = computed(() => Math.min(1, width.value / wide.value))
     const size = computed(() => ({
         width: `${wide.value}px`,
@@ -144,5 +150,5 @@ export function useFrame({ url, body, screen }) {
         observer?.disconnect()
     })
 
-    return { box, frame, html, state, error, scale, size, draw, schedule, restoreScroll }
+    return { box, frame, html, state, error, scale, size, wide, draw, schedule, restoreScroll }
 }

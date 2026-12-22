@@ -12,6 +12,7 @@ namespace Atrium\Admin\Builder\Subjects;
 use Atrium\Admin\Builder\Layout;
 use Atrium\Admin\Builder\LayoutValidator;
 use Atrium\Admin\Contracts\Administrable;
+use Atrium\Admin\Fields\Field;
 use Atrium\Admin\Fields\LayoutField;
 use Illuminate\Database\Eloquent\Model;
 
@@ -22,7 +23,7 @@ final readonly class LayoutSubject implements Subject
 {
     public function __construct(private LayoutField $layout) {}
 
-    public function layout(): LayoutField
+    public function field(): Field
     {
         return $this->layout;
     }

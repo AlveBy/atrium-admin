@@ -338,6 +338,7 @@ final class PageEditorTest extends TestCase
                 'draft' => $url('/draft'),
                 'discard' => $url('/draft'),
                 'publish' => $url('/publish'),
+                'usage' => null,
             ]));
     }
 

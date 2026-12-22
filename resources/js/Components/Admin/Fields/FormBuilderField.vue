@@ -4,8 +4,8 @@
  * Copyright (c) 2026 AlveBy. Licensed under the MIT License, see LICENSE.
  */
 
-import { computed, inject, onMounted, ref, watch } from 'vue'
-import { usePage } from '@inertiajs/vue3'
+import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
+import { Link, usePage } from '@inertiajs/vue3'
 import { t } from '@atrium/Support/i18n'
 
 /*
@@ -21,6 +21,14 @@ import { t } from '@atrium/Support/i18n'
  *
  * With `dynamic` (the module's choices and texts) a list or radio buttons may
  * depend on one above them and take their options from elsewhere.
+ *
+ * In the form editor the list is the panel of the form: `selected` (the mark
+ * of a field in the page: its number, or its key) opens that field's card,
+ * `preview` leaves out the preview the page itself shows, and `select` says
+ * which card was opened. The form's own page has a link to the editor.
+ * With `only` the list shows nothing but the card of the field selected,
+ * with the buttons to move and delete it, and one menu to add a field with:
+ * the editor's form view, where the rows are the form itself.
  */
 const props = defineProps({
     modelValue: { type: Array, default: () => [] },
@@ -35,9 +43,16 @@ const props = defineProps({
     required: { type: Boolean, default: false },
     disabled: { type: Boolean, default: false },
     error: { type: String, default: null },
+    selected: { type: String, default: null },
+    preview: { type: Boolean, default: true },
+    only: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['update:modelValue'])
+const emit = defineEmits(['update:modelValue', 'select'])
+
+// Where the form editor of each form field of the record is.
+const editors = inject('editors', ref({}))
+const editor = computed(() => editors.value?.[props.name] ?? null)
 
 const page = usePage()
 const languages = computed(() => page.props.contentLocales || [])
@@ -50,10 +65,13 @@ const multilingual = computed(() => languages.value.length > 1)
 const items = computed(() => Array.isArray(props.modelValue) ? props.modelValue : [])
 const canAdd = computed(() => !props.disabled && items.value.length < props.maxItems)
 const open = ref(null)
+const markOf = (item) => String(item.id ?? item._key)
 const dragging = ref(null)
 const dropAt = ref(null)
 const device = ref('desktop')
 let lastKey = 0
+// A draft keeps the keys of the fields: those of another visit must not repeat in this one.
+const salt = Math.random().toString(36).slice(2, 6)
 
 /** Widths offered as buttons; any other is in the list beside them. */
 const presets = computed(() => [
@@ -65,6 +83,12 @@ const presets = computed(() => [
 
 const lengthTypes = ['text', 'email', 'tel', 'textarea']
 
+/** Opens the card of a field, or puts it away when it is open; the editor is told which. */
+function toggle(item) {
+    open.value = open.value === item._key ? null : item._key
+    emit('select', open.value === null ? null : markOf(item))
+}
+
 function copy(list) {
     return JSON.parse(JSON.stringify(list))
 }
@@ -72,7 +96,7 @@ function copy(list) {
 function keyed(list) {
     for (const item of list) {
         if (item._key === undefined) {
-            item._key = `f${++lastKey}`
+            item._key = `f${salt}${++lastKey}`
         }
     }
     return list
@@ -157,7 +181,7 @@ function codeFrom(label, list, self) {
 
 function add(type) {
     if (!canAdd.value) return
-    const key = `f${++lastKey}`
+    const key = `f${salt}${++lastKey}`
     change((list) => {
         const label = props.types[type] || type
         list.push({
@@ -176,6 +200,16 @@ function add(type) {
         })
     })
     open.value = key
+    emit('select', key)
+}
+
+/** The type picked in the menu of types is added, and the menu is ready for the next. */
+function addFrom(event) {
+    const type = event.target.value
+
+    event.target.value = ''
+
+    if (type) add(type)
 }
 
 function find(list, key) {
@@ -213,7 +247,11 @@ function setNumber(key, field, value) {
 
 function remove(key) {
     change((list) => list.splice(list.findIndex((item) => item._key === key), 1))
-    if (open.value === key) open.value = null
+
+    if (open.value === key) {
+        open.value = null
+        emit('select', null)
+    }
 }
 
 function move(index, step) {
@@ -283,11 +321,24 @@ const giveKeys = () => {
 }
 onMounted(giveKeys)
 watch(items, giveKeys)
+
+// The editor chose a field in the page: its card opens, in sight.
+watch(() => props.selected, (mark) => {
+    const item = mark === null ? null : items.value.find((one) => markOf(one) === mark)
+
+    open.value = item?._key ?? null
+
+    if (item) {
+        nextTick(() => document.querySelector(`[data-builder-name="${CSS.escape(item.name)}"]`)?.scrollIntoView({ block: 'nearest' }))
+    }
+})
+
+defineExpose({ setText })
 </script>
 
 <template>
     <div class="form-builder" :data-builder="name" dusk="form-builder">
-        <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+        <div v-if="label || (multilingual && language)" class="flex flex-wrap items-baseline justify-between gap-2 mb-2">
             <span v-if="label" class="block text-sm font-medium text-fg">
                 {{ label }}
                 <span v-if="required" class="text-danger">*</span>
@@ -297,10 +348,24 @@ watch(items, giveKeys)
             </span>
         </div>
 
-        <div class="grid gap-6 xl:grid-cols-2">
+        <div v-if="editor" class="mb-4 flex flex-wrap items-center gap-3 rounded-md border border-field bg-surface-alt px-4 py-3" dusk="form-open-editor-bar">
+            <p class="text-sm text-fg">{{ t('builder.form.open_hint') }}</p>
+            <Link :href="editor" class="inline-flex items-center rounded-md bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:bg-accent-hover focus:outline-none focus:ring-2 focus:ring-focus focus:ring-offset-2" dusk="form-open-editor">
+                {{ t('builder.form.open') }}
+            </Link>
+        </div>
+
+        <div class="grid gap-6" :class="preview ? 'xl:grid-cols-2' : ''">
             <!-- The fields and their settings -->
             <section :aria-label="t('fields.form_builder.fields')">
-                <div v-if="canAdd" class="mb-3" role="group" :aria-label="t('fields.form_builder.add')">
+                <label v-if="canAdd && only" class="mb-3 block">
+                    <span class="sr-only">{{ t('builder.form.add') }}</span>
+                    <select :class="input" value="" dusk="builder-add-menu" @change="addFrom">
+                        <option value="">+ {{ t('builder.form.add') }}</option>
+                        <option v-for="(typeLabel, type) in types" :key="type" :value="type">{{ typeLabel }}</option>
+                    </select>
+                </label>
+                <div v-else-if="canAdd" class="mb-3" role="group" :aria-label="t('fields.form_builder.add')">
                     <p class="text-sm text-muted mb-2">{{ t('fields.form_builder.add') }}</p>
                     <div class="flex flex-wrap gap-2">
                         <button
@@ -322,6 +387,7 @@ watch(items, giveKeys)
                         v-for="(item, index) in items"
                         :key="item._key ?? index"
                         :dusk="`builder-item-${index}`"
+                        v-show="!only || open === item._key"
                         :data-builder-name="item.name"
                         @dragover="onDragOver($event, index)"
                     >
@@ -333,23 +399,24 @@ watch(items, giveKeys)
                                 dropAt === index + 1 && index === items.length - 1 ? 'border-b-4 border-b-accent' : '',
                                 dragging === item._key ? 'opacity-50' : '',
                             ]"
-                            :draggable="!disabled"
+                            :draggable="!disabled && !only"
                             @dragstart="onDragStart($event, item._key)"
                             @dragend="onDragEnd"
                         >
-                            <span class="cursor-grab select-none text-muted" :title="t('fields.form_builder.drag')" aria-hidden="true">⋮⋮</span>
-                            <button
-                                type="button"
+                            <span v-if="!only" class="cursor-grab select-none text-muted" :title="t('fields.form_builder.drag')" aria-hidden="true">⋮⋮</span>
+                            <component
+                                :is="only ? 'div' : 'button'"
+                                :type="only ? undefined : 'button'"
                                 class="flex-1 min-w-0 text-left"
-                                :aria-expanded="open === item._key ? 'true' : 'false'"
+                                :aria-expanded="only ? undefined : (open === item._key ? 'true' : 'false')"
                                 :dusk="`builder-toggle-${index}`"
-                                @click="open = open === item._key ? null : item._key"
+                                @click="only || toggle(item)"
                             >
                                 <span class="font-medium text-fg">{{ shown(item, 'label') || t('fields.form_builder.untitled') }}</span>
                                 <span v-if="item.required" class="text-danger" aria-hidden="true"> *</span>
                                 <span class="ml-2 text-sm text-muted">{{ types[item.type] || item.type }} · {{ t('fields.form_builder.columns', { count: Number(item.width) || columns, total: columns }) }}</span>
                                 <span v-if="problems[item._key ?? index]" class="block text-sm text-danger" :dusk="`builder-problem-${index}`">{{ problems[item._key ?? index] }}</span>
-                            </button>
+                            </component>
                             <div class="flex items-center gap-0.5 shrink-0">
                                 <button type="button" :class="smallButton" :disabled="disabled || index === 0" :title="t('fields.form_builder.move_up')" :aria-label="t('fields.form_builder.move_up')" :dusk="`builder-up-${index}`" @click="move(index, -1)">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7" /></svg>
@@ -363,7 +430,7 @@ watch(items, giveKeys)
                             </div>
                         </div>
 
-                        <div v-if="open === item._key" class="mt-1 mb-2 ml-6 grid gap-3 sm:grid-cols-2 rounded-md border border-line bg-surface-alt p-3" :dusk="`builder-settings-${index}`">
+                        <div v-if="open === item._key" class="mt-1 mb-2 grid gap-3 sm:grid-cols-2 rounded-md border border-line bg-surface-alt p-3" :class="only ? '' : 'ml-6'" :dusk="`builder-settings-${index}`">
                             <label class="block text-sm text-fg sm:col-span-2">
                                 {{ t('fields.form_builder.label') }}<span v-if="multilingual && language"> ({{ language.name }})</span>
                                 <input type="text" :class="input" :value="text(item, 'label')" :placeholder="locale !== defaultLocale ? text(item, 'label', defaultLocale) : ''" :disabled="disabled" maxlength="255" dusk="builder-label" @input="setText(item._key, 'label', $event.target.value)">
@@ -386,13 +453,16 @@ watch(items, giveKeys)
                                         v-for="preset in presets"
                                         :key="preset.width"
                                         type="button"
-                                        class="px-2.5 py-1 text-sm rounded-md border"
+                                        class="inline-flex items-center gap-1 px-2.5 py-1 text-sm rounded-md border"
                                         :class="Number(item.width) === preset.width ? 'border-accent bg-accent-soft text-accent-soft-fg font-medium' : 'border-field bg-surface text-fg hover:bg-hover'"
                                         :aria-pressed="Number(item.width) === preset.width ? 'true' : 'false'"
                                         :disabled="disabled"
                                         :dusk="`builder-width-${preset.width}`"
                                         @click="set(item._key, 'width', preset.width)"
-                                    >{{ preset.label }}</button>
+                                    >
+                                        <svg v-if="Number(item.width) === preset.width" class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7" /></svg>
+                                        {{ preset.label }}
+                                    </button>
                                     <select class="px-2 py-1 text-sm border border-field rounded-md bg-surface text-fg" :value="Number(item.width)" :disabled="disabled" :aria-label="t('fields.form_builder.width')" dusk="builder-width" @change="set(item._key, 'width', Number($event.target.value))">
                                         <option v-for="count in columns" :key="count" :value="count">{{ t('fields.form_builder.columns', { count, total: columns }) }}</option>
                                     </select>
@@ -461,7 +531,7 @@ watch(items, giveKeys)
             </section>
 
             <!-- How the site shows it -->
-            <section :aria-label="t('fields.form_builder.preview')" class="xl:sticky xl:top-4 self-start">
+            <section v-if="preview" :aria-label="t('fields.form_builder.preview')" class="xl:sticky xl:top-4 self-start">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
                     <p class="text-sm font-medium text-fg">{{ t('fields.form_builder.preview') }}</p>
                     <div class="inline-flex rounded-md border border-field overflow-hidden" role="group" :aria-label="t('fields.form_builder.device')">

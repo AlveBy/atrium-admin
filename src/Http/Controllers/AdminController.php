@@ -1365,6 +1365,10 @@ abstract class AdminController extends Controller
             'builders' => $this->abilities()[Permissions::UPDATE]
                 ? BuilderController::urlsFor($this->model::getAdminRouteName(), $id, $this->contextFields('edit'))
                 : [],
+            // The form editor of each form field, for those who may change the record.
+            'editors' => $this->abilities()[Permissions::UPDATE]
+                ? BuilderController::editorsFor($this->model::getAdminRouteName(), $id, $this->contextFields('edit'))
+                : [],
             // Blocks other modules draw on the record (atrium.ui.panels).
             'panels' => app(Panels::class)->for($item, $admin instanceof AdminUser ? $admin : null),
             ...$this->resourceProps(),

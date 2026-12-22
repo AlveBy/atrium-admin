@@ -19,7 +19,9 @@ import { t } from './i18n'
  * `props` hold the document (`tree`), what is published, the `base` it was
  * started from, the `draft`, the `versions` and the `urls` of the steps.
  * `ops` say what a document is: `same(a, b)`, `typed(before, after)` (the
- * words of a step in the history) and `locate(document, id)`. `selected` is
+ * words of a step in the history), `locate(document, id)` and, where a
+ * document taken from the server needs something added before the editor
+ * holds it, `prepare(document)`. `selected` is
  * the editor's ref of the chosen part, `listing` that of its list of versions,
  * `announce(way)` says an undo or redo.
  */
@@ -28,7 +30,7 @@ const METHODS = { draft: 'PUT', discard: 'DELETE', publish: 'POST' }
 const AFTER = 1000
 
 export function useDraft(props, { selected, listing, announce, ops }) {
-    const { same, typed, locate } = ops
+    const { same, typed, locate, prepare = (document) => document } = ops
 
     const tree = ref(props.tree)
     // The tree as it is kept: the draft, or what is published.
@@ -98,7 +100,7 @@ export function useDraft(props, { selected, listing, announce, ops }) {
 
     /** Opens a tree in the editor; what was selected stays so if it is there. */
     function open(next) {
-        tree.value = next
+        tree.value = prepare(next)
 
         if (selected.value && !locate(next, selected.value)) {
             selected.value = null

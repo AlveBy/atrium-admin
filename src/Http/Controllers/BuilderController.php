@@ -84,24 +84,44 @@ final class BuilderController extends Controller
         return $urls;
     }
 
+    /**
+     * Where the form editor of each form field of a record is, for its edit
+     * form; the form's own fields stay there too, as the second view of them.
+     *
+     * @param  array<int,Field>  $fields  those of the form
+     * @return array<string,string> field name => address
+     */
+    public static function editorsFor(string $routeName, int $id, array $fields): array
+    {
+        if (! Route::has("{$routeName}.builder")) {
+            return [];
+        }
+
+        $urls = [];
+
+        foreach ($fields as $field) {
+            if ($field instanceof FormBuilderField && $field->isEditable()) {
+                $urls[$field->getName()] = route("{$routeName}.builder", ['id' => $id, 'field' => $field->getName()]);
+            }
+        }
+
+        return $urls;
+    }
+
     public function show(int $id, string $field, string $module): Response
     {
         [$record, $subject] = $this->target($module, $id, $field);
 
-        // The form's fields have no screen of their own yet.
-        abort_unless($subject instanceof LayoutSubject, 404);
-
-        $layout = $subject->layout();
         $published = $subject->published($record);
         $draft = $this->revisions->draft($record, $field);
         $url = static fn (string $step): string => route("admin.{$module}.builder.{$step}", ['id' => $id, 'field' => $field]);
 
-        return Inertia::render('Admin/Builder/Editor', [
+        return Inertia::render($subject instanceof LayoutSubject ? 'Admin/Builder/Editor' : 'Admin/Builder/FormEditor', [
             'title' => ActivityLog::titleOf($record),
             'adminLabel' => $this->resources->label($module),
             'routeName' => "admin.{$module}",
             'recordId' => $id,
-            'field' => $layout->toArray(),
+            'field' => $subject->field()->toArray(),
             // What the editor opens with: the draft, when there is one.
             'tree' => $draft === null ? $published : $draft->values[$field],
             'published' => $published,
@@ -116,6 +136,8 @@ final class BuilderController extends Controller
                 'draft' => $url('draft'),
                 'discard' => $url('discard'),
                 'publish' => $url('publish'),
+                // Where else the form stands on the site, for a form.
+                'usage' => $subject instanceof FormSubject ? $url('usage') : null,
             ],
         ]);
     }

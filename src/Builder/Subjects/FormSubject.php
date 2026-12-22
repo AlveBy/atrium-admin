@@ -11,6 +11,7 @@ namespace Atrium\Admin\Builder\Subjects;
 
 use Atrium\Admin\Builder\Layout;
 use Atrium\Admin\Contracts\Administrable;
+use Atrium\Admin\Fields\Field;
 use Atrium\Admin\Fields\FormBuilderField;
 use Atrium\Admin\Transfer\RecordWriter;
 use Illuminate\Database\Eloquent\Model;
@@ -26,11 +27,17 @@ use Illuminate\Validation\ValidationException;
  *
  * which is also what the module's form is given when it is published. A field
  * that is not in the database yet has no `id`; it may have a `key` instead,
- * which only the editor and its preview use.
+ * which only the editor and its preview use (the form's own list of fields
+ * marks its items `_key`; both are left out when the value is written).
  */
 final readonly class FormSubject implements Subject
 {
     public function __construct(private FormBuilderField $builder) {}
+
+    public function field(): Field
+    {
+        return $this->builder;
+    }
 
     public function builder(): FormBuilderField
     {
@@ -92,7 +99,7 @@ final readonly class FormSubject implements Subject
         }
 
         // The editor's own mark of a field not saved yet is not the module's.
-        $written[$this->name()] = array_map(static fn (array $item): array => Arr::except($item, ['key']), $written[$this->name()]);
+        $written[$this->name()] = array_map(static fn (array $item): array => Arr::except($item, ['key', '_key']), $written[$this->name()]);
 
         return $written;
     }

@@ -44,6 +44,8 @@ const props = defineProps({
     historyUrl: { type: String, default: null },
     // The page editor of each layout field: field name => address.
     builders: { type: [Object, Array], default: () => ({}) },
+    // Where the form editor of each form field of the record is.
+    editors: { type: [Object, Array], default: () => ({}) },
 })
 
 // A server action that asks first waits here for the answer.
@@ -87,6 +89,7 @@ const formData = computed(() => ({
 }))
 provide('formData', formData)
 provide('builders', computed(() => props.builders))
+provide('editors', computed(() => props.editors))
 // The module key the AI buttons send (alveby/atrium-ai).
 provide('aiModule', props.routeName?.replace(/^admin\./, '') || null)
 
