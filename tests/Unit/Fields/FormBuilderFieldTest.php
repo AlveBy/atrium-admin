@@ -11,6 +11,7 @@ namespace Atrium\Admin\Tests\Unit\Fields;
 
 use Atrium\Admin\Fields\FormBuilderField;
 use Closure;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Validator;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -295,6 +296,111 @@ final class FormBuilderFieldTest extends FieldTestCase
                 $this->assertStringStartsNotWith('atrium::', __("atrium::fields.form_builder.{$key}"), "{$locale}: {$key}");
             }
         }
+    }
+
+    public function test_the_columns_that_stand_beside_the_fields_are_lists_of_names(): void
+    {
+        $field = $this->builder();
+
+        $this->assertSame([], $field->alongsideColumns());
+        $this->assertSame([], $field->checkedWithNames());
+
+        $field->alongside([4 => 'caption', 9 => 'thanks'])->checkedWith([2 => 'target']);
+
+        $this->assertSame(['caption', 'thanks'], $field->alongsideColumns());
+        $this->assertSame(['target'], $field->checkedWithNames());
+    }
+
+    public function test_a_field_that_is_not_filled_in_yet_is_good_enough_for_a_draft(): void
+    {
+        $unfinished = ['id' => null, 'key' => null, 'name' => null, 'type' => null, 'required' => null, 'width' => null, 'min' => null, 'max' => null,
+            'label' => null, 'hint' => ['en' => null], 'placeholder' => [], 'options' => ['en' => null]];
+        $field = $this->builder()->alongside(['caption']);
+
+        foreach ([[], [$unfinished], [['key' => 'new-1']], [['id' => 3, 'name' => 'a_b', 'type' => 'select', 'required' => true, 'width' => 12, 'min' => 1, 'max' => 5, 'label' => ['en' => 'A']]]] as $items) {
+            $this->assertSame([], $this->draftErrors(['builder' => $items, 'caption' => ['en' => null]], $field));
+        }
+
+        $this->assertSame([], $this->draftErrors(['builder' => [], 'caption' => []], $field));
+    }
+
+    /**
+     * What a draft is refused for, and the setting that says so.
+     *
+     * @return array<string,array{array<string,mixed>,string}>
+     */
+    public static function unsoundDrafts(): array
+    {
+        $item = static fn (array $with): array => ['builder' => [$with], 'caption' => []];
+
+        return [
+            'no list' => [['caption' => []], 'builder'],
+            'a list that is none' => [['builder' => 'x', 'caption' => []], 'builder'],
+            'a field that is none' => [['builder' => ['x'], 'caption' => []], 'builder.0'],
+            'an id that is not a number' => [$item(['id' => 'x']), 'builder.0.id'],
+            'a key with a space' => [$item(['key' => 'a b']), 'builder.0.key'],
+            'a key too long' => [$item(['key' => str_repeat('k', 41)]), 'builder.0.key'],
+            'a key that is no text' => [$item(['key' => ['k']]), 'builder.0.key'],
+            'a name that is no text' => [$item(['name' => ['n']]), 'builder.0.name'],
+            'a name too long' => [$item(['name' => str_repeat('n', 101)]), 'builder.0.name'],
+            'a type that is not offered' => [$item(['type' => 'file']), 'builder.0.type'],
+            'a required that is no switch' => [$item(['required' => 'maybe']), 'builder.0.required'],
+            'a width of none' => [$item(['width' => 0]), 'builder.0.width'],
+            'a width off the grid' => [$item(['width' => 13]), 'builder.0.width'],
+            'a width that is no number' => [$item(['width' => 'wide']), 'builder.0.width'],
+            'a minimum that is no number' => [$item(['min' => 'x']), 'builder.0.min'],
+            'a maximum that is no number' => [$item(['max' => 'x']), 'builder.0.max'],
+            'a label that is no list of texts' => [$item(['label' => 'x']), 'builder.0.label'],
+            'a label in a language that is no text' => [$item(['label' => ['en' => ['x']]]), 'builder.0.label.en'],
+            'a label too long' => [$item(['label' => ['en' => str_repeat('x', 256)]]), 'builder.0.label.en'],
+            'a hint too long' => [$item(['hint' => ['en' => str_repeat('x', 501)]]), 'builder.0.hint.en'],
+            'a placeholder too long' => [$item(['placeholder' => ['en' => str_repeat('x', 256)]]), 'builder.0.placeholder.en'],
+            'options too long' => [$item(['options' => ['en' => str_repeat('x', 5001)]]), 'builder.0.options.en'],
+            'no text beside the fields' => [['builder' => []], 'caption'],
+            'a text beside the fields that is no list' => [['builder' => [], 'caption' => 'x'], 'caption'],
+            'a text beside the fields that is no text' => [['builder' => [], 'caption' => ['en' => ['x']]], 'caption.en'],
+            'a text beside the fields too long' => [['builder' => [], 'caption' => ['en' => str_repeat('x', 65536)]], 'caption.en'],
+        ];
+    }
+
+    /**
+     * @param  array<string,mixed>  $data
+     */
+    #[DataProvider('unsoundDrafts')]
+    public function test_a_draft_that_is_unsound_is_refused_at_the_setting(array $data, string $setting): void
+    {
+        $this->assertSame([$setting], $this->draftErrors($data, $this->builder()->alongside(['caption'])));
+    }
+
+    public function test_a_draft_holds_as_many_fields_as_the_form_does(): void
+    {
+        $field = $this->builder()->maxItems(2);
+        $items = fn (int $count): array => ['builder' => array_fill(0, $count, ['name' => 'a'])];
+
+        $this->assertSame([], $this->draftErrors($items(2), $field));
+        $this->assertSame(['builder'], $this->draftErrors($items(3), $field));
+    }
+
+    public function test_the_places_of_a_record_are_what_the_module_finds_as_a_list(): void
+    {
+        $record = new class extends Model {};
+        $field = $this->builder();
+
+        $this->assertSame([], $field->placesOf($record));
+
+        $place = ['title' => 'A', 'url' => 'http://localhost/a', 'where' => 'W'];
+        $field->usedIn(static fn (Model $found): array => [5 => $place]);
+
+        $this->assertSame([$place], $field->placesOf($record));
+    }
+
+    /**
+     * @param  array<string,mixed>  $data
+     * @return array<int,string>
+     */
+    private function draftErrors(array $data, FormBuilderField $field): array
+    {
+        return Validator::make($data, $field->draftRules())->errors()->keys();
     }
 
     private function builder(): FormBuilderField

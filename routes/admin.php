@@ -182,7 +182,7 @@ Route::prefix(config('atrium.prefix', 'admin'))
                     Route::post("{$key}/{id}/history/{revision}", [HistoryController::class, 'revert'])->defaults('module', $key)->whereNumber(['id', 'revision'])->name("admin.{$key}.revert");
                 }
 
-                // The page editor of a record's layout field: the screen, the preview, the draft and publishing.
+                // The editor of a record's layout field or form fields: the screen, the preview, the draft and publishing.
                 foreach ([
                     'builder' => ['get', '', 'show'],
                     'builder.preview' => ['post', '/preview', 'preview'],
@@ -190,6 +190,7 @@ Route::prefix(config('atrium.prefix', 'admin'))
                     'builder.discard' => ['delete', '/draft', 'discard'],
                     'builder.publish' => ['post', '/publish', 'publish'],
                     'builder.version' => ['get', '/versions/{revision}', 'version'],
+                    'builder.usage' => ['get', '/usage', 'usage'],
                 ] as $name => [$method, $path, $action]) {
                     Route::match([$method], "{$key}/{id}/builder/{field}{$path}", [BuilderController::class, $action])
                         ->defaults('module', $key)->whereNumber(['id', 'revision'])->where('field', '[A-Za-z0-9_]+')->name("admin.{$key}.{$name}");

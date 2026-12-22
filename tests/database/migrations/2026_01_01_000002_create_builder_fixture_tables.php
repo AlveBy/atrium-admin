@@ -25,6 +25,16 @@ return new class extends Migration
             $table->timestamps();
         });
 
+        Schema::create('questionnaires', function (Blueprint $table): void {
+            $table->id();
+            $table->string('name');
+            $table->json('builder')->nullable();
+            $table->json('caption')->nullable();
+            $table->json('thanks')->nullable();
+            $table->string('must_have')->nullable();
+            $table->timestamps();
+        });
+
         Schema::create('billboards', function (Blueprint $table): void {
             $table->id();
             $table->string('name');
@@ -39,6 +49,7 @@ return new class extends Migration
 
     public function down(): void
     {
+        Schema::dropIfExists('questionnaires');
         Schema::dropIfExists('billboards');
         Schema::dropIfExists('landings');
     }

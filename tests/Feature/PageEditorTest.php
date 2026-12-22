@@ -1019,7 +1019,7 @@ final class PageEditorTest extends TestCase
     {
         $actions = $this->assertRouteActionsArePublic();
 
-        foreach (['show', 'preview', 'draft', 'discard', 'publish', 'version'] as $action) {
+        foreach (['show', 'preview', 'draft', 'discard', 'publish', 'version', 'usage'] as $action) {
             $this->assertArrayHasKey(BuilderController::class.'::'.$action, $actions);
         }
     }

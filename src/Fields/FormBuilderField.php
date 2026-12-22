@@ -11,6 +11,7 @@ namespace Atrium\Admin\Fields;
 
 use Atrium\Admin\Support\ContentLanguages;
 use Closure;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Validator;
 
 /**
@@ -56,6 +57,14 @@ class FormBuilderField extends Field
 
     protected ?Closure $dynamicOptions = null;
 
+    /** @var array<int,string> */
+    protected array $alongside = [];
+
+    /** @var array<int,string> */
+    protected array $checkedWith = [];
+
+    protected ?Closure $usedIn = null;
+
     public function getType(): string
     {
         return 'formBuilder';
@@ -99,6 +108,113 @@ class FormBuilderField extends Field
         $this->dynamicOptions = $settings;
 
         return $this;
+    }
+
+    /**
+     * Columns of the record that stand on the form itself and are edited with
+     * its fields: the button's text, the message after sending. The editor's
+     * draft holds them with the fields, and publishing saves them together.
+     * Each one is a translatable column: a text per content language.
+     *
+     * @param  array<int,string>  $columns
+     */
+    public function alongside(array $columns): static
+    {
+        $this->alongside = array_values($columns);
+
+        return $this;
+    }
+
+    /**
+     * @return array<int,string>
+     */
+    public function alongsideColumns(): array
+    {
+        return $this->alongside;
+    }
+
+    /**
+     * Fields of the module whose rules depend on these fields (the module a
+     * form writes into, say): a draft is published only if the module's own
+     * form still accepts them as they are saved.
+     *
+     * @param  array<int,string>  $names
+     */
+    public function checkedWith(array $names): static
+    {
+        $this->checkedWith = array_values($names);
+
+        return $this;
+    }
+
+    /**
+     * @return array<int,string>
+     */
+    public function checkedWithNames(): array
+    {
+        return $this->checkedWith;
+    }
+
+    /**
+     * Where a record is shown on the site, for the editor to say so before a
+     * change that every one of those places gets. The closure takes the record
+     * and gives `[['title' => …, 'url' => …, 'where' => …], …]`.
+     */
+    public function usedIn(Closure $finder): static
+    {
+        $this->usedIn = $finder;
+
+        return $this;
+    }
+
+    /**
+     * @return array<int,array{title:string,url:string,where:string}>
+     */
+    public function placesOf(Model $record): array
+    {
+        return $this->usedIn === null ? [] : array_values(($this->usedIn)($record));
+    }
+
+    /** Whether the form lets the fields change. */
+    public function isEditable(): bool
+    {
+        return ! $this->disabled && ! $this->readonly;
+    }
+
+    /**
+     * What a draft has to be: the fields and their texts are lists of the
+     * right sort, as far as they go. Unlike the rules of a save, a field may
+     * still lack its name, its label or its options.
+     *
+     * @return array<string,array<int,mixed>>
+     */
+    public function draftRules(): array
+    {
+        $rules = [
+            $this->name => ['present', 'array', 'max:'.$this->maxItems],
+            "{$this->name}.*" => ['array'],
+            "{$this->name}.*.id" => ['nullable', 'integer'],
+            // A field that is not saved yet is told apart by this, in the editor and its preview.
+            "{$this->name}.*.key" => ['nullable', 'string', 'regex:/^[A-Za-z0-9_-]{1,40}$/D'],
+            "{$this->name}.*.name" => ['nullable', 'string', 'max:100'],
+            "{$this->name}.*.type" => ['nullable', 'in:'.implode(',', array_keys($this->types))],
+            "{$this->name}.*.required" => ['nullable', 'boolean'],
+            "{$this->name}.*.width" => ['nullable', 'integer', 'between:1,'.self::COLUMNS],
+            "{$this->name}.*.min" => ['nullable', 'integer'],
+            "{$this->name}.*.max" => ['nullable', 'integer'],
+        ];
+
+        foreach (self::TEXTS as $text => $length) {
+            $rules["{$this->name}.*.{$text}"] = ['nullable', 'array'];
+            $rules["{$this->name}.*.{$text}.*"] = ['nullable', 'string', "max:{$length}"];
+        }
+
+        foreach ($this->alongside as $column) {
+            $rules[$column] = ['present', 'array'];
+            $rules["{$column}.*"] = ['nullable', 'string', 'max:65535'];
+        }
+
+        return $rules;
     }
 
     public function maxItems(int $items): static

@@ -10,11 +10,13 @@ declare(strict_types=1);
 namespace Atrium\Admin\Http\Controllers;
 
 use Atrium\Admin\Api\ApiResources;
-use Atrium\Admin\Builder\Layout;
-use Atrium\Admin\Builder\LayoutValidator;
+use Atrium\Admin\Builder\Subjects\FormSubject;
+use Atrium\Admin\Builder\Subjects\LayoutSubject;
+use Atrium\Admin\Builder\Subjects\Subject;
 use Atrium\Admin\Contracts\Administrable;
 use Atrium\Admin\Contracts\Previewable;
 use Atrium\Admin\Fields\Field;
+use Atrium\Admin\Fields\FormBuilderField;
 use Atrium\Admin\Fields\LayoutField;
 use Atrium\Admin\History\ActivityLog;
 use Atrium\Admin\History\Revisions;
@@ -36,9 +38,10 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * The page editor: the screen a record's layout field is built on, its
- * preview, its draft and publishing (docs/site-builder.md). Its routes check
- * "update" of the module.
+ * The editor of a record's layout field, the page editor, and of a form's
+ * fields: the screen it is built on, its preview, its draft and publishing
+ * (docs/site-builder.md). Its routes check "update" of the module. What is
+ * edited is a Subject: the tree of a layout, the fields of a form.
  *
  * Publishing saves the one field through the module's form, so it is
  * validated, logged and kept as a version like any save. A draft is not on
@@ -83,8 +86,13 @@ final class BuilderController extends Controller
 
     public function show(int $id, string $field, string $module): Response
     {
-        [$record, $layout] = $this->target($module, $id, $field);
-        $published = $record->getAttribute($layout->getColumn());
+        [$record, $subject] = $this->target($module, $id, $field);
+
+        // The form's fields have no screen of their own yet.
+        abort_unless($subject instanceof LayoutSubject, 404);
+
+        $layout = $subject->layout();
+        $published = $subject->published($record);
         $draft = $this->revisions->draft($record, $field);
         $url = static fn (string $step): string => route("admin.{$module}.builder.{$step}", ['id' => $id, 'field' => $field]);
 
@@ -97,9 +105,9 @@ final class BuilderController extends Controller
             // What the editor opens with: the draft, when there is one.
             'tree' => $draft === null ? $published : $draft->values[$field],
             'published' => $published,
-            'base' => $draft->base ?? Layout::fingerprint($published),
-            'draft' => $draft === null ? null : $this->described($draft, $published),
-            'versions' => $this->versions($record, $layout, $module),
+            'base' => $draft->base ?? $subject->fingerprint($published),
+            'draft' => $draft === null ? null : $this->described($draft, $subject, $published),
+            'versions' => $this->versions($record, $subject, $module),
             // A record that is switched off: publishing does not put it on the site.
             'hidden' => array_key_exists('active', $record->getAttributes()) && ! $record->getAttribute('active'),
             'urls' => [
@@ -118,7 +126,7 @@ final class BuilderController extends Controller
      */
     public function preview(Request $request, int $id, string $field, string $module): HttpResponse
     {
-        [$record, $layout] = $this->target($module, $id, $field);
+        [$record, $subject] = $this->target($module, $id, $field);
 
         abort_unless($record instanceof Previewable, 404);
 
@@ -127,7 +135,7 @@ final class BuilderController extends Controller
             'language' => ['required', Rule::in($this->languages->codes())],
         ]);
 
-        $record->setAttribute($layout->getColumn(), $data['tree']);
+        $subject->apply($record, $data['tree']);
 
         $locale = app()->getLocale();
         app()->setLocale($data['language']);
@@ -149,15 +157,15 @@ final class BuilderController extends Controller
     {
         $data = $this->step($request, tree: true);
 
-        return $this->locked($module, $id, $field, function (Model&Administrable $record, LayoutField $layout) use ($request, $data, $field): JsonResponse {
-            $published = $record->getAttribute($layout->getColumn());
+        return $this->locked($module, $id, $field, function (Model&Administrable $record, Subject $subject) use ($request, $data, $field): JsonResponse {
+            $published = $subject->published($record);
             $draft = $this->revisions->draft($record, $field);
 
             if (! $request->boolean('force') && $draft?->id !== $this->seen($data)) {
-                return $this->conflict('draft', $draft, $published);
+                return $this->conflict('draft', $draft, $subject, $published);
             }
 
-            $refusal = $this->refusal($data['tree'], $record, $published, complete: false);
+            $refusal = $this->refusal($subject, $data['tree'], $record, $published, complete: false);
 
             if ($refusal !== null) {
                 return $refusal;
@@ -165,7 +173,7 @@ final class BuilderController extends Controller
 
             $kept = $this->revisions->keepDraft($record, $field, $data['tree'], $data['base'], $this->adminName());
 
-            return response()->json(['draft' => $this->described($kept, $published)]);
+            return response()->json(['draft' => $this->described($kept, $subject, $published)]);
         });
     }
 
@@ -176,16 +184,16 @@ final class BuilderController extends Controller
     {
         $data = $this->step($request, tree: false);
 
-        return $this->locked($module, $id, $field, function (Model&Administrable $record, LayoutField $layout) use ($request, $data, $field, $module): JsonResponse {
+        return $this->locked($module, $id, $field, function (Model&Administrable $record, Subject $subject) use ($request, $data, $field, $module): JsonResponse {
             $draft = $this->revisions->draft($record, $field);
 
             if (! $request->boolean('force') && $draft?->id !== $this->seen($data)) {
-                return $this->conflict('draft', $draft, $record->getAttribute($layout->getColumn()));
+                return $this->conflict('draft', $draft, $subject, $subject->published($record));
             }
 
             $this->revisions->dropDraft($record, $field);
 
-            return $this->publishedState($record, $layout, $module);
+            return $this->publishedState($record, $subject, $module);
         });
     }
 
@@ -199,32 +207,32 @@ final class BuilderController extends Controller
     {
         $data = $this->step($request, tree: true);
 
-        return $this->locked($module, $id, $field, function (Model&Administrable $record, LayoutField $layout) use ($request, $data, $field, $module): JsonResponse {
-            $published = $record->getAttribute($layout->getColumn());
+        return $this->locked($module, $id, $field, function (Model&Administrable $record, Subject $subject) use ($request, $data, $field, $module): JsonResponse {
+            $published = $subject->published($record);
             $draft = $this->revisions->draft($record, $field);
 
             if (! $request->boolean('force')) {
                 if ($draft?->id !== $this->seen($data)) {
-                    return $this->conflict('draft', $draft, $published);
+                    return $this->conflict('draft', $draft, $subject, $published);
                 }
 
-                if ($data['base'] !== Layout::fingerprint($published)) {
-                    return $this->conflict('published', $draft, $published);
+                if ($data['base'] !== $subject->fingerprint($published)) {
+                    return $this->conflict('published', $draft, $subject, $published);
                 }
             }
 
-            // The form checks the tree too; asked first, to say which node is wrong.
-            $refusal = $this->refusal($data['tree'], $record, $published, complete: true);
+            // The form checks the value too; asked first, to say which node is wrong.
+            $refusal = $this->refusal($subject, $data['tree'], $record, $published, complete: true);
 
             if ($refusal !== null) {
                 return $refusal;
             }
 
             // The form saves a copy of the record and hands that back.
-            $saved = (new RecordWriter($record::class))->write([$field => $data['tree']], $record);
+            $saved = (new RecordWriter($record::class))->write($subject->written($data['tree']), $record);
             $this->revisions->dropDraft($record, $field);
 
-            return $this->publishedState($saved, $layout, $module);
+            return $this->publishedState($saved, $subject, $module);
         });
     }
 
@@ -233,19 +241,32 @@ final class BuilderController extends Controller
      */
     public function version(int $id, string $field, int $revision, string $module): JsonResponse
     {
-        [$record] = $this->target($module, $id, $field);
+        [$record, $subject] = $this->target($module, $id, $field);
 
         abort_unless($this->revisions->enabledFor($record::class), 404);
 
         $values = $this->revisions->of($record)->findOrFail($revision)->values;
 
-        abort_unless(array_key_exists($field, $values), 404);
+        abort_unless($subject->inVersion($values), 404);
 
-        return response()->json(['tree' => $values[$field]]);
+        return response()->json(['tree' => $subject->ofVersion($values)]);
     }
 
     /**
-     * Whether the editor works on this field: a layout one the form lets change.
+     * Where the form is shown on the site, for the editor to say so before
+     * the first change: every one of those places gets it.
+     */
+    public function usage(int $id, string $field, string $module): JsonResponse
+    {
+        [$record, $subject] = $this->target($module, $id, $field);
+
+        abort_unless($subject instanceof FormSubject, 404);
+
+        return response()->json(['places' => $subject->builder()->placesOf($record)]);
+    }
+
+    /**
+     * Whether the page editor works on this field: a layout one the form lets change.
      *
      * @phpstan-assert-if-true LayoutField $field
      */
@@ -255,10 +276,23 @@ final class BuilderController extends Controller
     }
 
     /**
-     * The record and its layout field; 404 when the module's form has no
-     * such field to change.
+     * What the editor works on in a field, or null: a layout field or the
+     * fields of a form, which the module's form lets change.
+     */
+    private static function subjectOf(Field $field): ?Subject
+    {
+        return match (true) {
+            self::opens($field) => new LayoutSubject($field),
+            $field instanceof FormBuilderField && $field->isEditable() => new FormSubject($field),
+            default => null,
+        };
+    }
+
+    /**
+     * The record and what the editor works on in its field; 404 when the
+     * module's form has no such field to change.
      *
-     * @return array{0:Model&Administrable,1:LayoutField}
+     * @return array{0:Model&Administrable,1:Subject}
      */
     private function target(string $module, int $id, string $field, bool $lock = false): array
     {
@@ -270,8 +304,10 @@ final class BuilderController extends Controller
         $record = $model::query()->when($lock, static fn (Builder $query) => $query->lockForUpdate())->findOrFail($id);
 
         foreach ((new RecordWriter($model))->fields() as $one) {
-            if ($one->getName() === $field && $one->shouldShowOnEdit() && self::opens($one)) {
-                return [$record, $one];
+            $subject = $one->getName() === $field && $one->shouldShowOnEdit() ? self::subjectOf($one) : null;
+
+            if ($subject !== null) {
+                return [$record, $subject];
             }
         }
 
@@ -282,7 +318,7 @@ final class BuilderController extends Controller
      * Runs a step that changes things with the record locked, so that two
      * saves of one page take turns.
      *
-     * @param  Closure(Model&Administrable,LayoutField):JsonResponse  $change
+     * @param  Closure(Model&Administrable,Subject):JsonResponse  $change
      */
     private function locked(string $module, int $id, string $field, Closure $change): JsonResponse
     {
@@ -318,56 +354,51 @@ final class BuilderController extends Controller
     }
 
     /**
-     * 422 with the problem of the tree and the node it is in, or null.
+     * 422 with the problem of the value and the node it is in, or null.
      *
      * @param  array<array-key,mixed>|null  $tree
      */
-    private function refusal(?array $tree, Model $record, mixed $published, bool $complete): ?JsonResponse
+    private function refusal(Subject $subject, ?array $tree, Model&Administrable $record, mixed $published, bool $complete): ?JsonResponse
     {
-        if ($tree === null) {
-            return null;
-        }
+        $problem = $subject->problem($tree, $record, $published, $complete);
 
-        $validator = app(LayoutValidator::class);
-        $problem = $validator->problem($tree, $published, $complete, $record);
-
-        return $problem === null ? null : response()->json(['message' => $problem, 'node' => $validator->failedAt()], 422);
+        return $problem === null ? null : response()->json($problem, 422);
     }
 
-    private function conflict(string $kind, ?Revision $draft, mixed $published): JsonResponse
+    private function conflict(string $kind, ?Revision $draft, Subject $subject, mixed $published): JsonResponse
     {
         return response()->json([
             'conflict' => $kind,
             'message' => __("atrium::builder.conflicts.{$kind}"),
-            'draft' => $draft === null ? null : $this->described($draft, $published),
+            'draft' => $draft === null ? null : $this->described($draft, $subject, $published),
         ], 409);
     }
 
     /** The editor with nothing unpublished. */
-    private function publishedState(Model&Administrable $record, LayoutField $layout, string $module): JsonResponse
+    private function publishedState(Model&Administrable $record, Subject $subject, string $module): JsonResponse
     {
-        $published = $record->getAttribute($layout->getColumn());
+        $published = $subject->published($record);
 
         return response()->json([
             'tree' => $published,
             'published' => $published,
-            'base' => Layout::fingerprint($published),
+            'base' => $subject->fingerprint($published),
             'draft' => null,
-            'versions' => $this->versions($record, $layout, $module),
+            'versions' => $this->versions($record, $subject, $module),
         ]);
     }
 
     /**
      * @return array{id:int,at:string|null,author:string|null,stale:bool}
      */
-    private function described(Revision $draft, mixed $published): array
+    private function described(Revision $draft, Subject $subject, mixed $published): array
     {
         return [
             'id' => $draft->id,
             'at' => $draft->created_at?->toIso8601String(),
             'author' => $draft->author,
             // What is published changed since the draft was started from it.
-            'stale' => $draft->base !== Layout::fingerprint($published),
+            'stale' => $draft->base !== $subject->fingerprint($published),
         ];
     }
 
@@ -377,23 +408,23 @@ final class BuilderController extends Controller
      *
      * @return array<int,array{id:int,at:string|null,admin:string|null,source:string|null,url:string,current:bool}>
      */
-    private function versions(Model&Administrable $record, LayoutField $layout, string $module): array
+    private function versions(Model&Administrable $record, Subject $subject, string $module): array
     {
         if (! $this->revisions->enabledFor($record::class)) {
             return [];
         }
 
-        $name = $layout->getName();
-        $published = Layout::fingerprint($record->getAttribute($layout->getColumn()));
+        $name = $subject->name();
+        $published = $subject->fingerprint($subject->published($record));
         $listed = [];
         $before = null;
 
         foreach ($this->revisions->of($record)->with('activity')->get()->reverse() as $version) {
-            if (! array_key_exists($name, $version->values)) {
+            if (! $subject->inVersion($version->values)) {
                 continue;
             }
 
-            $print = Layout::fingerprint($version->values[$name]);
+            $print = $subject->fingerprint($subject->ofVersion($version->values));
 
             if ($print !== $before) {
                 $listed[] = [
