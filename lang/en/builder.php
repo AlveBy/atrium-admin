@@ -77,6 +77,12 @@ return [
         'canvas' => 'Canvas',
         'outline' => 'Structure',
     ],
+    'phone' => [
+        'bar' => 'Editor panels',
+        'add' => 'Add',
+        'screen' => 'Screen',
+        'close' => 'Close',
+    ],
     'edit' => [
         'start' => 'Edit text',
         'done' => 'Done',

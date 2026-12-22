@@ -72,6 +72,12 @@ return [
         'canvas' => 'Area di lavoro',
         'outline' => 'Struttura',
     ],
+    'phone' => [
+        'bar' => 'Pannelli dell\'editor',
+        'add' => 'Aggiungi',
+        'screen' => 'Schermo',
+        'close' => 'Chiudi',
+    ],
     'edit' => [
         'start' => 'Modifica testo',
         'done' => 'Fatto',

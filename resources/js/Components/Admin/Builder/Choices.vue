@@ -31,7 +31,7 @@ const chosen = (choice) => String(props.modelValue ?? '') === String(choice.valu
         <div class="mt-1 flex flex-wrap gap-1">
             <label v-for="choice in choices" :key="choice.value" class="cursor-pointer" :class="{ 'cursor-not-allowed opacity-50': field.disabled || choice.disabled }" :data-choice="choice.value">
                 <input type="radio" class="peer sr-only" :name="field.name" :value="choice.value" :checked="chosen(choice)" :disabled="choice.disabled" @change="emit('update:modelValue', choice.value)">
-                <span class="flex items-center gap-1.5 rounded-md border-2 px-2.5 py-1 text-sm font-medium peer-focus-visible:ring-2 peer-focus-visible:ring-focus" :class="chosen(choice) ? 'border-accent bg-accent-soft text-accent-soft-fg' : 'border-field bg-surface text-fg hover:bg-hover'">
+                <span class="flex items-center gap-1.5 rounded-md border-2 px-2.5 py-1 text-sm font-medium peer-focus-visible:ring-2 peer-focus-visible:ring-focus max-lg:min-h-11" :class="chosen(choice) ? 'border-accent bg-accent-soft text-accent-soft-fg' : 'border-field bg-surface text-fg hover:bg-hover'">
                     <span v-if="choice.bars" aria-hidden="true" class="flex h-3.5 w-8 gap-0.5">
                         <span v-for="(bar, at) in choice.bars" :key="at" class="rounded-sm border border-current" :style="{ flexGrow: bar }" />
                     </span>

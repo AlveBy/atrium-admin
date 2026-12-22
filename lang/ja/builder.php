@@ -72,6 +72,12 @@ return [
         'canvas' => 'キャンバス',
         'outline' => '構成',
     ],
+    'phone' => [
+        'bar' => 'エディターのパネル',
+        'add' => '追加',
+        'screen' => '画面',
+        'close' => '閉じる',
+    ],
     'edit' => [
         'start' => 'テキストを編集',
         'done' => '完了',

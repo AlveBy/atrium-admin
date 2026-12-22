@@ -47,7 +47,7 @@ onBeforeUnmount(() => sorter?.destroy())
             <li v-for="type in props.types" :key="type.type" :data-palette="type.type" class="cursor-grab">
                 <button
                     type="button"
-                    class="inline-flex items-center gap-1.5 rounded-md border border-field bg-surface px-2.5 py-1.5 text-sm font-medium text-fg hover:bg-hover focus:outline-none focus:ring-2 focus:ring-focus disabled:cursor-not-allowed disabled:opacity-50"
+                    class="inline-flex items-center gap-1.5 rounded-md border border-field bg-surface px-2.5 py-1.5 text-sm font-medium text-fg hover:bg-hover focus:outline-none focus:ring-2 focus:ring-focus disabled:cursor-not-allowed disabled:opacity-50 max-lg:min-h-11"
                     :disabled="full"
                     :aria-label="$t('builder.add_type', { type: type.label })"
                     :dusk="`builder-add-${type.type}`"

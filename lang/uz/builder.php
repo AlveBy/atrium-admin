@@ -72,6 +72,12 @@ return [
         'canvas' => 'Kanvas',
         'outline' => 'Tuzilish',
     ],
+    'phone' => [
+        'bar' => 'Muharrir panellari',
+        'add' => 'Qo‘shish',
+        'screen' => 'Ekran',
+        'close' => 'Yopish',
+    ],
     'edit' => [
         'start' => 'Matnni tahrirlash',
         'done' => 'Tayyor',

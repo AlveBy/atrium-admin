@@ -30,7 +30,7 @@ const DRAWINGS = {
             v-for="screen in SCREENS"
             :key="screen"
             type="button"
-            class="inline-flex items-center gap-1.5 rounded-md border-2 px-3 py-1.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-focus"
+            class="inline-flex items-center gap-1.5 rounded-md border-2 px-3 py-1.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-focus max-lg:min-h-11"
             :class="modelValue === screen ? 'border-accent bg-accent-soft text-accent-soft-fg' : 'border-transparent bg-surface text-fg ring-1 ring-field hover:bg-hover'"
             :aria-pressed="modelValue === screen ? 'true' : 'false'"
             :dusk="`builder-screen-${screen}`"

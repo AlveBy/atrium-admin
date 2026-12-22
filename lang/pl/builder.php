@@ -72,6 +72,12 @@ return [
         'canvas' => 'Płótno',
         'outline' => 'Struktura',
     ],
+    'phone' => [
+        'bar' => 'Panele edytora',
+        'add' => 'Dodaj',
+        'screen' => 'Ekran',
+        'close' => 'Zamknij',
+    ],
     'edit' => [
         'start' => 'Edytuj tekst',
         'done' => 'Gotowe',

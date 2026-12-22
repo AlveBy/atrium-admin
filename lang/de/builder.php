@@ -72,6 +72,12 @@ return [
         'canvas' => 'Leinwand',
         'outline' => 'Aufbau',
     ],
+    'phone' => [
+        'bar' => 'Bereiche des Editors',
+        'add' => 'Hinzufügen',
+        'screen' => 'Bildschirm',
+        'close' => 'Schließen',
+    ],
     'edit' => [
         'start' => 'Text bearbeiten',
         'done' => 'Fertig',

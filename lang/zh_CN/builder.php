@@ -72,6 +72,12 @@ return [
         'canvas' => '画布',
         'outline' => '结构',
     ],
+    'phone' => [
+        'bar' => '编辑器面板',
+        'add' => '添加',
+        'screen' => '屏幕',
+        'close' => '关闭',
+    ],
     'edit' => [
         'start' => '编辑文本',
         'done' => '完成',

@@ -72,6 +72,12 @@ return [
         'canvas' => 'Canevas',
         'outline' => 'Structure',
     ],
+    'phone' => [
+        'bar' => 'Panneaux de l\'éditeur',
+        'add' => 'Ajouter',
+        'screen' => 'Écran',
+        'close' => 'Fermer',
+    ],
     'edit' => [
         'start' => 'Modifier le texte',
         'done' => 'Terminé',

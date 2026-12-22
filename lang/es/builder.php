@@ -72,6 +72,12 @@ return [
         'canvas' => 'Lienzo',
         'outline' => 'Estructura',
     ],
+    'phone' => [
+        'bar' => 'Paneles del editor',
+        'add' => 'Añadir',
+        'screen' => 'Pantalla',
+        'close' => 'Cerrar',
+    ],
     'edit' => [
         'start' => 'Editar texto',
         'done' => 'Hecho',

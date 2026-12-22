@@ -15,6 +15,7 @@ import { useContentLocale } from '../../../Support/contentLocale'
 import { ajaxHeaders, responseErrorMessage } from '../../../Support/csrf'
 import { locate, same, typed } from '../../../Support/layoutTree'
 import { useHistory } from '../../../Support/history'
+import { letterOf } from '../../../Support/shortcut'
 import { t } from '../../../Support/i18n'
 
 /*
@@ -308,7 +309,7 @@ function pressed(event) {
 
     const command = event.ctrlKey || event.metaKey
 
-    if (command && !event.altKey && event.code === 'KeyZ') {
+    if (command && !event.altKey && letterOf(event) === 'z') {
         event.preventDefault()
         travel(event.shiftKey ? 'redo' : 'undo')
     } else if (event.key === 'Enter' && !command && !event.target.closest?.('button, a, summary, select, input') && stage.value?.write()) {
@@ -407,7 +408,7 @@ const banner = 'mb-3 rounded-md border px-4 py-2 text-sm font-medium'
                 v-for="(drawing, key) in VIEWS"
                 :key="key"
                 type="button"
-                class="inline-flex items-center gap-1.5 rounded-md border-2 px-3 py-1 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-focus"
+                class="inline-flex items-center gap-1.5 rounded-md border-2 px-3 py-1 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-focus max-lg:min-h-11"
                 :class="view === key ? 'border-accent bg-accent-soft text-accent-soft-fg' : 'border-transparent text-fg hover:bg-hover'"
                 :aria-pressed="view === key ? 'true' : 'false'"
                 :dusk="`builder-view-${key}`"
@@ -418,11 +419,11 @@ const banner = 'mb-3 rounded-md border px-4 py-2 text-sm font-medium'
                 <span v-if="view === key" aria-hidden="true">✓</span>
             </button>
         </div>
-        <div class="flex w-full flex-wrap justify-end gap-2">
-            <AdminButton variant="secondary" :href="urls.edit">{{ t('builder.back') }}</AdminButton>
+        <div class="flex w-full flex-wrap justify-end gap-2 max-lg:[&>*]:min-h-11">
+            <AdminButton variant="secondary" class="max-sm:hidden" :href="urls.edit">{{ t('builder.back') }}</AdminButton>
             <AdminButton variant="secondary" :disabled="busy !== null || !past.canUndo.value" :title="`${COMMAND} Z`" dusk="builder-undo" @click="travel('undo')"><span aria-hidden="true">↶</span> {{ t('builder.undo') }}</AdminButton>
             <AdminButton variant="secondary" :disabled="busy !== null || !past.canRedo.value" :title="`${COMMAND} Shift Z`" dusk="builder-redo" @click="travel('redo')"><span aria-hidden="true">↷</span> {{ t('builder.redo') }}</AdminButton>
-            <AdminButton variant="secondary" dusk="builder-keys" @click="keys = true"><span aria-hidden="true">⌨</span> {{ t('builder.keys.button') }}</AdminButton>
+            <AdminButton variant="secondary" class="max-sm:hidden" dusk="builder-keys" @click="keys = true"><span aria-hidden="true">⌨</span> {{ t('builder.keys.button') }}</AdminButton>
             <AdminButton v-if="versions.length" variant="secondary" :disabled="busy !== null" dusk="builder-versions" @click="listing = true">{{ t('builder.versions.button') }}</AdminButton>
             <AdminButton v-if="dirty || draft" variant="secondary" :disabled="busy !== null" dusk="builder-discard" @click="asking = true">{{ t('builder.discard.button') }}</AdminButton>
             <AdminButton :disabled="busy !== null || !publishable" :loading="busy === 'publish'" dusk="builder-publish" @click="send('publish')">{{ t('builder.publish') }}</AdminButton>

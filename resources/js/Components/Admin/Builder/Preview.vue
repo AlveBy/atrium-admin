@@ -10,6 +10,7 @@ import FileManager from '../FileManager.vue'
 import { SMALL_BUTTON } from './classes'
 import * as layout from '../../../Support/layoutTree'
 import { ajaxHeaders, responseErrorMessage } from '../../../Support/csrf'
+import { letterOf } from '../../../Support/shortcut'
 import { t } from '@atrium/Support/i18n'
 
 /*
@@ -447,7 +448,7 @@ function begin(id, point = null) {
         if (event.key === 'Escape') {
             event.preventDefault()
             end(true)
-        } else if ((event.ctrlKey || event.metaKey) && event.code === 'KeyK') {
+        } else if ((event.ctrlKey || event.metaKey) && letterOf(event) === 'k') {
             event.preventDefault()
             askLink()
         }
@@ -825,7 +826,7 @@ onBeforeUnmount(() => {
 <template>
     <section :aria-label="t('builder.preview.title')" :aria-busy="state === 'loading' ? 'true' : 'false'" dusk="builder-preview" :data-state="state">
         <div class="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-            <h2 class="text-sm font-semibold text-fg">{{ t('builder.preview.title') }}</h2>
+            <h2 class="text-sm font-semibold text-fg max-lg:sr-only">{{ t('builder.preview.title') }}</h2>
             <p class="text-sm text-muted" role="status">
                 <template v-if="dragging">{{ dragging }}</template>
                 <template v-else-if="state === 'loading'">⟳ {{ t('builder.preview.updating') }}</template>
@@ -835,7 +836,7 @@ onBeforeUnmount(() => {
             </p>
         </div>
 
-        <div v-if="arranging && types.length" class="mb-2" dusk="canvas-library-bar">
+        <div v-if="arranging && types.length" class="mb-2 max-lg:hidden" dusk="canvas-library-bar">
             <button type="button" :class="SMALL_BUTTON" :aria-expanded="shelf ? 'true' : 'false'" aria-controls="canvas-library" dusk="canvas-library-toggle" @click="shelf = !shelf">
                 <span aria-hidden="true">{{ shelf ? '▾' : '▸' }}</span> {{ t('builder.canvas.library') }}
             </button>

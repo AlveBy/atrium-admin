@@ -72,6 +72,12 @@ return [
         'canvas' => 'Tuval',
         'outline' => 'Yapı',
     ],
+    'phone' => [
+        'bar' => 'Düzenleyici panelleri',
+        'add' => 'Ekle',
+        'screen' => 'Ekran',
+        'close' => 'Kapat',
+    ],
     'edit' => [
         'start' => 'Metni düzenle',
         'done' => 'Bitti',

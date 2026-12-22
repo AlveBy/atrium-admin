@@ -7,6 +7,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { router, usePage } from '@inertiajs/vue3'
 import { ajaxHeaders } from '@atrium/Support/csrf'
+import { letterOf } from '@atrium/Support/shortcut'
 import { t } from '@atrium/Support/i18n'
 
 /*
@@ -125,8 +126,7 @@ function move(step) {
 // The K key wherever the layout puts its letter: "л" on a Russian keyboard
 // is still K.
 function shortcut(event) {
-    const k = event.code === 'KeyK' || event.key?.toLowerCase() === 'k'
-    if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && k) {
+    if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && letterOf(event) === 'k') {
         event.preventDefault()
         shown.value ? close() : open()
     }

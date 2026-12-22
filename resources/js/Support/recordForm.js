@@ -6,6 +6,7 @@
 import { nextTick, onBeforeUnmount, onMounted } from 'vue'
 import { router } from '@inertiajs/vue3'
 import { t } from './i18n'
+import { letterOf } from './shortcut'
 
 /**
  * The keyboard and the way out of a record form: ⌘S (Ctrl+S) saves it, and
@@ -19,9 +20,7 @@ export function useFormGuard(form, save, readOnly = () => false) {
     // By the key's place as well as its letter: on a Russian layout the
     // letter is "ы", and some keyboards report no letter with Ctrl at all.
     const onKeydown = (event) => {
-        const s = event.code === 'KeyS' || event.key?.toLowerCase() === 's'
-
-        if (!(event.metaKey || event.ctrlKey) || event.altKey || !s) return
+        if (!(event.metaKey || event.ctrlKey) || event.altKey || letterOf(event) !== 's') return
 
         event.preventDefault()
 

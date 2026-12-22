@@ -72,6 +72,12 @@ return [
         'canvas' => 'Tela',
         'outline' => 'Estrutura',
     ],
+    'phone' => [
+        'bar' => 'Painéis do editor',
+        'add' => 'Adicionar',
+        'screen' => 'Tela',
+        'close' => 'Fechar',
+    ],
     'edit' => [
         'start' => 'Editar texto',
         'done' => 'Concluir',
