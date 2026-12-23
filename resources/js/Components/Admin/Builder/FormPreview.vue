@@ -75,7 +75,7 @@ body > header, body > footer, body > .skip, .site-header, .site-footer, .skip { 
 [data-builder-editing] { position: relative; }
 form.atrium-form { row-gap: 0.5rem; }
 form.atrium-form > .atrium-form__field { padding: 1.5rem 8px 6px; margin: 0 -8px -6px; }
-form.atrium-form button[data-builder-handle] { position: absolute; top: 2px; left: 4px; z-index: 2147483647; box-sizing: border-box; max-width: calc(100% - 44px); justify-self: auto; margin: 0; padding: 2px 8px; overflow: hidden; text-overflow: ellipsis; border: 0; border-radius: 6px; background: #3046C5; color: #ffffff; box-shadow: 0 0 0 2px #ffffff; font: 600 12px/16px Inter, system-ui, sans-serif; white-space: nowrap; cursor: grab; touch-action: none; }
+form.atrium-form button[data-builder-handle] { position: absolute; top: 2px; bottom: auto; left: 4px; z-index: 2147483647; box-sizing: border-box; max-width: calc(100% - 44px); justify-self: auto; margin: 0; padding: 2px 8px; overflow: hidden; text-overflow: ellipsis; border: 0; border-radius: 6px; background: #3046C5; color: #ffffff; box-shadow: 0 0 0 2px #ffffff; font: 600 12px/16px Inter, system-ui, sans-serif; white-space: nowrap; cursor: grab; touch-action: none; }
 form.atrium-form > [data-field-id][data-builder-selected]:has(> [data-builder-handle]):not(:has([data-builder-editing]))::before { display: none; }
 form.atrium-form > [data-field-id]:has([data-builder-editing]) > button[data-builder-handle] { display: none; }
 form.atrium-form > .atrium-form__field + :not(.atrium-form__field), form.atrium-form > button[type="submit"] { margin-top: 2.75rem; }

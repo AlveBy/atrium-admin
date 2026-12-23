@@ -37,19 +37,22 @@ export const MARKS = `
 [data-section-id][data-builder-hover], [data-section-id][data-builder-parent], [data-section-id][data-builder-selected] { outline-offset: -4px; box-shadow: inset 0 0 0 8px #ffffff; }
 [data-builder-hover]::before, [data-builder-parent]::before, [data-builder-selected]::before { position: absolute; bottom: calc(100% + 8px); left: -6px; z-index: 2147483647; padding: 2px 8px; border-radius: 6px; font: 600 12px/16px Inter, system-ui, sans-serif; white-space: nowrap; pointer-events: none; }
 [data-section-id][data-builder-hover]::before, [data-section-id][data-builder-parent]::before, [data-section-id][data-builder-selected]::before { bottom: calc(100% + 4px); left: auto; right: 0; }
-[data-builder-place^="below"]::before { top: calc(100% + 8px); bottom: auto; }
-[data-builder-place^="inside"]::before { top: 6px; bottom: auto; }
-[data-builder-place$="-start"]::before { left: -6px; right: auto; }
-[data-builder-place$="-end"]::before { left: auto; right: 0; }
-[data-builder-place="inside-start"]::before { left: 6px; }
-[data-builder-place="inside-end"]::before { right: 6px; }
+[data-builder-place^="below"]::before, [data-builder-place^="below"] > [data-builder-handle] { top: calc(100% + 8px); bottom: auto; }
+[data-builder-place^="inside"]::before, [data-builder-place^="inside"] > [data-builder-handle] { top: 6px; bottom: auto; }
+[data-builder-place$="-start"]::before, [data-builder-place$="-start"] > [data-builder-handle] { left: -6px; right: auto; }
+[data-builder-place$="-end"]::before, [data-builder-place$="-end"] > [data-builder-handle] { left: auto; right: 0; }
+[data-builder-place="inside-start"]::before, [data-builder-place="inside-start"] > [data-builder-handle] { left: 6px; }
+[data-builder-place="inside-end"]::before, [data-builder-place="inside-end"] > [data-builder-handle] { right: 6px; }
 [data-builder-parent]::before { content: attr(data-builder-parent); background: #ffffff; color: #3F4652; border: 1px solid #868D99; font-weight: 500; }
 [data-builder-hover]::before { content: attr(data-builder-hover); background: #EEF1FD; color: #24379E; border: 1px dashed #3046C5; }
 [data-builder-selected]::before { content: "\\2713  " attr(data-builder-selected); background: #3046C5; color: #ffffff; box-shadow: 0 0 0 2px #ffffff; }
 [data-builder-editing] { outline: 4px double #3046C5; outline-offset: 2px; cursor: text; }
 [data-builder-editing]::before { content: "\\270E  " attr(data-builder-editing); background: #ffffff; color: #24379E; border: 2px solid #3046C5; box-shadow: none; }
 [contenteditable="true"] { outline: none; }
-[data-builder-handle] { position: absolute; top: calc(100% + 8px); left: -6px; z-index: 2147483647; margin: 0; padding: 2px 8px; border: 2px solid #3046C5; border-radius: 6px; background: #ffffff; color: #24379E; font: 600 12px/16px Inter, system-ui, sans-serif; white-space: nowrap; cursor: grab; touch-action: none; }
+[data-builder-handle] { position: absolute; top: auto; bottom: calc(100% + 8px); left: -6px; z-index: 2147483647; box-sizing: border-box; max-width: calc(100% + 12px); margin: 0; padding: 2px 8px; overflow: hidden; text-overflow: ellipsis; border: 0; border-radius: 6px; background: #3046C5; color: #ffffff; box-shadow: 0 0 0 2px #ffffff; font: 600 12px/16px Inter, system-ui, sans-serif; white-space: nowrap; cursor: grab; touch-action: none; }
+[data-builder-handled]:not([data-builder-editing])::before { display: none; }
+[data-builder-editing] > [data-builder-handle] { display: none; }
+@media (pointer: coarse) { [data-builder-handle] { padding: 14px 12px; font-size: 14px; } }
 [data-builder-dragging], [data-builder-dragging] * { cursor: grabbing !important; user-select: none; }
 [data-builder-dragging] [data-column-id] { min-height: 3.5rem; outline: 2px dashed #868D99; outline-offset: -2px; }
 [data-builder-dragging] [data-column-id][data-builder-target] { outline: 3px solid #3046C5; }
@@ -69,7 +72,7 @@ function wordBoxes(page) {
     while (walker.nextNode()) {
         const text = walker.currentNode
 
-        if (!text.nodeValue.trim() || ['SCRIPT', 'STYLE', 'NOSCRIPT'].includes(text.parentElement?.tagName)) continue
+        if (!text.nodeValue.trim() || ['SCRIPT', 'STYLE', 'NOSCRIPT'].includes(text.parentElement?.tagName) || text.parentElement?.closest('[data-builder-handle]')) continue
 
         range.selectNodeContents(text)
         boxes.push(...[...range.getClientRects()].filter((box) => box.width && box.height))
@@ -82,18 +85,20 @@ function wordBoxes(page) {
  * Puts the name of a framed part where it hides no word of the page: above it, as it
  * stands, else on the other side of the same edge, under it, or inside it. Of the places,
  * the first that is on the page and over no word is taken; when there is none, the one
- * that hides least. Nothing is moved: the name is drawn over the page, not in it.
+ * that hides least. Nothing is moved: the name is drawn over the page, not in it. The name that is also the handle of a block is one chip.
  */
 export function placeName(node) {
     const page = node.ownerDocument
     const view = page.defaultView
+    const handle = node.querySelector(':scope > [data-builder-handle]')
     const style = view.getComputedStyle(node, '::before')
     const px = (value) => parseFloat(value) || 0
 
     node.removeAttribute('data-builder-place')
 
-    const width = px(style.width) + px(style.paddingLeft) + px(style.paddingRight) + px(style.borderLeftWidth) + px(style.borderRightWidth)
-    const height = px(style.height) + px(style.paddingTop) + px(style.paddingBottom) + px(style.borderTopWidth) + px(style.borderBottomWidth)
+    // A name that is the handle is a button of its own; the others are drawn by the frame.
+    const width = handle ? handle.getBoundingClientRect().width : px(style.width) + px(style.paddingLeft) + px(style.paddingRight) + px(style.borderLeftWidth) + px(style.borderRightWidth)
+    const height = handle ? handle.getBoundingClientRect().height : px(style.height) + px(style.paddingTop) + px(style.paddingBottom) + px(style.borderTopWidth) + px(style.borderBottomWidth)
 
     if (!width || !height) return
 

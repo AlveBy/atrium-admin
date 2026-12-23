@@ -483,6 +483,7 @@ function mark(show) {
         node.removeAttribute('data-builder-selected')
         node.removeAttribute('data-builder-parent')
         node.removeAttribute('data-builder-place')
+        node.removeAttribute('data-builder-handled')
     }
 
     page.querySelectorAll('[data-builder-handle]').forEach((node) => node.remove())
@@ -503,8 +504,13 @@ function mark(show) {
         handle.type = 'button'
         handle.tabIndex = -1
         handle.setAttribute('data-builder-handle', '')
-        handle.setAttribute('aria-hidden', 'true')
-        handle.textContent = `✥ ${t('builder.canvas.drag')}`
+        // The name of what is selected is the handle: one chip, which says what it is and moves it.
+        const selected = node.getAttribute('data-builder-selected')
+
+        handle.title = t('builder.canvas.drag')
+        handle.setAttribute('aria-label', `${t('builder.canvas.drag')}: ${selected}`)
+        handle.textContent = `✥ ${selected}`
+        node.setAttribute('data-builder-handled', '')
         handle.addEventListener('pointerdown', (event) => {
             event.preventDefault()
             event.stopPropagation()
@@ -516,7 +522,7 @@ function mark(show) {
     const section = node.dataset.sectionId === undefined ? node.closest('[data-section-id]') : null
     section?.setAttribute('data-builder-parent', nameOfNode(section))
 
-    // The names stand where they hide no word, the handle below the block included.
+    // The names stand where they hide no word, the handle that is a block's name included.
     placeName(node)
     if (section) placeName(section)
 
