@@ -5,7 +5,7 @@
  */
 
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { Link, usePage } from '@inertiajs/vue3'
+import { usePage } from '@inertiajs/vue3'
 import FileManager from '../FileManager.vue'
 import { SMALL_BUTTON } from './classes'
 import * as layout from '../../../Support/layoutTree'
@@ -62,9 +62,12 @@ const props = defineProps({
     maxBlocks: { type: Number, default: 100 },
     // Whether the column a pressed type would go into has no room.
     full: { type: Boolean, default: false },
+    // Whether the form of a form block has changes not published, by its address; and whether they are being published.
+    pending: { type: Object, default: () => ({}) },
+    publishing: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['select', 'drawn', 'edit', 'add', 'drop', 'move', 'step', 'key'])
+const emit = defineEmits(['select', 'drawn', 'edit', 'add', 'drop', 'move', 'step', 'key', 'open', 'publish'])
 
 // How much of a section's heading its name takes.
 const HEADING = 40
@@ -116,6 +119,9 @@ const opening = computed(() => {
 
     return null
 })
+
+// Whether the form of that block has changes kept as a draft: what the editor over the page last said, else what the server did.
+const unpublished = computed(() => props.pending[opening.value?.url] ?? opening.value?.pending ?? false)
 
 /** The text in the language shown, or in the default one where it is not written, as the page is drawn. */
 function textOf(node) {
@@ -393,7 +399,7 @@ function write() {
     return true
 }
 
-defineExpose({ write })
+defineExpose({ write, redraw: schedule })
 
 /** The block the pointer is over, or where a column's blocks would take it, and the word to draw there. */
 function aim({ fx, fy }, drag) {
@@ -639,8 +645,16 @@ onBeforeUnmount(() => {
             </div>
 
             <div v-if="opening" class="flex flex-wrap items-center gap-2" dusk="builder-opens">
-                <Link :href="opening.url" :class="SMALL_BUTTON" dusk="block-opens"><span aria-hidden="true">✎</span> {{ opening.label }}</Link>
+                <button type="button" :class="SMALL_BUTTON" data-control="opens" dusk="block-opens" @click="emit('open', opening)">
+                    <span aria-hidden="true">✎</span> {{ opening.label }}
+                </button>
                 <p v-if="opening.notice" class="text-sm font-medium text-fg" dusk="block-opens-notice">⚠ {{ opening.notice }}</p>
+                <template v-if="unpublished">
+                    <p class="text-sm font-medium text-fg" dusk="block-opens-pending">⚠ {{ t('builder.form.pending') }}</p>
+                    <button type="button" :class="SMALL_BUTTON" :disabled="publishing" data-control="opens-publish" dusk="block-opens-publish" @click="emit('publish', opening)">
+                        <span aria-hidden="true">{{ publishing ? '⟳' : '✓' }}</span> {{ t('builder.form.publish_pending') }}
+                    </button>
+                </template>
             </div>
 
             <div v-if="picturing" class="flex flex-1 flex-wrap items-end gap-3" role="group" :aria-label="t('builder.image.toolbar')" dusk="builder-image-bar">

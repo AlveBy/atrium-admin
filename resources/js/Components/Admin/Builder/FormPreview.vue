@@ -48,6 +48,8 @@ const props = defineProps({
     columns: { type: Number, default: 12 },
     // The screen the form is shown on: the room there is (desktop), or a phone's width.
     device: { type: String, default: 'desktop' },
+    // A sheet of the phone's bar covers the lower half of the screen: the form is kept above it.
+    lowered: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['select', 'part', 'text', 'key', 'insert', 'move', 'width'])
@@ -72,7 +74,8 @@ body > header, body > footer, body > .skip, .site-header, .site-footer, .skip { 
 [data-builder-editing] { position: relative; }
 form.atrium-form { row-gap: 0.5rem; }
 form.atrium-form > .atrium-form__field { padding: 1.5rem 8px 6px; margin: 0 -8px -6px; }
-form.atrium-form button[data-builder-handle] { position: absolute; top: calc(100% + 6px); left: 2px; z-index: 2147483647; justify-self: auto; margin: 0; padding: 2px 8px; border: 2px solid #3046C5; border-radius: 6px; background: #ffffff; color: #24379E; font: 600 12px/16px Inter, system-ui, sans-serif; white-space: nowrap; cursor: grab; touch-action: none; }
+form.atrium-form > [data-field-id][data-builder-selected] { padding-top: 3.5rem; }
+form.atrium-form button[data-builder-handle] { position: absolute; top: 28px; left: 4px; z-index: 2147483647; justify-self: auto; margin: 0; padding: 2px 8px; border: 2px solid #3046C5; border-radius: 6px; background: #ffffff; color: #24379E; font: 600 12px/16px Inter, system-ui, sans-serif; white-space: nowrap; cursor: grab; touch-action: none; }
 form.atrium-form > .atrium-form__field + :not(.atrium-form__field), form.atrium-form > button[type="submit"] { margin-top: 2.75rem; }
 button[data-builder-selected]::before, button[data-builder-editing]::before { bottom: calc(100% + 4px); }
 [data-field-id][data-builder-hover]::before, [data-field-id][data-builder-selected]::before, [data-field-id][data-builder-editing]::before { top: 2px; bottom: auto; left: 4px; }
@@ -98,6 +101,7 @@ form.atrium-form button[data-builder-edge]::after { content: attr(data-label); p
 form.atrium-form button[data-builder-plus] { min-width: 36px; height: 36px; border-radius: 18px; font-size: 20px; }
 form.atrium-form button[data-builder-edge] { right: -16px; width: 32px; height: 56px; }
 form.atrium-form button[data-builder-handle] { padding: 6px 12px; }
+form.atrium-form > [data-field-id][data-builder-selected] { padding-top: 4rem; }
 }
 [data-edit], [data-edit-form] { cursor: text; }
 .atrium-form > button[type="submit"] { cursor: pointer; }
@@ -119,6 +123,16 @@ const { box, frame, html, state, error, scale, size, wide, schedule, restore } =
     screen: () => props.device,
 })
 const screen = computed(() => (wide.value < 600 ? 'phone' : 'desktop'))
+// Why a key did nothing, said in the line above the form for a few seconds.
+const told = ref('')
+let telling = null
+
+function tell(words) {
+    told.value = words
+    clearTimeout(telling)
+    telling = setTimeout(() => { told.value = '' }, 8000)
+}
+
 // A touch has no pointer to hover with: the frames of what is under it would stay where it last touched.
 const touch = window.matchMedia('(hover: none)')
 
@@ -448,7 +462,7 @@ function focusPlus(at, ifFree = false) {
     page?.querySelector(`[data-builder-plus][data-at="${at}"]`)?.focus({ preventScroll: true })
 }
 
-defineExpose({ write, anchor, focusPlus, page: () => frame.value?.contentDocument })
+defineExpose({ write, anchor, focusPlus, tell, phone: () => screen.value === 'phone', page: () => frame.value?.contentDocument })
 
 function picked(event) {
     // The caret goes where the writing was clicked.
@@ -575,7 +589,16 @@ watch(() => [JSON.stringify(props.tree ?? null), props.language], () => {
     schedule()
 })
 watch(() => [props.inserting, screen.value], decorate)
+// The form is kept in sight above a sheet, and what is selected in it stays in the part that shows.
+watch(() => props.lowered, (low) => nextTick(() => {
+    if (low) box.value?.scrollIntoView({ block: 'start' })
+
+    mark(true)
+}))
+// What was said of the width is about the screen it was said on.
+watch(screen, () => { told.value = '' })
 watch(() => [props.selected, props.part], ([id, part]) => {
+    told.value = ''
     // Writing ends when something else is picked: another field, or another part of the form.
     if (element && (element.dataset.editForm === undefined ? element.closest(FIELDS)?.dataset.fieldId !== id : element.dataset.editForm !== part)) end()
 
@@ -587,6 +610,7 @@ const writing = computed(() => editing.value !== null)
 
 onBeforeUnmount(() => {
     stop?.abort()
+    clearTimeout(telling)
 })
 </script>
 
@@ -598,6 +622,7 @@ onBeforeUnmount(() => {
                 <template v-if="state === 'loading'">⟳ {{ t('builder.preview.updating') }}</template>
                 <template v-else-if="dragging">{{ dragging }}</template>
                 <template v-else-if="writing">{{ t('builder.form.writing') }}</template>
+                <template v-else-if="told">{{ told }}</template>
                 <template v-else-if="state === 'ready' && screen === 'phone'">{{ t('builder.form.phone_hint') }}</template>
                 <template v-else-if="state === 'ready'">{{ editable ? t('builder.form.pointer') : t('builder.preview.hint') }}</template>
             </p>
@@ -605,7 +630,7 @@ onBeforeUnmount(() => {
 
         <p v-if="state === 'failed'" role="alert" class="mb-2 rounded-md border-2 border-danger bg-danger-soft px-3 py-2 text-sm font-medium text-danger-soft-fg" dusk="builder-preview-error">⚠ {{ error }}</p>
 
-        <div ref="box" class="relative h-[calc(100vh-15rem)] min-h-[28rem] overflow-hidden rounded-md border border-field bg-surface">
+        <div ref="box" class="relative scroll-mt-20 overflow-hidden rounded-md border border-field bg-surface" :class="lowered ? 'h-[calc(50vh-9.5rem)] min-h-[10rem]' : 'h-[calc(100vh-15rem)] min-h-[28rem]'">
             <iframe
                 ref="frame"
                 :srcdoc="html"

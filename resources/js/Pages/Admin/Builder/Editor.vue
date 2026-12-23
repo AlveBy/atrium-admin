@@ -4,13 +4,15 @@
  * Copyright (c) 2026 AlveBy. Licensed under the MIT License, see LICENSE.
  */
 
-import { computed, onBeforeUnmount, onMounted, provide, ref } from 'vue'
-import { Head, Link } from '@inertiajs/vue3'
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref } from 'vue'
+import { Head, Link, usePage } from '@inertiajs/vue3'
 import AdminButton from '../../../Components/Admin/UI/AdminButton.vue'
 import AdminModal from '../../../Components/Admin/UI/AdminModal.vue'
 import ContentLocaleSwitcher from '../../../Components/Admin/Fields/ContentLocaleSwitcher.vue'
 import Workspace from '../../../Components/Admin/Builder/Workspace.vue'
 import Preview from '../../../Components/Admin/Builder/Preview.vue'
+import FormLayer from '../../../Components/Admin/Builder/FormLayer.vue'
+import { publishFormDraft } from '../../../Support/formLayer'
 import { useContentLocale } from '../../../Support/contentLocale'
 import { locate, same, typed } from '../../../Support/layoutTree'
 import { useDraft } from '../../../Support/draft'
@@ -81,6 +83,33 @@ const keys = ref(false)
 const workspace = ref(null)
 // The preview itself; "canvas" is taken, by what the slot says of the view.
 const stage = ref(null)
+
+// The editor of another record opened over this one (a form block's form): its address, and what is known of its changes not yet published.
+const layer = ref(null)
+const pending = ref({})
+const publishing = ref(false)
+const version = usePage().version
+
+function closeLayer() {
+    layer.value = null
+    // The button that opened it, which is still where it was.
+    nextTick(() => document.querySelector('[data-control="opens"]')?.focus())
+}
+
+/** The form's changes go to the site from the page; where that is refused, the form's own editor opens to say why. */
+async function publishOpened(target) {
+    publishing.value = true
+
+    if (await publishFormDraft(target.url, version)) {
+        pending.value = { ...pending.value, [target.url]: false }
+        stage.value?.redraw()
+        notice.value = t('builder.form.published')
+    } else {
+        layer.value = target
+    }
+
+    publishing.value = false
+}
 
 const {
     tree, published, draft, versions, failed, problem, notice, busy, conflict, unkept, past, dirty, publishable, status,
@@ -219,6 +248,10 @@ const banner = 'mb-3 rounded-md border px-4 py-2 text-sm font-medium'
                     :types="types"
                     :max-blocks="maxBlocks"
                     :full="full"
+                    :pending="pending"
+                    :publishing="publishing"
+                    @open="layer = $event"
+                    @publish="publishOpened"
                     @select="selected = $event"
                     @drawn="drawn = $event"
                     @edit="set"
@@ -231,6 +264,14 @@ const banner = 'mb-3 rounded-md border px-4 py-2 text-sm font-medium'
             </template>
         </Workspace>
     </div>
+
+    <FormLayer
+        v-if="layer"
+        :url="layer.url"
+        @close="closeLayer"
+        @published="stage?.redraw()"
+        @pending="pending = { ...pending, [layer.url]: $event }"
+    />
 
     <AdminModal :show="asking" :title="t('builder.discard.title')" @close="asking = false">
         <p class="text-fg">{{ t('builder.discard.question') }}</p>

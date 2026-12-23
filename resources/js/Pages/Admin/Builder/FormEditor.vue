@@ -12,6 +12,7 @@ import ContentLocaleSwitcher from '../../../Components/Admin/Fields/ContentLocal
 import FormBuilderField from '../../../Components/Admin/Fields/FormBuilderField.vue'
 import FormAddMenu from '../../../Components/Admin/Builder/FormAddMenu.vue'
 import FormPreview from '../../../Components/Admin/Builder/FormPreview.vue'
+import Sheet from '../../../Components/Admin/Builder/Sheet.vue'
 import { useContentLocale } from '../../../Support/contentLocale'
 import { ajaxHeaders } from '../../../Support/csrf'
 import { useDraft } from '../../../Support/draft'
@@ -29,6 +30,14 @@ import { t } from '../../../Support/i18n'
  * (Editor.vue), whose draft, undo and versions it shares (Support/draft.js).
  * A form that stands on pages says so before anything is changed: what is
  * published here is changed on all of them.
+ *
+ * On a screen narrower than a laptop's the form is edited from a bar at the
+ * bottom, as the page is: a field selected has its settings in a sheet over
+ * the lower part, and the form is kept above it.
+ *
+ * It is a screen of its own, or, as a `layer`, the window the page editor
+ * opens over the page (FormLayer.vue): then it has no heading or way back of
+ * its own, Esc closes it, and it tells the page what was published.
  */
 const props = defineProps({
     title: { type: String, required: true },
@@ -45,7 +54,12 @@ const props = defineProps({
     hidden: { type: Boolean, default: false },
     // edit, preview, draft, discard, publish, usage.
     urls: { type: Object, required: true },
+    // Opened over the page editor, in FormLayer.
+    layer: { type: Boolean, default: false },
 })
+
+// 'close': Esc, over a page; 'reload': the form is asked for again; 'published': the form went to the site; 'pending': whether it has changes not published.
+const emit = defineEmits(['close', 'reload', 'published', 'pending'])
 
 const COMMAND = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'
 const KEYS = [
@@ -56,7 +70,7 @@ const KEYS = [
     ['form.keys.width', 'Alt ← →'],
     ['form.keys.add', '+'],
     ['form.keys.write', 'Enter'],
-    ['form.keys.out', 'Esc'],
+    [props.layer ? 'form.keys.out_layer' : 'form.keys.out', 'Esc'],
 ]
 
 // The form as visitors see it, or the list of its fields; the last one chosen opens next time.
@@ -102,6 +116,20 @@ const list = ref(null)
 const stage = ref(null)
 const announced = ref('')
 
+// Under the width where the settings fit beside the form (`lg` of Tailwind): a bar at the bottom opens them over the form.
+const NARROW = window.matchMedia('(max-width: 1023px)')
+const narrow = ref(NARROW.matches)
+// What the bar has open: the settings of what is selected.
+const sheeted = ref(null)
+const PANELS = [
+    { key: 'add', mark: '+', label: () => t('builder.phone.add') },
+    { key: 'settings', mark: '⚙', label: () => t('builder.settings') },
+]
+
+function widthChanged(event) {
+    narrow.value = event.matches
+}
+
 /** Says what happened to those who cannot see it. */
 function say(words) {
     announced.value = ''
@@ -115,7 +143,7 @@ function announce(way) {
 }
 
 const {
-    tree, draft, versions, failed, problem, notice, busy, conflict, unkept, past, dirty, publishable, status,
+    tree, published, draft, versions, failed, problem, notice, busy, conflict, unkept, past, dirty, publishable, status,
     date, keep, send, travel, openVersion, reload,
 } = useDraft(
     { tree: prepared(props.tree), published: props.published, base: props.base, draft: props.draft, versions: props.versions, urls: props.urls },
@@ -130,6 +158,37 @@ provide('formData', computed(() => ({ name: props.title })))
 
 const fields = computed(() => tree.value?.builder ?? [])
 const editable = computed(() => busy.value === null)
+const phone = computed(() => view.value === 'canvas' && narrow.value)
+// The form is kept above the sheet while the settings are open.
+const lowered = computed(() => phone.value && sheeted.value === 'settings')
+
+watch(phone, (now) => { if (!now) sheeted.value = null })
+// Selecting on a phone shows what is selected: its settings open in the sheet.
+watch([selected, part], ([mark, name]) => {
+    if (phone.value && (mark !== null || name !== null)) sheeted.value = 'settings'
+})
+
+/** The window or the layer's own box, whichever the form scrolls in. */
+const scroller = () => (props.layer ? document.querySelector('[data-form-layer]') : window)
+
+/** A tab of the bar: adding goes to the place after what is selected, the settings open or close. */
+function toggle(key) {
+    if (key === 'add') {
+        sheeted.value = null
+        insertAt(locate(tree.value, selected.value)?.index + 1 || fields.value.length)
+
+        return
+    }
+
+    sheeted.value = sheeted.value === key ? null : key
+    closeMenu(false)
+    nextTick(() => document.querySelector(sheeted.value ? '[data-control="close:settings"]' : '[data-control="panel:settings"]')?.focus())
+}
+
+function closeSheet() {
+    sheeted.value = null
+    nextTick(() => document.querySelector('[data-control="panel:settings"]')?.focus())
+}
 
 /** What a field is called on the page: its place and its label. */
 function nameOf(mark) {
@@ -165,6 +224,8 @@ async function insertAt(at) {
 
     selected.value = null
     part.value = null
+    // One sheet over the form at a time: the settings of what was selected give way to the types.
+    sheeted.value = null
     inserting.value = at
     sheet.value = !window.matchMedia('(min-width: 1024px)').matches
 
@@ -174,7 +235,7 @@ async function insertAt(at) {
 
     // On a phone the sheet covers the lower half: the "+" is brought above it.
     if (sheet.value && anchor.value && anchor.value.top > window.innerHeight * 0.4) {
-        window.scrollBy(0, anchor.value.top - window.innerHeight * 0.25)
+        scroller().scrollBy(0, anchor.value.top - window.innerHeight * 0.25)
         anchor.value = stage.value.anchor(at)
     }
 }
@@ -265,7 +326,7 @@ function neighbour(by) {
  * keeps them too.
  */
 function pressed(event) {
-    if (event.defaultPrevented || busy.value !== null || document.querySelector('[aria-modal="true"]')) return
+    if (event.defaultPrevented || busy.value !== null || document.querySelector('[aria-modal="true"]:not([data-form-layer])')) return
 
     if (event.target.closest?.('textarea, [contenteditable="true"], select, input:not([type="radio"], [type="checkbox"], [type="button"], [type="submit"])')) return
 
@@ -273,7 +334,10 @@ function pressed(event) {
 
     const at = view.value === 'canvas' && !command ? locate(tree.value, selected.value) : null
 
-    if (command && !event.altKey && letterOf(event) === 'z') {
+    if (props.layer && event.key === 'Escape' && inserting.value === null && !command && !event.altKey) {
+        // Over a page, Esc leaves the editor; what is being written, a menu and a sheet have it first.
+        emit('close')
+    } else if (command && !event.altKey && letterOf(event) === 'z') {
         event.preventDefault()
         travel(event.shiftKey ? 'redo' : 'undo')
     } else if (at && event.altKey && event.key.startsWith('Arrow')) {
@@ -284,6 +348,9 @@ function pressed(event) {
             const by = event.key === 'ArrowUp' ? -1 : 1
 
             if (at.index + by >= 0 && at.index + by < fields.value.length) relocated({ mark: selected.value, index: by < 0 ? at.index - 1 : at.index + 2 })
+        } else if (stage.value?.phone()) {
+            // On the phone screen the width is the desktop's, hidden: it is left as it is, and the line above the form says why.
+            stage.value.tell(t('builder.form.width_phone'))
         } else {
             widened({ mark: selected.value, columns: Math.min(props.field.columns, Math.max(1, (Number(at.node.width) || props.field.columns) + (event.key === 'ArrowRight' ? 1 : -1))) })
         }
@@ -310,11 +377,30 @@ function discard() {
     send('discard')
 }
 
+/** The form's changes are kept (or the editor says why not), before the editor over a page is put away. */
+async function settle() {
+    await keep()
+
+    return unkept.value === null
+}
+
+function reloaded() {
+    if (props.layer) return emit('reload')
+
+    reload()
+}
+
+watch(publishable, (now) => emit('pending', now))
+watch(published, () => emit('published'))
+
+defineExpose({ settle })
+
 // Where the form stands on the site: asked once, the notice is there before the first change.
 const places = ref([])
 
 onMounted(async () => {
     window.addEventListener('keydown', pressed)
+    NARROW.addEventListener('change', widthChanged)
 
     try {
         const response = await fetch(props.urls.usage, { headers: ajaxHeaders() })
@@ -329,6 +415,7 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
     window.removeEventListener('keydown', pressed)
+    NARROW.removeEventListener('change', widthChanged)
 })
 
 const banner = 'mb-3 rounded-md border px-4 py-2 text-sm font-medium'
@@ -336,9 +423,9 @@ const input = 'mt-1 w-full rounded-md border border-field bg-surface px-3 py-2 f
 </script>
 
 <template>
-    <Head :title="t('builder.form.title', { title })" />
+    <Head v-if="!layer" :title="t('builder.form.title', { title })" />
 
-    <nav class="mb-3 text-sm" aria-label="Breadcrumb">
+    <nav v-if="!layer" class="mb-3 text-sm" aria-label="Breadcrumb">
         <ol class="flex flex-wrap items-center gap-1.5">
             <li><Link :href="route(`${routeName}.index`)" class="text-muted hover:text-accent">{{ adminLabel }}</Link></li>
             <li class="text-muted" aria-hidden="true">›</li>
@@ -348,7 +435,7 @@ const input = 'mt-1 w-full rounded-md border border-field bg-surface px-3 py-2 f
 
     <!-- The buttons have a row of their own: the words about the draft change length as it saves, and must not move the page under the pointer. -->
     <div class="mb-4 flex flex-wrap items-center gap-3">
-        <h1 class="text-2xl font-bold text-fg">{{ t('builder.form.title', { title }) }}</h1>
+        <h1 v-if="!layer" class="text-2xl font-bold text-fg">{{ t('builder.form.title', { title }) }}</h1>
         <p class="rounded-md border border-field bg-surface px-3 py-1 text-sm text-fg" role="status" dusk="builder-status" :data-status="status.key">
             <span aria-hidden="true">{{ status.sign }}</span> {{ status.text }}
         </p>
@@ -388,7 +475,7 @@ const input = 'mt-1 w-full rounded-md border border-field bg-surface px-3 py-2 f
             </button>
         </div>
         <div class="flex w-full flex-wrap justify-end gap-2 max-lg:[&>*]:min-h-11">
-            <AdminButton variant="secondary" class="max-sm:hidden" :href="urls.edit">{{ t('builder.back') }}</AdminButton>
+            <AdminButton v-if="!layer" variant="secondary" class="max-sm:hidden" :href="urls.edit">{{ t('builder.back') }}</AdminButton>
             <AdminButton variant="secondary" :disabled="busy !== null || !past.canUndo.value" :title="`${COMMAND} Z`" dusk="builder-undo" @click="travel('undo')"><span aria-hidden="true">↶</span> {{ t('builder.undo') }}</AdminButton>
             <AdminButton variant="secondary" :disabled="busy !== null || !past.canRedo.value" :title="`${COMMAND} Shift Z`" dusk="builder-redo" @click="travel('redo')"><span aria-hidden="true">↷</span> {{ t('builder.redo') }}</AdminButton>
             <AdminButton variant="secondary" class="max-sm:hidden" dusk="builder-keys" @click="keys = true"><span aria-hidden="true">⌨</span> {{ t('builder.keys.button') }}</AdminButton>
@@ -416,7 +503,7 @@ const input = 'mt-1 w-full rounded-md border border-field bg-surface px-3 py-2 f
     <ContentLocaleSwitcher v-if="showSwitcher" v-model="locale" :locales="locales" :fields="switcher" />
 
     <!-- Nothing is changed while the server is putting another form here. -->
-    <div :inert="busy === 'publish' || busy === 'discard' || busy === 'version'" class="grid gap-6" :class="view === 'canvas' ? 'lg:grid-cols-[minmax(0,1fr)_26rem]' : ''">
+    <div :inert="busy === 'publish' || busy === 'discard' || busy === 'version'" class="grid gap-6" :class="[view === 'canvas' ? 'lg:grid-cols-[minmax(0,1fr)_26rem]' : '', phone ? (lowered ? 'pb-[calc(50vh+4rem)]' : 'pb-20') : '']">
         <div v-if="view === 'canvas'" class="min-w-0">
             <FormPreview
                 ref="stage"
@@ -430,6 +517,7 @@ const input = 'mt-1 w-full rounded-md border border-field bg-surface px-3 py-2 f
                 :inserting="inserting"
                 :columns="field.columns"
                 :device="device"
+                :lowered="lowered"
                 @select="selected = $event"
                 @part="pickPart"
                 @insert="insertAt"
@@ -440,7 +528,15 @@ const input = 'mt-1 w-full rounded-md border border-field bg-surface px-3 py-2 f
             />
         </div>
 
-        <div class="min-w-0 space-y-4" dusk="form-panel">
+        <!-- On a phone the settings are a sheet over the lower part of the form, opened by what is selected and by the bar. -->
+        <component
+            :is="phone ? Sheet : 'div'"
+            v-show="!phone || sheeted === 'settings'"
+            v-bind="phone ? { title: t('builder.settings'), name: 'settings' } : { dusk: 'form-panel' }"
+            class="min-w-0"
+            @close="closeSheet"
+        >
+            <div class="space-y-4">
             <!-- The list view has the texts of the form beside its rows; the form view has them in the panel of the button and of the message. -->
             <section v-if="view === 'list'" class="rounded-md border border-line bg-surface p-3" :aria-label="t('builder.form.texts')">
                 <h2 class="text-sm font-semibold text-fg">{{ t('builder.form.texts') }}</h2>
@@ -487,8 +583,27 @@ const input = 'mt-1 w-full rounded-md border border-field bg-surface px-3 py-2 f
                 </section>
                 <p v-else-if="selected === null" class="rounded-md border border-dashed border-field px-3 py-2 text-sm text-fg" dusk="form-nothing">{{ t('builder.form.nothing') }}</p>
             </template>
-        </div>
+            </div>
+        </component>
     </div>
+
+    <!-- The tabs say what they open in words, and the one open has a tick and a thick border. -->
+    <nav v-if="phone && editable" class="fixed inset-x-0 bottom-0 z-40 flex h-16 gap-1 border-t border-field bg-surface p-1.5" :aria-label="t('builder.phone.bar')" dusk="builder-bar">
+        <button
+            v-for="panel in PANELS"
+            :key="panel.key"
+            type="button"
+            class="flex min-h-12 flex-1 flex-col items-center justify-center rounded-md border-2 px-1 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-focus"
+            :class="(panel.key === 'add' ? inserting !== null : sheeted === panel.key) ? 'border-accent bg-accent-soft text-accent-soft-fg' : 'border-transparent text-fg hover:bg-hover'"
+            :aria-expanded="(panel.key === 'add' ? inserting !== null : sheeted === panel.key) ? 'true' : 'false'"
+            :data-control="`panel:${panel.key}`"
+            :dusk="`bar-${panel.key}`"
+            @click="toggle(panel.key)"
+        >
+            <span aria-hidden="true">{{ (panel.key === 'add' ? inserting !== null : sheeted === panel.key) ? '✓' : panel.mark }}</span>
+            {{ panel.label() }}
+        </button>
+    </nav>
 
     <FormAddMenu
         v-if="view === 'canvas' && inserting !== null && anchor"
@@ -513,7 +628,7 @@ const input = 'mt-1 w-full rounded-md border border-field bg-surface px-3 py-2 f
         <p class="text-fg" dusk="builder-conflict">{{ conflict?.message }}</p>
         <p class="mt-2 text-sm text-muted">{{ t('builder.conflict.hint') }}</p>
         <template #footer>
-            <AdminButton variant="secondary" dusk="builder-conflict-reload" @click="reload">{{ t('builder.conflict.reload') }}</AdminButton>
+            <AdminButton variant="secondary" dusk="builder-conflict-reload" @click="reloaded">{{ t('builder.conflict.reload') }}</AdminButton>
             <AdminButton variant="danger" dusk="builder-conflict-force" @click="send(conflict.step, true)">{{ t('builder.conflict.force') }}</AdminButton>
         </template>
     </AdminModal>
