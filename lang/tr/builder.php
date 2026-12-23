@@ -220,6 +220,7 @@ return [
         'add_hint' => 'İpucu ekle',
         'writing' => 'Yazıyorsunuz: yazdığınız form hemen değişir. Enter veya Esc bitirir.',
         'pointer' => 'Seçmek için bir alana, düğmeye veya gönderim sonrası iletiye tıklayın. Seçilenin bir sözcüğüne tıklayıp içine yazın.',
+        'phone_hint' => 'Telefonda her alan satırın tamamını kaplar, bu yüzden bir alanın genişliği daha geniş bir ekranda ayarlanır. Alanlar burada yine de taşınabilir ve eklenebilir.',
         'nothing' => 'Burada ayarlamak için formdaki bir alana, düğmeye veya gönderim sonrası iletiye tıklayın.',
         'add' => 'Alan ekle',
         'plus' => 'Buraya alan ekle',

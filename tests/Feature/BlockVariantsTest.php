@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Atrium\Admin\Tests\Feature;
 
 use Atrium\Admin\Builder\BlockContext;
+use Atrium\Admin\Builder\BlockType;
 use Atrium\Admin\Builder\BlockTypes;
 use Atrium\Admin\Builder\LayoutValidator;
 use Atrium\Admin\Facades\Hook;
@@ -150,6 +151,36 @@ final class BlockVariantsTest extends TestCase
         $this->assertTrue($variants['text'][0]['translatable']);
         $this->assertArrayNotHasKey('translatable', $variants['text'][1]);
         $this->assertSame(['count'], array_column($variants['7'], 'name'));
+    }
+
+    public function test_the_editor_is_told_where_a_setting_of_a_block_opens(): void
+    {
+        Hook::register(BlockTypes::REGISTRY, 'opener', new class extends BlockType
+        {
+            public function label(): string
+            {
+                return 'Opener';
+            }
+
+            public function view(): string
+            {
+                return 'opener';
+            }
+
+            public function opens(): array
+            {
+                return ['target' => [3 => ['url' => '/admin/x/3', 'label' => 'Open 3', 'notice' => null]]];
+            }
+        });
+
+        $types = array_column(LayoutField::make('layout')->toArray()['types'], null, 'type');
+
+        $this->assertSame([], (new NoteBlock)->opens());
+        $this->assertSame('{}', json_encode($types['note']['opens']));
+        $this->assertSame(
+            '{"target":{"3":{"url":"\/admin\/x\/3","label":"Open 3","notice":null}}}',
+            json_encode($types['opener']['opens']),
+        );
     }
 
     public function test_variants_with_the_keys_of_a_list_stay_a_map(): void

@@ -220,6 +220,7 @@ return [
         'add_hint' => 'Aggiungi un suggerimento',
         'writing' => 'Scrittura: ciò che digiti cambia subito il modulo. Invio o Esc la termina.',
         'pointer' => 'Fai clic su un campo, sul pulsante o sul messaggio dopo l’invio per selezionarlo. Fai clic su una parola dell’elemento selezionato per scriverci.',
+        'phone_hint' => 'Su un telefono ogni campo occupa tutta la riga, quindi la larghezza di un campo si imposta su uno schermo più largo. Qui i campi si possono comunque spostare e aggiungere.',
         'nothing' => 'Fai clic su un campo, sul pulsante o sul messaggio dopo l’invio nel modulo per impostarlo qui.',
         'add' => 'Aggiungi un campo',
         'plus' => 'Aggiungi un campo qui',

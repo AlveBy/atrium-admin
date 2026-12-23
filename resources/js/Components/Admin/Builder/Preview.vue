@@ -5,7 +5,7 @@
  */
 
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { usePage } from '@inertiajs/vue3'
+import { Link, usePage } from '@inertiajs/vue3'
 import FileManager from '../FileManager.vue'
 import { SMALL_BUTTON } from './classes'
 import * as layout from '../../../Support/layoutTree'
@@ -98,6 +98,23 @@ const text = computed(() => {
     const at = layout.locate(props.tree, props.selected)
 
     return at?.kind === 'block' && at.node.type === 'text' ? at.node : null
+})
+
+// Where the selected block opens another editor: a form block, the editor of its form; and what the page does not show of it.
+const opening = computed(() => {
+    const at = layout.locate(props.tree, props.selected)
+
+    if (at?.kind !== 'block') return null
+
+    const opens = props.types.find((item) => item.type === at.node.type)?.opens ?? {}
+
+    for (const [setting, targets] of Object.entries(opens)) {
+        const target = targets[String(at.node.settings?.[setting] ?? '')]
+
+        if (target) return target
+    }
+
+    return null
 })
 
 /** The text in the language shown, or in the default one where it is not written, as the page is drawn. */
@@ -619,6 +636,11 @@ onBeforeUnmount(() => {
                     <span aria-hidden="true">✎</span> {{ t('builder.edit.start') }}
                 </button>
                 <p v-else class="text-sm text-muted" dusk="text-embedded">ⓘ {{ t('builder.edit.embedded') }}</p>
+            </div>
+
+            <div v-if="opening" class="flex flex-wrap items-center gap-2" dusk="builder-opens">
+                <Link :href="opening.url" :class="SMALL_BUTTON" dusk="block-opens"><span aria-hidden="true">✎</span> {{ opening.label }}</Link>
+                <p v-if="opening.notice" class="text-sm font-medium text-fg" dusk="block-opens-notice">⚠ {{ opening.notice }}</p>
             </div>
 
             <div v-if="picturing" class="flex flex-1 flex-wrap items-end gap-3" role="group" :aria-label="t('builder.image.toolbar')" dusk="builder-image-bar">

@@ -51,6 +51,7 @@ class LayoutField extends Field
                 'type' => (string) $key,
                 'label' => $type->label(),
                 'fields' => $this->settingsOf($type->fields(), $type->translatable()),
+                'opens' => (object) $type->opens(),
                 'variantBy' => $type->variantBy(),
                 // An object in JSON whatever the values are.
                 'variants' => (object) $variants,

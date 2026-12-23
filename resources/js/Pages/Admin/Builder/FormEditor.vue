@@ -72,6 +72,19 @@ function choose(next) {
     localStorage.setItem(VIEW, next)
 }
 
+// The screen the form is shown on in the canvas, the room there is or a phone's width; the last one chosen opens next time.
+const DEVICE = 'atrium.builder.form.device'
+const DEVICES = {
+    desktop: 'M4 5h16v11H4zM9 20h6M12 16v4',
+    phone: 'M8 3h8v18H8zM11 18h2',
+}
+const device = ref(localStorage.getItem(DEVICE) === 'phone' ? 'phone' : 'desktop')
+
+function pickDevice(next) {
+    device.value = next
+    localStorage.setItem(DEVICE, next)
+}
+
 // The mark of the field selected: its number, or its key while it is not saved.
 const selected = ref(null)
 // The part of the form selected instead of a field: the button or the message after sending.
@@ -357,6 +370,23 @@ const input = 'mt-1 w-full rounded-md border border-field bg-surface px-3 py-2 f
                 <span v-if="view === key" aria-hidden="true">✓</span>
             </button>
         </div>
+        <!-- Under a tablet's width the form is a phone's width already; the chosen screen has a tick and a thick border too. -->
+        <div v-if="view === 'canvas'" class="flex items-center gap-1 rounded-md bg-surface p-0.5 ring-1 ring-field max-md:hidden" role="group" :aria-label="t('builder.screens.label')" dusk="form-screens">
+            <button
+                v-for="(drawing, key) in DEVICES"
+                :key="key"
+                type="button"
+                class="inline-flex items-center gap-1.5 rounded-md border-2 px-3 py-1 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-focus"
+                :class="device === key ? 'border-accent bg-accent-soft text-accent-soft-fg' : 'border-transparent text-fg hover:bg-hover'"
+                :aria-pressed="device === key ? 'true' : 'false'"
+                :dusk="`form-screen-${key}`"
+                @click="pickDevice(key)"
+            >
+                <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path :d="drawing" /></svg>
+                {{ t(`fields.layout.screens.${key}`) }}
+                <span v-if="device === key" aria-hidden="true">✓</span>
+            </button>
+        </div>
         <div class="flex w-full flex-wrap justify-end gap-2 max-lg:[&>*]:min-h-11">
             <AdminButton variant="secondary" class="max-sm:hidden" :href="urls.edit">{{ t('builder.back') }}</AdminButton>
             <AdminButton variant="secondary" :disabled="busy !== null || !past.canUndo.value" :title="`${COMMAND} Z`" dusk="builder-undo" @click="travel('undo')"><span aria-hidden="true">↶</span> {{ t('builder.undo') }}</AdminButton>
@@ -399,6 +429,7 @@ const input = 'mt-1 w-full rounded-md border border-field bg-surface px-3 py-2 f
                 :editable="editable"
                 :inserting="inserting"
                 :columns="field.columns"
+                :device="device"
                 @select="selected = $event"
                 @part="pickPart"
                 @insert="insertAt"

@@ -220,6 +220,7 @@ return [
         'add_hint' => 'Ajouter une aide',
         'writing' => 'Écriture : ce que vous tapez modifie le formulaire aussitôt. Entrée ou Échap termine.',
         'pointer' => 'Cliquez sur un champ, le bouton ou le message après l’envoi pour le sélectionner. Cliquez sur un mot de l’élément sélectionné pour y écrire.',
+        'phone_hint' => 'Sur un téléphone, chaque champ occupe toute la ligne : la largeur d\'un champ se règle donc sur un écran plus large. Les champs peuvent quand même être déplacés et ajoutés ici.',
         'nothing' => 'Cliquez sur un champ, le bouton ou le message après l’envoi dans le formulaire pour le régler ici.',
         'add' => 'Ajouter un champ',
         'plus' => 'Ajouter un champ ici',

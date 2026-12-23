@@ -220,6 +220,7 @@ return [
         'add_hint' => 'Añadir una ayuda',
         'writing' => 'Escribiendo: lo que teclea cambia el formulario al instante. Enter o Esc lo termina.',
         'pointer' => 'Haga clic en un campo, el botón o el mensaje tras el envío para seleccionarlo. Haga clic en una palabra de lo seleccionado para escribir en ella.',
+        'phone_hint' => 'En un teléfono cada campo ocupa toda la fila, así que el ancho de un campo se fija en una pantalla más ancha. Aquí se pueden mover y añadir campos igualmente.',
         'nothing' => 'Haga clic en un campo, el botón o el mensaje tras el envío del formulario para configurarlo aquí.',
         'add' => 'Añadir un campo',
         'plus' => 'Añadir un campo aquí',

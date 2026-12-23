@@ -46,6 +46,8 @@ const props = defineProps({
     inserting: { type: Number, default: null },
     // The columns of the form's grid.
     columns: { type: Number, default: 12 },
+    // The screen the form is shown on: the room there is (desktop), or a phone's width.
+    device: { type: String, default: 'desktop' },
 })
 
 const emit = defineEmits(['select', 'part', 'text', 'key', 'insert', 'move', 'width'])
@@ -114,6 +116,7 @@ const { box, frame, html, state, error, scale, size, wide, schedule, restore } =
     url: () => props.url,
     body: () => ({ tree: props.tree ?? null, language: props.language }),
     fit: { min: 320, max: 720 },
+    screen: () => props.device,
 })
 const screen = computed(() => (wide.value < 600 ? 'phone' : 'desktop'))
 // A touch has no pointer to hover with: the frames of what is under it would stay where it last touched.
@@ -595,6 +598,7 @@ onBeforeUnmount(() => {
                 <template v-if="state === 'loading'">⟳ {{ t('builder.preview.updating') }}</template>
                 <template v-else-if="dragging">{{ dragging }}</template>
                 <template v-else-if="writing">{{ t('builder.form.writing') }}</template>
+                <template v-else-if="state === 'ready' && screen === 'phone'">{{ t('builder.form.phone_hint') }}</template>
                 <template v-else-if="state === 'ready'">{{ editable ? t('builder.form.pointer') : t('builder.preview.hint') }}</template>
             </p>
         </div>
@@ -609,6 +613,7 @@ onBeforeUnmount(() => {
                 :title="t('builder.preview.title')"
                 sandbox="allow-same-origin allow-scripts"
                 class="absolute top-0 origin-top-left border-0"
+                :class="screen === 'phone' && device === 'phone' ? 'ring-1 ring-field' : ''"
                 dusk="builder-frame"
                 :data-screen="screen"
                 @load="loaded"

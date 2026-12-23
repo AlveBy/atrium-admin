@@ -220,6 +220,7 @@ return [
         'add_hint' => 'Dodaj podpowiedź',
         'writing' => 'Pisanie: to, co wpisujesz, od razu zmienia formularz. Enter lub Esc kończy.',
         'pointer' => 'Kliknij pole, przycisk lub komunikat po wysłaniu, aby je zaznaczyć. Kliknij słowo zaznaczonego elementu, aby w nim pisać.',
+        'phone_hint' => 'Na telefonie każde pole zajmuje cały wiersz, dlatego szerokość pola ustawia się na szerszym ekranie. Pola można tu nadal przesuwać i dodawać.',
         'nothing' => 'Kliknij w formularzu pole, przycisk lub komunikat po wysłaniu, aby ustawić go tutaj.',
         'add' => 'Dodaj pole',
         'plus' => 'Dodaj tu pole',

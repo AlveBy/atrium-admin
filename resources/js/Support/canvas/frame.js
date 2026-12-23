@@ -58,7 +58,7 @@ export const MARKS = `
  * The frame's state: `url` takes the draft to be drawn as `body()` says,
  * `screen()` is the screen shown. With `fit` ({ min, max }) the page is as
  * wide as the room there is, within those widths, and is not scaled down: a
- * form is read at its own size. Draws once mounted; `schedule()` draws
+ * form is read at its own size, and on the phone screen at a phone's width. Draws once mounted; `schedule()` draws
  * again a moment after the last change, keeping the frame's scroll.
  */
 export function useFrame({ url, body, screen, fit = null }) {
@@ -70,7 +70,12 @@ export function useFrame({ url, body, screen, fit = null }) {
     const width = ref(PAGES.desktop)
 
     const wide = computed(() => {
-        if (fit) return Math.min(fit.max, Math.max(fit.min, width.value))
+        if (fit) {
+            const room = Math.min(fit.max, Math.max(fit.min, width.value))
+
+            // A phone's width, when that is what is asked for and there is more room.
+            return screen?.() === 'phone' ? Math.min(PAGES.phone, room) : room
+        }
 
         return screen() === 'desktop' ? Math.max(width.value, PAGES.desktop) : PAGES[screen()]
     })

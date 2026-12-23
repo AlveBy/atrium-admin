@@ -220,6 +220,7 @@ return [
         'add_hint' => 'Adicionar uma dica',
         'writing' => 'Escrevendo: o que você digita muda o formulário na hora. Enter ou Esc termina.',
         'pointer' => 'Clique em um campo, no botão ou na mensagem após o envio para selecioná-lo. Clique em uma palavra do selecionado para escrever nela.',
+        'phone_hint' => 'No celular, cada campo ocupa a linha inteira, então a largura de um campo é definida em uma tela mais larga. Os campos ainda podem ser movidos e adicionados aqui.',
         'nothing' => 'Clique em um campo, no botão ou na mensagem após o envio no formulário para configurá-lo aqui.',
         'add' => 'Adicionar um campo',
         'plus' => 'Adicionar um campo aqui',

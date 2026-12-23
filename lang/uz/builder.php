@@ -220,6 +220,7 @@ return [
         'add_hint' => 'Izoh qo‘shish',
         'writing' => 'Yozish: terganingiz formani darhol o‘zgartiradi. Enter yoki Esc tugatadi.',
         'pointer' => 'Tanlash uchun maydonni, tugmani yoki yuborilgandan keyingi xabarni bosing. Tanlanganning so‘zini bosib, unda yozing.',
+        'phone_hint' => 'Telefonda har bir maydon butun qatorni egallaydi, shuning uchun maydon kengligi kengroq ekranda belgilanadi. Maydonlarni bu yerda ham ko‘chirish va qo‘shish mumkin.',
         'nothing' => 'Bu yerda sozlash uchun formadagi maydonni, tugmani yoki yuborilgandan keyingi xabarni bosing.',
         'add' => 'Maydon qo‘shish',
         'plus' => 'Bu yerga maydon qo‘shish',

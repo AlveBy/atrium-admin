@@ -225,6 +225,7 @@ return [
         'add_hint' => 'Add a hint',
         'writing' => 'Writing: what you type changes the form at once. Enter or Esc ends it.',
         'pointer' => 'Click a field, the button or the message after sending to select it. Click a word of what is selected to write in it.',
+        'phone_hint' => 'On a phone every field takes the whole row, so a field\'s width is set on a wider screen. Fields still move and are added here.',
         'nothing' => 'Click a field, the button or the message after sending in the form to set it up here.',
         'add' => 'Add a field',
         'plus' => 'Add a field here',

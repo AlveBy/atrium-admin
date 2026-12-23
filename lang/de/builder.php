@@ -220,6 +220,7 @@ return [
         'add_hint' => 'Hinweis hinzufügen',
         'writing' => 'Schreiben: Was Sie tippen, ändert das Formular sofort. Enter oder Esc beendet es.',
         'pointer' => 'Klicken Sie ein Feld, die Schaltfläche oder die Nachricht nach dem Absenden an, um es auszuwählen. Klicken Sie ein Wort des Gewählten an, um darin zu schreiben.',
+        'phone_hint' => 'Auf einem Smartphone nimmt jedes Feld die ganze Zeile ein, die Breite eines Felds stellen Sie daher auf einem breiteren Bildschirm ein. Felder lassen sich auch hier verschieben und hinzufügen.',
         'nothing' => 'Klicken Sie im Formular ein Feld, die Schaltfläche oder die Nachricht nach dem Absenden an, um es hier einzustellen.',
         'add' => 'Feld hinzufügen',
         'plus' => 'Hier ein Feld hinzufügen',
