@@ -9,7 +9,7 @@ import { usePage } from '@inertiajs/vue3'
 import FileManager from '../FileManager.vue'
 import { SMALL_BUTTON } from './classes'
 import * as layout from '../../../Support/layoutTree'
-import { MARKS, NODES, useFrame } from '../../../Support/canvas/frame'
+import { MARKS, NODES, placeName, useFrame } from '../../../Support/canvas/frame'
 import { useDrag } from '../../../Support/canvas/drag'
 import { FORMATS, cleaned, place } from '../../../Support/canvas/text'
 import { letterOf } from '../../../Support/shortcut'
@@ -461,12 +461,16 @@ function press(type) {
 
 /** Frames the node under the pointer, unless it is the selected one. */
 function hover(node) {
-    frame.value?.contentDocument?.querySelector('[data-builder-hover]')?.removeAttribute('data-builder-hover')
+    const before = frame.value?.contentDocument?.querySelector('[data-builder-hover]')
+
+    before?.removeAttribute('data-builder-hover')
+    if (before && !before.hasAttribute('data-builder-selected') && !before.hasAttribute('data-builder-parent')) before.removeAttribute('data-builder-place')
 
     const name = node && !node.hasAttribute('data-builder-selected') ? nameOfNode(node) : ''
 
     if (name) {
         node.setAttribute('data-builder-hover', name)
+        placeName(node)
     }
 }
 
@@ -478,6 +482,7 @@ function mark(show) {
     for (const node of page.querySelectorAll('[data-builder-selected], [data-builder-parent]')) {
         node.removeAttribute('data-builder-selected')
         node.removeAttribute('data-builder-parent')
+        node.removeAttribute('data-builder-place')
     }
 
     page.querySelectorAll('[data-builder-handle]').forEach((node) => node.remove())
@@ -510,6 +515,10 @@ function mark(show) {
 
     const section = node.dataset.sectionId === undefined ? node.closest('[data-section-id]') : null
     section?.setAttribute('data-builder-parent', nameOfNode(section))
+
+    // The names stand where they hide no word, the handle below the block included.
+    placeName(node)
+    if (section) placeName(section)
 
     // The frame scrolls, not the editor around it.
     const place = node.getBoundingClientRect()

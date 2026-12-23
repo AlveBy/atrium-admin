@@ -37,6 +37,12 @@ export const MARKS = `
 [data-section-id][data-builder-hover], [data-section-id][data-builder-parent], [data-section-id][data-builder-selected] { outline-offset: -4px; box-shadow: inset 0 0 0 8px #ffffff; }
 [data-builder-hover]::before, [data-builder-parent]::before, [data-builder-selected]::before { position: absolute; bottom: calc(100% + 8px); left: -6px; z-index: 2147483647; padding: 2px 8px; border-radius: 6px; font: 600 12px/16px Inter, system-ui, sans-serif; white-space: nowrap; pointer-events: none; }
 [data-section-id][data-builder-hover]::before, [data-section-id][data-builder-parent]::before, [data-section-id][data-builder-selected]::before { bottom: calc(100% + 4px); left: auto; right: 0; }
+[data-builder-place^="below"]::before { top: calc(100% + 8px); bottom: auto; }
+[data-builder-place^="inside"]::before { top: 6px; bottom: auto; }
+[data-builder-place$="-start"]::before { left: -6px; right: auto; }
+[data-builder-place$="-end"]::before { left: auto; right: 0; }
+[data-builder-place="inside-start"]::before { left: 6px; }
+[data-builder-place="inside-end"]::before { right: 6px; }
 [data-builder-parent]::before { content: attr(data-builder-parent); background: #ffffff; color: #3F4652; border: 1px solid #868D99; font-weight: 500; }
 [data-builder-hover]::before { content: attr(data-builder-hover); background: #EEF1FD; color: #24379E; border: 1px dashed #3046C5; }
 [data-builder-selected]::before { content: "\\2713  " attr(data-builder-selected); background: #3046C5; color: #ffffff; box-shadow: 0 0 0 2px #ffffff; }
@@ -53,6 +59,72 @@ export const MARKS = `
 [data-builder-drop][data-builder-full] { background: #3F4652; }
 [data-builder-drop][data-builder-full]::before { border-color: #3F4652; color: #3F4652; }
 `
+
+/** The boxes of every word of the page, where the name of a framed part must not lie. */
+function wordBoxes(page) {
+    const boxes = []
+    const walker = page.createTreeWalker(page.body, NodeFilter.SHOW_TEXT)
+    const range = page.createRange()
+
+    while (walker.nextNode()) {
+        const text = walker.currentNode
+
+        if (!text.nodeValue.trim() || ['SCRIPT', 'STYLE', 'NOSCRIPT'].includes(text.parentElement?.tagName)) continue
+
+        range.selectNodeContents(text)
+        boxes.push(...[...range.getClientRects()].filter((box) => box.width && box.height))
+    }
+
+    return boxes
+}
+
+/**
+ * Puts the name of a framed part where it hides no word of the page: above it, as it
+ * stands, else on the other side of the same edge, under it, or inside it. Of the places,
+ * the first that is on the page and over no word is taken; when there is none, the one
+ * that hides least. Nothing is moved: the name is drawn over the page, not in it.
+ */
+export function placeName(node) {
+    const page = node.ownerDocument
+    const view = page.defaultView
+    const style = view.getComputedStyle(node, '::before')
+    const px = (value) => parseFloat(value) || 0
+
+    node.removeAttribute('data-builder-place')
+
+    const width = px(style.width) + px(style.paddingLeft) + px(style.paddingRight) + px(style.borderLeftWidth) + px(style.borderRightWidth)
+    const height = px(style.height) + px(style.paddingTop) + px(style.paddingBottom) + px(style.borderTopWidth) + px(style.borderBottomWidth)
+
+    if (!width || !height) return
+
+    const box = node.getBoundingClientRect()
+    const gap = node.dataset.sectionId === undefined ? 8 : 4
+    const side = node.dataset.sectionId === undefined ? 'start' : 'end'
+    const other = side === 'start' ? 'end' : 'start'
+    const words = wordBoxes(page)
+    const room = page.documentElement.clientWidth
+    const places = [['above', side], ['above', other], ['below', side], ['below', other], ['inside', side], ['inside', other]]
+    let best = null
+
+    for (const [row, edge] of places) {
+        const top = row === 'above' ? box.top - gap - height : row === 'below' ? box.bottom + gap : box.top + 6
+        const left = edge === 'start' ? box.left + (row === 'inside' ? 6 : -6) : box.right - width - (row === 'inside' ? 6 : 0)
+        const seen = top + view.scrollY >= 0 && left >= 0 && left + width <= room
+        // Two pixels around, for the ring the name has.
+        const hidden = words.reduce((sum, word) => {
+            const across = Math.min(word.right, left + width + 2) - Math.max(word.left, left - 2)
+            const down = Math.min(word.bottom, top + height + 2) - Math.max(word.top, top - 2)
+
+            return across > 0 && down > 0 ? sum + across * down : sum
+        }, seen ? 0 : 1e9)
+
+        if (best === null || hidden < best.hidden) best = { row, edge, hidden }
+
+        if (hidden === 0) break
+    }
+
+    if (best.row !== 'above' || best.edge !== side) node.setAttribute('data-builder-place', `${best.row}-${best.edge}`)
+}
 
 /**
  * The frame's state: `url` takes the draft to be drawn as `body()` says,
