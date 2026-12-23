@@ -179,12 +179,13 @@ function codeFrom(label, list, self) {
     return code
 }
 
-function add(type) {
+/** A new field of the type, at the place (before the one now there), at the end when none is told. */
+function add(type, at = null) {
     if (!canAdd.value) return
     const key = `f${salt}${++lastKey}`
     change((list) => {
         const label = props.types[type] || type
-        list.push({
+        list.splice(at ?? list.length, 0, {
             _key: key,
             _auto: true,
             name: codeFrom(label, list, key),
@@ -260,6 +261,21 @@ function move(index, step) {
     change((list) => list.splice(to, 0, ...list.splice(index, 1)))
 }
 
+/** The field of the key, taken before the one now at the place (the end, past the last); false when it stays where it is. */
+function place(key, at) {
+    const from = items.value.findIndex((item) => item._key === key)
+
+    if (from < 0 || at === from || at === from + 1) return false
+
+    change((list) => {
+        const [item] = list.splice(from, 1)
+
+        list.splice(at > from ? at - 1 : at, 0, item)
+    })
+
+    return true
+}
+
 function onDragStart(event, key) {
     if (props.disabled) return
     dragging.value = key
@@ -281,11 +297,7 @@ function onDrop(event) {
     dragging.value = null
     dropAt.value = null
     if (key === null || at === null) return
-    change((list) => {
-        const from = list.findIndex((item) => item._key === key)
-        const [item] = list.splice(from, 1)
-        list.splice(at > from ? at - 1 : at, 0, item)
-    })
+    place(key, at)
 }
 
 function onDragEnd() {
@@ -333,7 +345,7 @@ watch(() => props.selected, (mark) => {
     }
 })
 
-defineExpose({ setText })
+defineExpose({ setText, add, place, set })
 </script>
 
 <template>

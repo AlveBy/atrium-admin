@@ -222,6 +222,13 @@ return [
         'pointer' => 'Klicken Sie ein Feld, die Schaltfläche oder die Nachricht nach dem Absenden an, um es auszuwählen. Klicken Sie ein Wort des Gewählten an, um darin zu schreiben.',
         'nothing' => 'Klicken Sie im Formular ein Feld, die Schaltfläche oder die Nachricht nach dem Absenden an, um es hier einzustellen.',
         'add' => 'Feld hinzufügen',
+        'plus' => 'Hier ein Feld hinzufügen',
+        'plus_on' => 'Wird hier eingefügt',
+        'insert' => 'Das neue Feld kommt vor :place. Wählen Sie seinen Typ:',
+        'insert_end' => 'Das neue Feld kommt ans Ende des Formulars. Wählen Sie seinen Typ:',
+        'dragging_width' => 'Breite (:name): :count von :total Spalten. Esc bricht ab.',
+        'edge' => 'Ziehen, um die Breite zu ändern',
+        'said_width' => 'Breite: :count von :total Spalten',
         'places' => 'Dieses Formular wird auf diesen Seiten gezeigt. Was Sie hier veröffentlichen, ändert sich auf allen:',
         'view' => ['canvas' => 'Formular', 'list' => 'Felder'],
         'words' => [
@@ -233,6 +240,9 @@ return [
         ],
         'keys' => [
             'field' => 'Vorheriges oder nächstes Feld',
+            'move' => 'Das gewählte Feld nach oben oder unten verschieben',
+            'width' => 'Das gewählte Feld schmaler oder breiter machen',
+            'add' => 'Ein Feld nach dem gewählten hinzufügen',
             'write' => 'Die Beschriftung des gewählten Feldes schreiben',
             'out' => 'Schreiben beenden, dann Auswahl aufheben',
         ],

@@ -222,6 +222,13 @@ return [
         'pointer' => 'Tanlash uchun maydonni, tugmani yoki yuborilgandan keyingi xabarni bosing. Tanlanganning so‘zini bosib, unda yozing.',
         'nothing' => 'Bu yerda sozlash uchun formadagi maydonni, tugmani yoki yuborilgandan keyingi xabarni bosing.',
         'add' => 'Maydon qo‘shish',
+        'plus' => 'Bu yerga maydon qo‘shish',
+        'plus_on' => 'Bu yerga qo‘shilmoqda',
+        'insert' => 'Yangi maydon :place oldiga qo‘yiladi. Turini tanlang:',
+        'insert_end' => 'Yangi maydon forma oxiriga qo‘yiladi. Turini tanlang:',
+        'dragging_width' => 'Kenglik (:name): :total ustundan :count. Esc bekor qiladi.',
+        'edge' => 'Kengligini o‘zgartirish uchun torting',
+        'said_width' => 'Kenglik: :total ustundan :count',
         'places' => 'Bu forma quyidagi sahifalarda ko‘rsatiladi. Bu yerda nashr qilganingiz hammasida o‘zgaradi:',
         'view' => ['canvas' => 'Forma', 'list' => 'Maydonlar'],
         'words' => [
@@ -233,6 +240,9 @@ return [
         ],
         'keys' => [
             'field' => 'Oldingi yoki keyingi maydon',
+            'move' => 'Tanlangan maydonni yuqoriga yoki pastga siljitish',
+            'width' => 'Tanlangan maydonni toraytirish yoki kengaytirish',
+            'add' => 'Tanlangandan keyin maydon qo‘shish',
             'write' => 'Tanlangan maydon nomini yozish',
             'out' => 'Yozishni tugatish, so‘ng tanlovni olib tashlash',
         ],

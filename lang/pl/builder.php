@@ -222,6 +222,13 @@ return [
         'pointer' => 'Kliknij pole, przycisk lub komunikat po wysłaniu, aby je zaznaczyć. Kliknij słowo zaznaczonego elementu, aby w nim pisać.',
         'nothing' => 'Kliknij w formularzu pole, przycisk lub komunikat po wysłaniu, aby ustawić go tutaj.',
         'add' => 'Dodaj pole',
+        'plus' => 'Dodaj tu pole',
+        'plus_on' => 'Dodaję tutaj',
+        'insert' => 'Nowe pole trafi przed :place. Wybierz jego typ:',
+        'insert_end' => 'Nowe pole trafi na koniec formularza. Wybierz jego typ:',
+        'dragging_width' => 'Szerokość (:name): :count z :total kolumn. Esc anuluje.',
+        'edge' => 'Przeciągnij, aby zmienić szerokość',
+        'said_width' => 'Szerokość: :count z :total kolumn',
         'places' => 'Ten formularz jest pokazany na tych stronach. To, co tu opublikujesz, zmieni się na wszystkich:',
         'view' => ['canvas' => 'Formularz', 'list' => 'Pola'],
         'words' => [
@@ -233,6 +240,9 @@ return [
         ],
         'keys' => [
             'field' => 'Poprzednie lub następne pole',
+            'move' => 'Przesuń wybrane pole w górę lub w dół',
+            'width' => 'Zwęź lub poszerz wybrane pole',
+            'add' => 'Dodaj pole po wybranym',
             'write' => 'Pisać etykietę zaznaczonego pola',
             'out' => 'Zakończyć pisanie, potem odznaczyć',
         ],

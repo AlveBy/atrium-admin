@@ -227,6 +227,13 @@ return [
         'pointer' => 'Click a field, the button or the message after sending to select it. Click a word of what is selected to write in it.',
         'nothing' => 'Click a field, the button or the message after sending in the form to set it up here.',
         'add' => 'Add a field',
+        'plus' => 'Add a field here',
+        'plus_on' => 'Adding here',
+        'insert' => 'The new field goes before :place. Pick its type:',
+        'insert_end' => 'The new field goes at the end of the form. Pick its type:',
+        'dragging_width' => 'Width (:name): :count of :total columns. Esc cancels.',
+        'edge' => 'Drag to change the width',
+        'said_width' => 'Width: :count of :total columns',
         'places' => 'This form is shown on these pages. What you publish here changes it on all of them:',
         'view' => ['canvas' => 'Form', 'list' => 'Fields'],
         'words' => [
@@ -238,6 +245,9 @@ return [
         ],
         'keys' => [
             'field' => 'Previous or next field',
+            'move' => 'Move the selected field up or down',
+            'width' => 'Make the selected field narrower or wider',
+            'add' => 'Add a field after the selected one',
             'write' => 'Write the label of the selected field',
             'out' => 'Finish writing, then select nothing',
         ],

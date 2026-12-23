@@ -15,6 +15,8 @@ defineProps({
     title: { type: String, required: true },
     // Which panel of the bar it is.
     name: { type: String, required: true },
+    // Down to the edge of the screen, where no bar stands under it.
+    low: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['close'])
@@ -24,7 +26,8 @@ const emit = defineEmits(['close'])
     <div
         role="region"
         :aria-label="title"
-        class="fixed inset-x-0 bottom-16 z-40 max-h-[50vh] overflow-y-auto rounded-t-lg border border-b-0 border-field bg-surface p-3 shadow-[0_-6px_16px_rgb(0_0_0/0.2)]"
+        class="fixed inset-x-0 z-40 max-h-[50vh] overflow-y-auto rounded-t-lg border border-b-0 border-field bg-surface p-3 shadow-[0_-6px_16px_rgb(0_0_0/0.2)]"
+        :class="low ? 'bottom-0' : 'bottom-16'"
         :dusk="`builder-sheet-${name}`"
         @keydown.esc.prevent.stop="emit('close')"
     >

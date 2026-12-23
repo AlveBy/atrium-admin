@@ -222,6 +222,13 @@ return [
         'pointer' => 'Seçmek için bir alana, düğmeye veya gönderim sonrası iletiye tıklayın. Seçilenin bir sözcüğüne tıklayıp içine yazın.',
         'nothing' => 'Burada ayarlamak için formdaki bir alana, düğmeye veya gönderim sonrası iletiye tıklayın.',
         'add' => 'Alan ekle',
+        'plus' => 'Buraya alan ekle',
+        'plus_on' => 'Buraya ekleniyor',
+        'insert' => 'Yeni alan :place alanından önce gelir. Türünü seçin:',
+        'insert_end' => 'Yeni alan formun sonuna eklenir. Türünü seçin:',
+        'dragging_width' => 'Genişlik (:name): :total sütunun :count sütunu. Esc iptal eder.',
+        'edge' => 'Genişliği değiştirmek için sürükleyin',
+        'said_width' => 'Genişlik: :total sütunun :count sütunu',
         'places' => 'Bu form şu sayfalarda gösteriliyor. Burada yayımladığınız hepsinde değişir:',
         'view' => ['canvas' => 'Form', 'list' => 'Alanlar'],
         'words' => [
@@ -233,6 +240,9 @@ return [
         ],
         'keys' => [
             'field' => 'Önceki veya sonraki alan',
+            'move' => 'Seçili alanı yukarı veya aşağı taşı',
+            'width' => 'Seçili alanı daralt veya genişlet',
+            'add' => 'Seçili alandan sonra alan ekle',
             'write' => 'Seçili alanın etiketini yaz',
             'out' => 'Yazmayı bitir, sonra seçimi kaldır',
         ],

@@ -14,7 +14,8 @@ import { t } from '../i18n'
  * click), shows a ghost with the name of what is dragged, scrolls the frame
  * at its edges and stops on Escape. Where it would land is the editor's to
  * say: `aim` draws that in the frame and keeps it in `drag.target`; `drop`
- * is told what was dragged when the pointer is let go over a live drag.
+ * is told what was dragged when the pointer is let go over a live drag; the
+ * aim may set `drag.say` to put its own words in the status line.
  */
 
 /** The marks a drag leaves in the frame, taken away when it ends. */
@@ -23,7 +24,7 @@ const MARKS = ['data-builder-dragging', 'data-builder-target', 'data-builder-lif
 /**
  * `frame` and `scale` are the canvas's; `enabled()` tells whether dragging is
  * allowed now; `before()` runs on a press (the editor ends any writing);
- * `lifted(page, id)` gives the node of a dragged item, to be faded.
+ * `lifted(page, id, drag)` gives the node of a dragged item, to be faded.
  */
 export function useDrag({ frame, scale, enabled, before, aim, drop, lifted }) {
     // The words for the status line while a drag is on.
@@ -91,7 +92,7 @@ export function useDrag({ frame, scale, enabled, before, aim, drop, lifted }) {
         drag.live = true
         drag.ghost = document.createElement('div')
         drag.ghost.setAttribute('aria-hidden', 'true')
-        drag.ghost.className = 'pointer-events-none fixed left-0 top-0 z-[60] rounded-md border-2 border-accent bg-surface px-2.5 py-1 text-sm font-medium text-fg shadow-lg'
+        drag.ghost.className = 'pointer-events-none fixed left-0 top-0 z-[60] overflow-hidden text-ellipsis whitespace-nowrap rounded-md border-2 border-accent bg-surface px-2.5 py-1 text-sm font-medium text-fg shadow-lg'
         drag.ghost.textContent = `✥ ${drag.label}`
         document.body.appendChild(drag.ghost)
 
@@ -106,7 +107,8 @@ export function useDrag({ frame, scale, enabled, before, aim, drop, lifted }) {
         }
 
         page.documentElement.setAttribute('data-builder-dragging', '')
-        lifted(page, drag.id)?.setAttribute('data-builder-lifted', '')
+        page.querySelector('[data-builder-hover]')?.removeAttribute('data-builder-hover')
+        lifted(page, drag.id, drag)?.setAttribute('data-builder-lifted', '')
         dragging.value = t('builder.canvas.dragging', { name: drag.label })
         drag.timer = setInterval(() => {
             if (drag.edge) {
@@ -121,13 +123,24 @@ export function useDrag({ frame, scale, enabled, before, aim, drop, lifted }) {
         const page = frame.value.contentDocument
         const view = frame.value.contentWindow
 
-        drag.ghost.style.transform = `translate(${point.px + 12}px, ${point.py + 12}px)`
+        // The name follows the pointer but stays inside the frame it is dragged in (the window, when it comes from outside), cut with an ellipsis where it is longer.
+        const room = drag.inside ? frame.value.getBoundingClientRect() : { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight }
+
+        drag.ghost.style.maxWidth = `${Math.max(80, room.right - room.left - 16)}px`
+
+        const x = Math.max(room.left + 8, Math.min(point.px + 12, room.right - drag.ghost.offsetWidth - 8))
+        const y = Math.max(room.top + 8, Math.min(point.py + 12, room.bottom - drag.ghost.offsetHeight - 8))
+
+        drag.ghost.style.transform = `translate(${x}px, ${y}px)`
         drag.edge = point.fy < 48 ? -14 : point.fy > view.innerHeight - 48 ? 14 : 0
         page.querySelector('[data-builder-target]')?.removeAttribute('data-builder-target')
         page.querySelector('[data-builder-drop]')?.remove()
         drag.target = null
 
         aim(point, drag)
+
+        // What the aim has to say of the drag replaces the words that tell it is on.
+        if (drag.say) dragging.value = drag.say
     }
 
     function release() {

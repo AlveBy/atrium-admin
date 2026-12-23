@@ -10,6 +10,7 @@ import AdminButton from '../../../Components/Admin/UI/AdminButton.vue'
 import AdminModal from '../../../Components/Admin/UI/AdminModal.vue'
 import ContentLocaleSwitcher from '../../../Components/Admin/Fields/ContentLocaleSwitcher.vue'
 import FormBuilderField from '../../../Components/Admin/Fields/FormBuilderField.vue'
+import FormAddMenu from '../../../Components/Admin/Builder/FormAddMenu.vue'
 import FormPreview from '../../../Components/Admin/Builder/FormPreview.vue'
 import { useContentLocale } from '../../../Support/contentLocale'
 import { ajaxHeaders } from '../../../Support/csrf'
@@ -51,6 +52,9 @@ const KEYS = [
     ['undo', `${COMMAND} Z`],
     ['redo', `${COMMAND} Shift Z`],
     ['form.keys.field', '↑ ↓'],
+    ['form.keys.move', 'Alt ↑ ↓'],
+    ['form.keys.width', 'Alt ← →'],
+    ['form.keys.add', '+'],
     ['form.keys.write', 'Enter'],
     ['form.keys.out', 'Esc'],
 ]
@@ -73,12 +77,23 @@ const selected = ref(null)
 // The part of the form selected instead of a field: the button or the message after sending.
 const part = ref(null)
 const PARTS = ['button_label', 'success_message']
+// Where the next field is to go, while the "+" of the form or the key has been pressed: before the field of that number, at the end past the last.
+const inserting = ref(null)
+// The "+" the menu of types is open at, in the pixels of the window, and whether it is a sheet from the bottom (a phone's width).
+const anchor = ref(null)
+const sheet = ref(false)
 const asking = ref(false)
 const listing = ref(false)
 const keys = ref(false)
 const list = ref(null)
 const stage = ref(null)
 const announced = ref('')
+
+/** Says what happened to those who cannot see it. */
+function say(words) {
+    announced.value = ''
+    nextTick(() => { announced.value = words })
+}
 
 function announce(way) {
     // Emptied first: the same words twice in a row are said twice.
@@ -114,14 +129,79 @@ function nameOf(mark) {
     return t('builder.form.field', { number: at.index + 1, label: label.length > 40 ? `${label.slice(0, 39).trimEnd()}…` : label || t('fields.form_builder.untitled') })
 }
 
-// A field and a part are never selected together.
+// A field and a part are never selected together, and nothing is selected while a place for a new field is.
 watch(selected, (mark) => {
-    if (mark !== null) part.value = null
+    if (mark !== null) {
+        part.value = null
+        inserting.value = null
+    }
 })
+watch(() => fields.value.length, () => { inserting.value = null })
 
 function pickPart(name) {
     part.value = name
     selected.value = null
+    inserting.value = null
+}
+
+/** The "+" of the form or its key: the next field goes here, and the menu of types opens at the "+". */
+async function insertAt(at) {
+    if (!editable.value) return
+
+    if (inserting.value === at) return closeMenu()
+
+    selected.value = null
+    part.value = null
+    inserting.value = at
+    sheet.value = !window.matchMedia('(min-width: 1024px)').matches
+
+    await nextTick()
+
+    anchor.value = stage.value?.anchor(at) ?? null
+
+    // On a phone the sheet covers the lower half: the "+" is brought above it.
+    if (sheet.value && anchor.value && anchor.value.top > window.innerHeight * 0.4) {
+        window.scrollBy(0, anchor.value.top - window.innerHeight * 0.25)
+        anchor.value = stage.value.anchor(at)
+    }
+}
+
+/** The menu is put away, and the "+" it was open at has the focus again, unless a type was picked. */
+function closeMenu(back = true) {
+    const at = inserting.value
+
+    inserting.value = null
+    anchor.value = null
+
+    // Later than the click that closed it, which puts the focus where it landed: the "+" takes it only if nothing took it.
+    if (back && at !== null) setTimeout(() => stage.value?.focusPlus(at, true), 60)
+}
+
+/** A type picked in the menu: the field of that type goes to the place of the "+". */
+function typePicked(type) {
+    const at = inserting.value
+
+    closeMenu(false)
+    list.value.add(type, at)
+}
+
+/** A field dragged to a place of the form. */
+function relocated({ mark, index }) {
+    const at = locate(tree.value, mark)
+
+    if (at && list.value.place(at.node._key, index)) {
+        nextTick(() => say(t('builder.said.moved', { place: nameOf(mark) })))
+    }
+}
+
+/** A field given a width of so many columns, by its edge or by the keys. */
+function widened({ mark, columns }) {
+    const at = locate(tree.value, mark)
+
+    if (!at || Number(at.node.width) === columns) return
+
+    list.value.set(at.node._key, 'width', columns)
+    say(t('builder.form.said_width', { count: columns, total: props.field.columns }))
 }
 
 function setFields(next) {
@@ -178,9 +258,26 @@ function pressed(event) {
 
     const command = event.ctrlKey || event.metaKey
 
+    const at = view.value === 'canvas' && !command ? locate(tree.value, selected.value) : null
+
     if (command && !event.altKey && letterOf(event) === 'z') {
         event.preventDefault()
         travel(event.shiftKey ? 'redo' : 'undo')
+    } else if (at && event.altKey && event.key.startsWith('Arrow')) {
+        // A field is moved with Alt and the up and down arrows, made wider and narrower with the left and right ones.
+        event.preventDefault()
+
+        if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+            const by = event.key === 'ArrowUp' ? -1 : 1
+
+            if (at.index + by >= 0 && at.index + by < fields.value.length) relocated({ mark: selected.value, index: by < 0 ? at.index - 1 : at.index + 2 })
+        } else {
+            widened({ mark: selected.value, columns: Math.min(props.field.columns, Math.max(1, (Number(at.node.width) || props.field.columns) + (event.key === 'ArrowRight' ? 1 : -1))) })
+        }
+    } else if (view.value === 'canvas' && !command && !event.altKey && !event.target.closest?.('button, a, summary') && (event.key === '+' || event.key === '=')) {
+        // The place of a new field: after the selected one, at the end when none is selected.
+        event.preventDefault()
+        insertAt(at ? at.index + 1 : fields.value.length)
     } else if (command || event.altKey || event.target.closest?.('button, a, summary')) {
         // Keys of the controls and of the browser stay theirs.
     } else if (event.key === 'Enter' && view.value === 'canvas' && stage.value?.write()) {
@@ -191,6 +288,7 @@ function pressed(event) {
     } else if (event.key === 'Escape') {
         selected.value = null
         part.value = null
+        inserting.value = null
     }
 }
 
@@ -299,8 +397,13 @@ const input = 'mt-1 w-full rounded-md border border-field bg-surface px-3 py-2 f
                 :part="part"
                 :name-of="nameOf"
                 :editable="editable"
+                :inserting="inserting"
+                :columns="field.columns"
                 @select="selected = $event"
                 @part="pickPart"
+                @insert="insertAt"
+                @move="relocated"
+                @width="widened"
                 @text="written"
                 @key="pressed"
             />
@@ -355,6 +458,17 @@ const input = 'mt-1 w-full rounded-md border border-field bg-surface px-3 py-2 f
             </template>
         </div>
     </div>
+
+    <FormAddMenu
+        v-if="view === 'canvas' && inserting !== null && anchor"
+        :title="inserting < fields.length ? t('builder.form.insert', { place: nameOf(markOf(fields[inserting])) }) : t('builder.form.insert_end')"
+        :types="field.types"
+        :box="anchor"
+        :sheet="sheet"
+        :pages="() => [stage?.page()].filter(Boolean)"
+        @pick="typePicked"
+        @close="closeMenu()"
+    />
 
     <AdminModal :show="asking" :title="t('builder.discard.title')" @close="asking = false">
         <p class="text-fg">{{ t('builder.form.discard') }}</p>

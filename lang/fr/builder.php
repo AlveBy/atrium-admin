@@ -222,6 +222,13 @@ return [
         'pointer' => 'Cliquez sur un champ, le bouton ou le message après l’envoi pour le sélectionner. Cliquez sur un mot de l’élément sélectionné pour y écrire.',
         'nothing' => 'Cliquez sur un champ, le bouton ou le message après l’envoi dans le formulaire pour le régler ici.',
         'add' => 'Ajouter un champ',
+        'plus' => 'Ajouter un champ ici',
+        'plus_on' => 'Ajout ici',
+        'insert' => 'Le nouveau champ ira avant :place. Choisissez son type :',
+        'insert_end' => 'Le nouveau champ ira à la fin du formulaire. Choisissez son type :',
+        'dragging_width' => 'Largeur (:name) : :count colonnes sur :total. Échap annule.',
+        'edge' => 'Faites glisser pour changer la largeur',
+        'said_width' => 'Largeur : :count colonnes sur :total',
         'places' => 'Ce formulaire est affiché sur ces pages. Ce que vous publiez ici change sur toutes :',
         'view' => ['canvas' => 'Formulaire', 'list' => 'Champs'],
         'words' => [
@@ -233,6 +240,9 @@ return [
         ],
         'keys' => [
             'field' => 'Champ précédent ou suivant',
+            'move' => 'Déplacer le champ choisi vers le haut ou le bas',
+            'width' => 'Rendre le champ choisi plus étroit ou plus large',
+            'add' => 'Ajouter un champ après celui qui est choisi',
             'write' => 'Écrire le libellé du champ sélectionné',
             'out' => 'Terminer l’écriture, puis désélectionner',
         ],

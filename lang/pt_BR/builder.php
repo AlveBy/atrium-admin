@@ -222,6 +222,13 @@ return [
         'pointer' => 'Clique em um campo, no botão ou na mensagem após o envio para selecioná-lo. Clique em uma palavra do selecionado para escrever nela.',
         'nothing' => 'Clique em um campo, no botão ou na mensagem após o envio no formulário para configurá-lo aqui.',
         'add' => 'Adicionar um campo',
+        'plus' => 'Adicionar um campo aqui',
+        'plus_on' => 'Adicionando aqui',
+        'insert' => 'O novo campo ficará antes de :place. Escolha o tipo:',
+        'insert_end' => 'O novo campo ficará no fim do formulário. Escolha o tipo:',
+        'dragging_width' => 'Largura (:name): :count de :total colunas. Esc cancela.',
+        'edge' => 'Arraste para mudar a largura',
+        'said_width' => 'Largura: :count de :total colunas',
         'places' => 'Este formulário aparece nestas páginas. O que você publicar aqui muda em todas:',
         'view' => ['canvas' => 'Formulário', 'list' => 'Campos'],
         'words' => [
@@ -233,6 +240,9 @@ return [
         ],
         'keys' => [
             'field' => 'Campo anterior ou seguinte',
+            'move' => 'Mover o campo escolhido para cima ou para baixo',
+            'width' => 'Deixar o campo escolhido mais estreito ou mais largo',
+            'add' => 'Adicionar um campo depois do escolhido',
             'write' => 'Escrever o rótulo do campo selecionado',
             'out' => 'Terminar de escrever e depois desmarcar',
         ],

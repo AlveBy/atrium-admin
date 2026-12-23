@@ -222,6 +222,13 @@ return [
         'pointer' => 'Fai clic su un campo, sul pulsante o sul messaggio dopo l’invio per selezionarlo. Fai clic su una parola dell’elemento selezionato per scriverci.',
         'nothing' => 'Fai clic su un campo, sul pulsante o sul messaggio dopo l’invio nel modulo per impostarlo qui.',
         'add' => 'Aggiungi un campo',
+        'plus' => 'Aggiungi un campo qui',
+        'plus_on' => 'Aggiunta qui',
+        'insert' => 'Il nuovo campo andrà prima di :place. Scegli il suo tipo:',
+        'insert_end' => 'Il nuovo campo andrà alla fine del modulo. Scegli il suo tipo:',
+        'dragging_width' => 'Larghezza (:name): :count colonne su :total. Esc annulla.',
+        'edge' => 'Trascina per cambiare la larghezza',
+        'said_width' => 'Larghezza: :count colonne su :total',
         'places' => 'Questo modulo è mostrato in queste pagine. Ciò che pubblichi qui cambia in tutte:',
         'view' => ['canvas' => 'Modulo', 'list' => 'Campi'],
         'words' => [
@@ -233,6 +240,9 @@ return [
         ],
         'keys' => [
             'field' => 'Campo precedente o successivo',
+            'move' => 'Sposta il campo scelto in alto o in basso',
+            'width' => 'Rendi il campo scelto più stretto o più largo',
+            'add' => 'Aggiungi un campo dopo quello scelto',
             'write' => 'Scrivere l’etichetta del campo selezionato',
             'out' => 'Finire di scrivere, poi deselezionare',
         ],

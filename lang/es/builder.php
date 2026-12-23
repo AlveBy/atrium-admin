@@ -222,6 +222,13 @@ return [
         'pointer' => 'Haga clic en un campo, el botón o el mensaje tras el envío para seleccionarlo. Haga clic en una palabra de lo seleccionado para escribir en ella.',
         'nothing' => 'Haga clic en un campo, el botón o el mensaje tras el envío del formulario para configurarlo aquí.',
         'add' => 'Añadir un campo',
+        'plus' => 'Añadir un campo aquí',
+        'plus_on' => 'Se añade aquí',
+        'insert' => 'El nuevo campo irá antes de :place. Elija su tipo:',
+        'insert_end' => 'El nuevo campo irá al final del formulario. Elija su tipo:',
+        'dragging_width' => 'Ancho (:name): :count de :total columnas. Esc cancela.',
+        'edge' => 'Arrastre para cambiar el ancho',
+        'said_width' => 'Ancho: :count de :total columnas',
         'places' => 'Este formulario se muestra en estas páginas. Lo que publique aquí cambia en todas ellas:',
         'view' => ['canvas' => 'Formulario', 'list' => 'Campos'],
         'words' => [
@@ -233,6 +240,9 @@ return [
         ],
         'keys' => [
             'field' => 'Campo anterior o siguiente',
+            'move' => 'Mover el campo elegido hacia arriba o abajo',
+            'width' => 'Hacer el campo elegido más estrecho o más ancho',
+            'add' => 'Añadir un campo después del elegido',
             'write' => 'Escribir la etiqueta del campo seleccionado',
             'out' => 'Terminar de escribir y luego quitar la selección',
         ],

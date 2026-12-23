@@ -6,6 +6,7 @@
 
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { MARKS, useFrame } from '../../../Support/canvas/frame'
+import { useDrag } from '../../../Support/canvas/drag'
 import { t } from '@atrium/Support/i18n'
 
 /*
@@ -18,6 +19,12 @@ import { t } from '@atrium/Support/i18n'
  * choices of radio buttons, the text of the button and the message. What is
  * typed goes into the form at once, in the language shown, and the frame is
  * not drawn again until the writing ends, so that the caret stays.
+ *
+ * What is selected is also laid out here: a field is dragged by its handle to
+ * another place of the form, and by the grip on its right edge to the width of
+ * so many columns of the form's grid; a "+" before each field (and one at the
+ * end) tells the editor where the next field is to go. The pointer is followed
+ * by the code the page editor drags with (Support/canvas/drag.js).
  *
  * The form is shown, not sent: its buttons do nothing here, and the scripts of
  * the page do not run (the server forbids them).
@@ -35,9 +42,13 @@ const props = defineProps({
     nameOf: { type: Function, required: true },
     // Whether what is typed may be kept: not for a record that is only read.
     editable: { type: Boolean, default: false },
+    // Where the next field is to go (before the field of that number; the number of fields: at the end), or null.
+    inserting: { type: Number, default: null },
+    // The columns of the form's grid.
+    columns: { type: Number, default: 12 },
 })
 
-const emit = defineEmits(['select', 'part', 'text', 'key'])
+const emit = defineEmits(['select', 'part', 'text', 'key', 'insert', 'move', 'width'])
 
 // What is written in place, and the field and the setting it belongs to.
 const WORDS = '[data-edit], [data-edit-form]'
@@ -59,7 +70,8 @@ body > header, body > footer, body > .skip, .site-header, .site-footer, .skip { 
 [data-builder-editing] { position: relative; }
 form.atrium-form { row-gap: 0.5rem; }
 form.atrium-form > .atrium-form__field { padding: 1.5rem 8px 6px; margin: 0 -8px -6px; }
-form.atrium-form > button[type="submit"] { margin-top: 1.75rem; }
+form.atrium-form button[data-builder-handle] { position: absolute; top: calc(100% + 6px); left: 2px; z-index: 2147483647; justify-self: auto; margin: 0; padding: 2px 8px; border: 2px solid #3046C5; border-radius: 6px; background: #ffffff; color: #24379E; font: 600 12px/16px Inter, system-ui, sans-serif; white-space: nowrap; cursor: grab; touch-action: none; }
+form.atrium-form > .atrium-form__field + :not(.atrium-form__field), form.atrium-form > button[type="submit"] { margin-top: 2.75rem; }
 button[data-builder-selected]::before, button[data-builder-editing]::before { bottom: calc(100% + 4px); }
 [data-field-id][data-builder-hover]::before, [data-field-id][data-builder-selected]::before, [data-field-id][data-builder-editing]::before { top: 2px; bottom: auto; left: 4px; }
 [data-edit-form="success_message"] { order: 1; margin-top: 0.5rem; padding: 0.5rem 0.75rem; border: 1px dashed var(--control, #3F4652); border-radius: 6px; font-weight: normal; }
@@ -67,6 +79,24 @@ button[data-builder-selected]::before, button[data-builder-editing]::before { bo
 [data-edit-form="success_message"][data-builder-selected]::before, [data-edit-form="success_message"][data-builder-editing]::before { position: static; display: inline-block; margin: 0 0 0.5rem; }
 [data-edit-form="success_message"][data-builder-selected]::before { content: "\\2713  " attr(data-builder-selected); background: #3046C5; color: #ffffff; box-shadow: none; }
 [data-edit-form="success_message"][data-builder-editing]::before { content: "\\270E  " attr(data-builder-editing); }
+[data-field-id] { position: relative; }
+form.atrium-form button[data-builder-plus] { position: absolute; top: 0; right: 4px; z-index: 3; display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 24px; height: 24px; margin: 0; padding: 0; border: 2px solid #3046C5; border-radius: 12px; background: #ffffff; color: #24379E; font: 700 16px/1 Inter, system-ui, sans-serif; cursor: pointer; }
+form.atrium-form button[data-builder-plus]:hover { background: #EEF1FD; }
+form.atrium-form button[data-builder-plus]:focus-visible { outline: 3px solid #3046C5; outline-offset: 2px; }
+form.atrium-form button[data-builder-plus][data-builder-plus-on] { padding: 0 8px; background: #3046C5; color: #ffffff; font-size: 12px; }
+form.atrium-form button[data-builder-plus][data-builder-plus-on]::after { content: "\\00a0" attr(data-builder-plus-on); font-weight: 600; }
+form.atrium-form button[data-builder-plus][data-end] { top: calc(100% + 6px); }
+[data-builder-drop][data-below]::before { bottom: auto; top: 10px; }
+[data-builder-dragging] [data-builder-plus] { visibility: hidden; }
+[data-builder-dragging] button[data-builder-edge]::after { display: none; }
+form.atrium-form button[data-builder-edge] { position: absolute; top: 50%; right: -12px; z-index: 3; box-sizing: border-box; width: 20px; height: 44px; margin: 0; padding: 0; transform: translateY(-50%); border: 2px solid #3046C5; border-radius: 6px; background: #ffffff; color: #24379E; font: 700 14px/1 Inter, system-ui, sans-serif; cursor: ew-resize; touch-action: none; }
+form.atrium-form button[data-builder-edge]::before { content: "\\2194"; }
+form.atrium-form button[data-builder-edge]::after { content: attr(data-label); position: absolute; top: calc(100% + 4px); right: 0; padding: 1px 6px; border: 2px solid #3046C5; border-radius: 6px; background: #ffffff; color: #24379E; font: 600 12px/16px Inter, system-ui, sans-serif; white-space: nowrap; }
+@media (pointer: coarse) {
+form.atrium-form button[data-builder-plus] { min-width: 36px; height: 36px; border-radius: 18px; font-size: 20px; }
+form.atrium-form button[data-builder-edge] { right: -16px; width: 32px; height: 56px; }
+form.atrium-form button[data-builder-handle] { padding: 6px 12px; }
+}
 [data-edit], [data-edit-form] { cursor: text; }
 .atrium-form > button[type="submit"] { cursor: pointer; }
 [data-edit="hint"]:empty { display: none; }
@@ -80,7 +110,7 @@ button[data-builder-selected]::before, button[data-builder-editing]::before { bo
 `
 
 // The form is read at its own size: as wide as the room allows, from a phone's width to the form's own on the site.
-const { box, frame, html, state, error, size, wide, schedule, restoreScroll } = useFrame({
+const { box, frame, html, state, error, scale, size, wide, schedule, restoreScroll } = useFrame({
     url: () => props.url,
     body: () => ({ tree: props.tree ?? null, language: props.language }),
     fit: { min: 320, max: 720 },
@@ -98,6 +128,166 @@ let own = false
 let stop = null
 
 const idOf = (node) => node.dataset.fieldId
+
+// A field's frame lies this many pixels beyond its words, for air; a field's own width is that of its words.
+const AIR = 8
+
+const { dragging, lift, spent } = useDrag({
+    frame,
+    scale,
+    enabled: () => props.editable && editing.value === null,
+    before: () => end(),
+    aim,
+    drop,
+    // A field dragged is faded; one that is made wider or narrower stays as it is.
+    lifted: (page, id, drag) => (drag.resize ? null : page.querySelector(`[data-field-id="${CSS.escape(id ?? '')}"]`)),
+})
+
+/** The bar a drag draws in the frame: where the field would land, or how wide it would be. */
+function bar(page, box, word) {
+    const line = page.createElement('div')
+
+    line.setAttribute('data-builder-drop', word)
+    // Near the top of the frame the word goes under the bar, where it is not cut off.
+    line.toggleAttribute('data-below', box.top < 34)
+    Object.assign(line.style, { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` })
+    page.body.appendChild(line)
+}
+
+/** What the pointer says, in the page's own pixels: a field's new width, or the place a field is to be put at. */
+function aim({ fx, fy }, drag) {
+    const page = frame.value.contentDocument
+    const node = page.querySelector(`[data-field-id="${CSS.escape(drag.id)}"]`)
+    const form = node.parentElement
+    const area = form.getBoundingClientRect()
+    const own = node.getBoundingClientRect()
+
+    if (drag.resize) {
+        // The edge goes to the nearest of the form's columns.
+        const gap = parseFloat(page.defaultView.getComputedStyle(form).columnGap) || 0
+        const unit = (area.width - gap * (props.columns - 1)) / props.columns
+        const left = own.left + AIR
+        const count = Math.min(props.columns, Math.max(1, Math.round((fx - left + gap) / (unit + gap))))
+        const word = t('fields.form_builder.columns', { count, total: props.columns })
+
+        bar(page, { left: left + count * unit + (count - 1) * gap - 3, top: own.top + 24, width: 6, height: own.height - 24 }, word)
+        drag.target = { columns: count }
+        drag.say = t('builder.form.dragging_width', { name: drag.label, count, total: props.columns })
+        // The bar says the width; the name that follows the pointer would only cover it.
+        drag.ghost.style.display = 'none'
+
+        return
+    }
+
+    // The field the pointer is over, or the nearest to it; before it or after it, by the half of it the pointer is in.
+    const fields = [...page.querySelectorAll('[data-field-id]')]
+    const apart = (one) => {
+        const box = one.getBoundingClientRect()
+
+        return Math.hypot(Math.max(box.left - fx, 0, fx - box.right), Math.max(box.top - fy, 0, fy - box.bottom))
+    }
+    const near = page.elementFromPoint(fx, fy)?.closest('[data-field-id]') ?? [...fields].sort((one, other) => apart(one) - apart(other))[0]
+    const box = near.getBoundingClientRect()
+    const whole = box.width - 2 * AIR > area.width * 0.75
+    const before = whole ? fy < box.top + box.height / 2 : fx < box.left + box.width / 2
+    const index = fields.indexOf(near) + (before ? 0 : 1)
+    const from = fields.indexOf(node)
+
+    // Where it already is, it stays.
+    if (index === from || index === from + 1) return
+
+    drag.target = { index }
+
+    bar(page, whole
+        ? { left: box.left + AIR, top: before ? box.top - 4 : box.bottom, width: box.width - 2 * AIR, height: 6 }
+        : { left: before ? box.left + AIR - 8 : box.right - AIR + 2, top: box.top + 24, width: 6, height: box.height - 24 }, t('builder.canvas.here'))
+}
+
+/** The pointer let go: the field takes the width or the place. */
+function drop(done) {
+    if (!done.target) return
+
+    if (done.resize) {
+        emit('width', { mark: done.id, columns: done.target.columns })
+    } else {
+        emit('move', { mark: done.id, index: done.target.index })
+    }
+}
+
+/** A "+" of the page: the place for a field, before the one of that number. */
+function plus(page, at, end = false) {
+    const button = page.createElement('button')
+    const on = props.inserting === at
+
+    button.type = 'button'
+    button.tabIndex = -1
+    button.setAttribute('data-builder-plus', '')
+    button.setAttribute('data-at', String(at))
+    button.toggleAttribute('data-end', end)
+    button.setAttribute('aria-label', t('builder.form.plus'))
+    button.setAttribute('aria-haspopup', 'menu')
+    button.setAttribute('aria-expanded', on ? 'true' : 'false')
+    button.title = t('builder.form.plus')
+    button.textContent = '+'
+
+    if (on) {
+        button.setAttribute('data-builder-plus-on', t('builder.form.plus_on'))
+    }
+
+    return button
+}
+
+/** The marks of the layout: the "+" places, and on the selected field its handle and the grip of its width. */
+function decorate() {
+    const page = frame.value?.contentDocument
+
+    if (!page || !html.value) return
+
+    page.querySelectorAll('[data-builder-plus], [data-builder-handle], [data-builder-edge]').forEach((node) => node.remove())
+
+    if (!props.editable) return
+
+    const fields = [...page.querySelectorAll('[data-field-id]')]
+
+    fields.forEach((node, at) => node.appendChild(plus(page, at)))
+    // The one for the end of the form stands under the last field.
+    fields.at(-1)?.appendChild(plus(page, fields.length, true))
+
+    const node = props.part || !props.selected ? null : page.querySelector(`[data-field-id="${CSS.escape(props.selected)}"]`)
+
+    if (!node) return
+
+    const what = { id: props.selected, label: props.nameOf(props.selected), inside: true }
+    const grab = (button, extra = {}) => button.addEventListener('pointerdown', (event) => {
+        event.preventDefault()
+        event.stopPropagation()
+        end()
+        lift(event, { ...what, ...extra })
+    })
+    const handle = page.createElement('button')
+
+    handle.type = 'button'
+    handle.tabIndex = -1
+    handle.setAttribute('data-builder-handle', '')
+    handle.setAttribute('aria-hidden', 'true')
+    handle.textContent = `✥ ${t('builder.canvas.drag')}`
+    grab(handle)
+    node.appendChild(handle)
+
+    // On a phone the fields take the whole row, so there is no width to drag.
+    if (screen.value === 'phone') return
+
+    const edge = page.createElement('button')
+
+    edge.type = 'button'
+    edge.tabIndex = -1
+    edge.setAttribute('data-builder-edge', '')
+    edge.setAttribute('aria-hidden', 'true')
+    edge.title = t('builder.form.edge')
+    edge.setAttribute('data-label', t('fields.form_builder.columns', { count: Number(node.style.getPropertyValue('--atrium-span')) || props.columns, total: props.columns }))
+    grab(edge, { resize: true })
+    node.appendChild(edge)
+}
 
 /** The element a part of the form is selected and framed by: the button around its text, the message itself. */
 const partNode = (page, name) => {
@@ -225,7 +415,36 @@ function write() {
     return Boolean(field) && begin(field.querySelector('[data-edit="label"]'))
 }
 
-defineExpose({ write })
+/** Where the "+" of a place is, in the editor's own pixels; the frame is scrolled to show it. */
+function anchor(at) {
+    const spot = frame.value?.contentDocument?.querySelector(`[data-builder-plus][data-at="${at}"]`)
+
+    if (!spot) return null
+
+    spot.scrollIntoView({ block: 'nearest' })
+
+    const area = frame.value.getBoundingClientRect()
+    const place = spot.getBoundingClientRect()
+
+    return {
+        left: area.left + place.left * scale.value,
+        right: area.left + place.right * scale.value,
+        top: area.top + place.top * scale.value,
+        bottom: area.top + place.bottom * scale.value,
+    }
+}
+
+/** The "+" of a place has the focus again, as the menu opened from it closes; with `ifFree`, only where nothing else has it. */
+function focusPlus(at, ifFree = false) {
+    const page = frame.value?.contentDocument
+    const held = document.activeElement
+
+    if (ifFree && held && held !== document.body && !(held === frame.value && page?.activeElement === page?.body)) return
+
+    page?.querySelector(`[data-builder-plus][data-at="${at}"]`)?.focus({ preventScroll: true })
+}
+
+defineExpose({ write, anchor, focusPlus, page: () => frame.value?.contentDocument })
 
 function picked(event) {
     // The caret goes where the writing was clicked.
@@ -233,6 +452,17 @@ function picked(event) {
 
     event.preventDefault()
     event.stopPropagation()
+
+    // A "+" says where the next field goes; the handle and the grip are for dragging, and the click that ends a drag picks nothing.
+    const spot = event.target.closest?.('[data-builder-plus]')
+
+    if (spot || spent() || event.target.closest?.('[data-builder-handle], [data-builder-edge]')) {
+        end()
+
+        if (spot && event.type === 'click' && !spent()) emit('insert', Number(spot.dataset.at))
+
+        return
+    }
 
     const word = event.target.closest?.(WORDS)
     const field = event.target.closest?.(FIELDS)
@@ -265,7 +495,8 @@ function picked(event) {
 function hover(node) {
     frame.value?.contentDocument?.querySelector('[data-builder-hover]')?.removeAttribute('data-builder-hover')
 
-    const name = node && !node.hasAttribute('data-builder-selected') ? props.nameOf(idOf(node)) : ''
+    // While something is dragged the frame shows the drag's own marks, not the field under the pointer.
+    const name = node && !dragging.value && !node.hasAttribute('data-builder-selected') ? props.nameOf(idOf(node)) : ''
 
     if (name) {
         node.setAttribute('data-builder-hover', name)
@@ -291,8 +522,11 @@ function mark(show) {
 
     const place = node.getBoundingClientRect()
 
-    if (show && (place.top < 0 || place.top > view.innerHeight - 60)) {
-        view.scrollBy(0, place.top - 40)
+    // The field is brought into sight with its handle below it: from its top when it is out of view, else by as much as the handle is cut off.
+    const hidden = place.top < 0 || place.top > view.innerHeight - 60
+
+    if (show && (hidden || place.bottom > view.innerHeight - 48)) {
+        view.scrollBy(0, hidden ? place.top - 40 : Math.min(place.top - 40, place.bottom + 48 - view.innerHeight))
     }
 }
 
@@ -325,6 +559,7 @@ function loaded() {
 
     restoreScroll()
     mark(false)
+    decorate()
     state.value = 'ready'
 }
 
@@ -335,11 +570,13 @@ watch(() => [JSON.stringify(props.tree ?? null), props.language], () => {
     end()
     schedule()
 })
+watch(() => [props.inserting, screen.value], decorate)
 watch(() => [props.selected, props.part], ([id, part]) => {
     // Writing ends when something else is picked: another field, or another part of the form.
     if (element && (element.dataset.editForm === undefined ? element.closest(FIELDS)?.dataset.fieldId !== id : element.dataset.editForm !== part)) end()
 
     mark(true)
+    decorate()
 })
 
 const writing = computed(() => editing.value !== null)
@@ -355,6 +592,7 @@ onBeforeUnmount(() => {
             <h2 class="text-sm font-semibold text-fg max-lg:sr-only">{{ t('builder.preview.title') }}</h2>
             <p class="text-sm text-muted" role="status">
                 <template v-if="state === 'loading'">⟳ {{ t('builder.preview.updating') }}</template>
+                <template v-else-if="dragging">{{ dragging }}</template>
                 <template v-else-if="writing">{{ t('builder.form.writing') }}</template>
                 <template v-else-if="state === 'ready'">{{ editable ? t('builder.form.pointer') : t('builder.preview.hint') }}</template>
             </p>
