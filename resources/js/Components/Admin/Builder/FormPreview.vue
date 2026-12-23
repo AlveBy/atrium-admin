@@ -67,15 +67,17 @@ const SAID = {
 
 // The form's own marks: the frame of a field, and a word written where it stands.
 // The site's header and footer mean nothing here and are left out. Each field has a band of its
-// own above it, where its name stands, so that the name covers no word of the form.
+// own above it, where its name stands, so that the name covers no word of the form, and selecting
+// moves nothing. On the selected field that name is the handle to drag it by.
 const EXTRA = `
 ${MARKS}
 body > header, body > footer, body > .skip, .site-header, .site-footer, .skip { display: none !important; }
 [data-builder-editing] { position: relative; }
 form.atrium-form { row-gap: 0.5rem; }
 form.atrium-form > .atrium-form__field { padding: 1.5rem 8px 6px; margin: 0 -8px -6px; }
-form.atrium-form > [data-field-id][data-builder-selected] { padding-top: 3.5rem; }
-form.atrium-form button[data-builder-handle] { position: absolute; top: 28px; left: 4px; z-index: 2147483647; justify-self: auto; margin: 0; padding: 2px 8px; border: 2px solid #3046C5; border-radius: 6px; background: #ffffff; color: #24379E; font: 600 12px/16px Inter, system-ui, sans-serif; white-space: nowrap; cursor: grab; touch-action: none; }
+form.atrium-form button[data-builder-handle] { position: absolute; top: 2px; left: 4px; z-index: 2147483647; box-sizing: border-box; max-width: calc(100% - 44px); justify-self: auto; margin: 0; padding: 2px 8px; overflow: hidden; text-overflow: ellipsis; border: 0; border-radius: 6px; background: #3046C5; color: #ffffff; box-shadow: 0 0 0 2px #ffffff; font: 600 12px/16px Inter, system-ui, sans-serif; white-space: nowrap; cursor: grab; touch-action: none; }
+form.atrium-form > [data-field-id][data-builder-selected]:has(> [data-builder-handle]):not(:has([data-builder-editing]))::before { display: none; }
+form.atrium-form > [data-field-id]:has([data-builder-editing]) > button[data-builder-handle] { display: none; }
 form.atrium-form > .atrium-form__field + :not(.atrium-form__field), form.atrium-form > button[type="submit"] { margin-top: 2.75rem; }
 button[data-builder-selected]::before, button[data-builder-editing]::before { bottom: calc(100% + 4px); }
 [data-field-id][data-builder-hover]::before, [data-field-id][data-builder-selected]::before, [data-field-id][data-builder-editing]::before { top: 2px; bottom: auto; left: 4px; }
@@ -100,13 +102,12 @@ form.atrium-form button[data-builder-edge]::after { content: attr(data-label); p
 @media (pointer: coarse) {
 form.atrium-form button[data-builder-plus] { min-width: 36px; height: 36px; border-radius: 18px; font-size: 20px; }
 form.atrium-form button[data-builder-edge] { right: -16px; width: 32px; height: 56px; }
-form.atrium-form button[data-builder-handle] { padding: 6px 12px; }
-form.atrium-form > [data-field-id][data-builder-selected] { padding-top: 4rem; }
+form.atrium-form > .atrium-form__field { padding-top: 3rem; }
+form.atrium-form button[data-builder-handle] { max-width: calc(100% - 52px); padding: 14px 12px; font-size: 14px; }
 }
 [data-edit], [data-edit-form] { cursor: text; }
 .atrium-form > button[type="submit"] { cursor: pointer; }
-[data-edit="hint"]:empty { display: none; }
-[data-builder-selected] [data-edit="hint"]:empty { display: block; min-height: 1.25em; }
+[data-edit="hint"]:empty { display: block; height: 1.25em; line-height: 1.25em; }
 [data-builder-selected] [data-edit="hint"]:empty::before { content: attr(data-edit-empty); color: var(--muted, #3F4652); font-style: italic; }
 [data-edit][contenteditable="true"], [data-edit-form][contenteditable="true"] { text-decoration: none; }
 @media (hover: hover) {
@@ -286,8 +287,12 @@ function decorate() {
     handle.type = 'button'
     handle.tabIndex = -1
     handle.setAttribute('data-builder-handle', '')
-    handle.setAttribute('aria-hidden', 'true')
-    handle.textContent = `✥ ${t('builder.canvas.drag')}`
+    // The name of the field is the handle: what is selected and the way to move it are one chip.
+    const selected = t('builder.preview.selected', { place: props.nameOf(props.selected) })
+
+    handle.title = t('builder.canvas.drag')
+    handle.setAttribute('aria-label', `${t('builder.canvas.drag')}: ${selected}`)
+    handle.textContent = `✥ ${selected}`
     grab(handle)
     node.appendChild(handle)
 
