@@ -1,0 +1,1 @@
+import{B as e,C as t,b as n,ct as r,o as i,w as a}from"./dist-C8YRiKlf.js";var o={key:0,"data-help-summary":``,class:`mt-1 max-w-3xl text-sm text-muted`},s={__name:`HelpSummary`,setup(s){let c=n(()=>i().props.help?.summary);return(n,i)=>c.value?(e(),a(`p`,o,r(c.value),1)):t(``,!0)}};export{s as t};
