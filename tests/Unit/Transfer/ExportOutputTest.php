@@ -163,6 +163,10 @@ final class ExportOutputTest extends TestCase
         $this->assertStringContainsString('<c r="B1" s="1" ', $sheet);
         $this->assertStringContainsString('<c r="A2" s="0" ', $sheet);
         $this->assertStringContainsString('<c r="B3" s="0" ', $sheet);
+
+        // The two fonts differ in nothing but the bold.
+        preg_match_all('/<font>(.*?)<\/font>/', $this->part($path, 'xl/styles.xml'), $fonts);
+        $this->assertSame([$fonts[1][0], $fonts[1][0].'<b/>'], $fonts[1]);
     }
 
     public function test_an_excel_file_is_read_back_by_the_import_without_the_apostrophe_a_csv_needs(): void
@@ -209,9 +213,14 @@ final class ExportOutputTest extends TestCase
 
     private function sheet(string $path): string
     {
+        return $this->part($path, 'xl/worksheets/sheet1.xml');
+    }
+
+    private function part(string $path, string $name): string
+    {
         $zip = new ZipArchive;
         $zip->open($path);
-        $xml = (string) $zip->getFromName('xl/worksheets/sheet1.xml');
+        $xml = (string) $zip->getFromName($name);
         $zip->close();
 
         return $xml;

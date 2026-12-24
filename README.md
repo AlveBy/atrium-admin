@@ -6,7 +6,7 @@ You describe a module once, as an Eloquent model with its fields and list column
 
 ## Install
 
-Into a Laravel 13 app, on PHP 8.3 or newer:
+Into a Laravel 13 app, on PHP 8.4 or newer:
 
 ```bash
 composer require alveby/atrium

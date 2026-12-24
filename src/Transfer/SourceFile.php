@@ -156,9 +156,7 @@ final class SourceFile
      */
     private function xlsx(string $path): Generator
     {
-        $options = new Options;
-        $options->SHOULD_PRESERVE_EMPTY_ROWS = true;
-        $reader = new Reader($options);
+        $reader = new Reader(new Options(SHOULD_PRESERVE_EMPTY_ROWS: true));
 
         try {
             $reader->open($path);

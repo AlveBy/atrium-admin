@@ -20,6 +20,7 @@ use OpenSpout\Common\Entity\Row;
 use OpenSpout\Common\Entity\Style\Style;
 use OpenSpout\Writer\XLSX\Writer;
 use PHPUnit\Framework\Attributes\DataProvider;
+use ZipArchive;
 
 /**
  * Whatever was uploaded becomes one UTF-8 CSV with the source row numbers;
@@ -148,23 +149,23 @@ final class SourceFileTest extends TestCase
     public function test_excel_first_sheet_with_dates_times_and_flags(): void
     {
         $path = $this->dir.'/source.xlsx';
-        $date = (new Style)->setFormat('dd.mm.yyyy');
+        $date = new Style(format: 'dd.mm.yyyy');
         $writer = new Writer;
         $writer->openToFile($path);
         $writer->addRow(Row::fromValues([' Name ', 'Price', 'Released', 'In stock', 'Time']));
         $writer->addRow(Row::fromValues([]));
         $writer->addRow(new Row([
-            Row::fromValues(['Jacket'])->getCellAtIndex(0),
-            Row::fromValues([1299.5])->getCellAtIndex(0),
+            Row::fromValues(['Jacket'])->cells[0],
+            Row::fromValues([1299.5])->cells[0],
             new DateTimeCell(new DateTimeImmutable('2026-12-31 00:00:00'), $date),
-            Row::fromValues([true])->getCellAtIndex(0),
-            new DateIntervalCell(new DateInterval('PT10H20M30S'), (new Style)->setFormat('[hh]:mm:ss')),
+            Row::fromValues([true])->cells[0],
+            new DateIntervalCell(new DateInterval('PT10H20M30S'), new Style(format: '[hh]:mm:ss')),
         ]));
         $writer->addRow(new Row([
-            Row::fromValues(['Cap'])->getCellAtIndex(0),
-            Row::fromValues([5])->getCellAtIndex(0),
+            Row::fromValues(['Cap'])->cells[0],
+            Row::fromValues([5])->cells[0],
             new DateTimeCell(new DateTimeImmutable('2026-01-02 08:30:00'), $date),
-            Row::fromValues([false])->getCellAtIndex(0),
+            Row::fromValues([false])->cells[0],
         ]));
         $writer->addNewSheetAndMakeItCurrent();
         $writer->addRow(Row::fromValues(['Other', 'sheet']));
@@ -175,7 +176,7 @@ final class SourceFileTest extends TestCase
         $this->assertSame(['format' => 'xlsx', 'encoding' => 'UTF-8', 'delimiter' => '', 'headers' => ['Name', 'Price', 'Released', 'In stock', 'Time'], 'total' => 2], $read);
         $this->assertSame([
             ['3', 'Jacket', '1299.5', '2026-12-31', '1', '10:20:30'],
-            ['4', 'Cap', '5', '2026-01-02 08:30:00', '0'],
+            ['4', 'Cap', '5', '2026-01-02 08:30:00', '0', ''],
         ], $this->rows());
     }
 
@@ -210,6 +211,31 @@ final class SourceFileTest extends TestCase
 
         $this->assertSame(["'=Name", 'Note'], $read['headers']);
         $this->assertSame([['2', "'=SUM(1+1)", "'Parka"]], $this->rows());
+    }
+
+    public function test_a_row_that_claims_billions_of_columns_does_not_use_up_the_memory(): void
+    {
+        $path = $this->dir.'/source.xlsx';
+        $writer = new Writer;
+        $writer->openToFile($path);
+        $writer->addRow(Row::fromValues(['Name', 'Price']));
+        $writer->addRow(Row::fromValues(['Jacket', '5']));
+        $writer->close();
+
+        $zip = new ZipArchive;
+        $zip->open($path);
+        $sheet = (string) $zip->getFromName('xl/worksheets/sheet1.xml');
+        // The width a row claims is believed only when the sheet names no size of its own.
+        $sheet = (string) preg_replace(['/<dimension[^>]*>/', '/spans="[^"]*"/'], ['', 'spans="1:2000000000"'], $sheet, -1, $changed);
+        $zip->addFromString('xl/worksheets/sheet1.xml', $sheet);
+        $zip->close();
+
+        $this->assertSame(3, $changed, 'The size of the sheet and the width of both rows.');
+
+        $read = (new SourceFile)->normalize($path, $this->dir.'/out.csv');
+
+        $this->assertSame(['Name', 'Price'], array_slice($read['headers'], 0, 2));
+        $this->assertSame(['2', 'Jacket', '5'], array_slice($this->rows()[0], 0, 3));
     }
 
     /**

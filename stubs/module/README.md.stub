@@ -18,7 +18,7 @@ Add `--demo` to fill it with three example records. `php artisan atrium:module:r
 - `database/migrations`: its table.
 - `src/Database/{{ class }}DemoSeeder.php`: the demo content.
 - `tests`: Orchestra Testbench tests that install the module in a bare Atrium.
-- `.github/workflows/tests.yml`: the tests on PHP 8.3 and 8.4.
+- `.github/workflows/tests.yml`: the tests on PHP 8.4.
 
 ## Tests
 

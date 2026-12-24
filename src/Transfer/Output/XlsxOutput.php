@@ -12,6 +12,7 @@ namespace Atrium\Admin\Transfer\Output;
 use OpenSpout\Common\Entity\Cell\StringCell;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Common\Entity\Style\Style;
+use OpenSpout\Writer\XLSX\Options;
 use OpenSpout\Writer\XLSX\Writer;
 
 /**
@@ -32,7 +33,8 @@ final class XlsxOutput implements Output
 
     public function row(array $cells): void
     {
-        $style = $this->header ? (new Style)->setFontBold() : null;
+        // A style of its own has a font of its own: the one of the other rows is named here.
+        $style = $this->header ? new Style(fontBold: true, fontSize: Options::DEFAULT_FONT_SIZE, fontName: Options::DEFAULT_FONT_NAME) : null;
 
         // Row::fromValues() would make a formula of a text that starts with "=".
         $this->writer->addRow(new Row(array_map(static fn (string $cell): StringCell => new StringCell($cell, $style), $cells)));
