@@ -227,6 +227,12 @@ export function useFrame({ url, body, screen, fit = null }) {
 
     /** Puts the frame back as it was before it was drawn again: scrolled, and with the keys unless they went elsewhere. */
     function restore() {
+        // The fields of the page are drawn, not filled in: a caret in one of them would take the editor's keys.
+        frame.value.contentDocument.querySelectorAll('input, textarea, select').forEach((control) => {
+            control.tabIndex = -1
+            control.style.pointerEvents = 'none'
+        })
+
         frame.value.contentWindow.scrollTo(0, scrolled)
 
         if (document.activeElement === box.value) frame.value.focus({ preventScroll: true })
