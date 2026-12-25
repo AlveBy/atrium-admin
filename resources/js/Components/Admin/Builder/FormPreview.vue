@@ -7,6 +7,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { MARKS, useFrame } from '../../../Support/canvas/frame'
 import { useDrag } from '../../../Support/canvas/drag'
+import { filled, groupsOf, moved, without } from '../../../Support/choices'
 import { t } from '@atrium/Support/i18n'
 
 /*
@@ -49,13 +50,15 @@ const props = defineProps({
     columns: { type: Number, default: 12 },
     // The screen the form is shown on: the room there is (desktop), or a phone's width.
     device: { type: String, default: 'desktop' },
+    // The choices of the selected list: `{ mark, lines }` where they are typed, `{ mark, from }` (words) where they are taken from elsewhere.
+    choices: { type: Object, default: null },
     // How wide the page the editor was opened from draws the form, `{ width, viewport }`, or null.
     page: { type: Object, default: null },
     // A sheet of the phone's bar covers the lower half of the screen: the form is kept above it.
     lowered: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['select', 'part', 'text', 'key', 'insert', 'move', 'width'])
+const emit = defineEmits(['select', 'part', 'text', 'key', 'insert', 'move', 'width', 'choices'])
 
 // What is written in place, and the field and the setting it belongs to.
 const WORDS = '[data-edit], [data-edit-form]'
@@ -117,6 +120,17 @@ form.atrium-form button[data-builder-handle] { max-width: calc(100% - 52px); pad
 [data-edit="placeholder"] { position: absolute; inset: 0; overflow: hidden; border-style: solid; border-color: transparent; color: var(--muted, #3F4652); white-space: nowrap; }
 textarea + [data-edit="placeholder"] { white-space: pre-wrap; overflow-wrap: anywhere; }
 [data-builder-selected] [data-edit="placeholder"]:empty::before { content: attr(data-edit-empty); font-style: italic; }
+[data-builder-replaced] { display: none !important; }
+[data-builder-choices] { display: grid; gap: .35rem; padding-inline-end: .25rem; }
+[data-field]:has([data-builder-choices] button) > button[data-builder-edge]:not(:hover)::after { display: none; }
+[data-builder-row] { display: flex; gap: .35rem; align-items: center; }
+[data-builder-row] > [data-edit] { flex: 1; min-width: 0; min-height: 1.5em; overflow-wrap: anywhere; }
+[data-builder-row] > [data-edit]:empty::before { content: attr(data-edit-empty); color: var(--muted, #3F4652); font-style: italic; }
+[data-builder-when] { margin: .35rem 0 0; font-weight: bold; }
+[data-builder-note] { margin: 0; color: var(--muted, #3F4652); font-size: .875em; }
+.atrium-form [data-builder-choice] { justify-self: start; min-width: 2rem; min-height: 2rem; padding: 0 .5rem; border: 1px solid #3046C5; border-radius: 6px; background: #ffffff; color: #24379E; font: 600 13px/1 Inter, system-ui, sans-serif; cursor: pointer; }
+.atrium-form [data-builder-choice]:disabled { border: 1px dashed #868D99; color: #5B6270; cursor: default; }
+@media (pointer: coarse) { .atrium-form [data-builder-choice] { min-width: 44px; min-height: 44px; } }
 [data-edit][contenteditable="true"], [data-edit-form][contenteditable="true"] { text-decoration: none; }
 @media (hover: hover) {
 [data-builder-selected] [data-edit]:hover, [data-edit-form]:hover { text-decoration: underline dotted; text-underline-offset: 3px; }
@@ -155,6 +169,9 @@ let typed = false
 let behind = false
 let stale = false
 let own = false
+// The list of choices the frame shows, `{ mark, lines }` with the lines as they are now; and whether the page still draws the choices as they were.
+let shown = null
+let outdated = false
 let stop = null
 
 const idOf = (node) => node.dataset.fieldId
@@ -341,10 +358,58 @@ function placeOf(node) {
         : { mark: field ? idOf(field) : null, name: node.dataset.edit, index: node.dataset.index === undefined ? null : Number(node.dataset.index) }
 }
 
-function push() {
+function push(first) {
+    const value = element.textContent.replace(/\s+/g, ' ').trim()
+
+    if (element.dataset.edit === 'option') {
+        typeChoice(element, value, first)
+
+        return
+    }
+
     own = true
-    emit('text', { ...placeOf(element), value: element.textContent.replace(/\s+/g, ' ').trim() })
+    emit('text', { ...placeOf(element), value })
     nextTick(() => { own = false })
+}
+
+/** The choices change: a line added, removed or moved (`alone`) and the first letters of a choice start a step of the history. */
+function change(lines, step) {
+    shown.lines = lines
+    outdated = true
+    own = true
+    emit('choices', { mark: shown.mark, lines: [...lines], step })
+    nextTick(() => { own = false })
+}
+
+/** The text of a choice goes to its line; a new one gets its line, and the heading of its answer, with its first letter. */
+function typeChoice(node, value, first) {
+    let at = Number(node.dataset.index)
+    const lines = [...shown.lines]
+
+    if (at < 0) {
+        if (!value) return
+
+        const place = Number(node.dataset.at)
+        const added = node.dataset.heading ? [node.dataset.heading, value] : [value]
+
+        lines.splice(place, 0, ...added)
+        at = place + added.length - 1
+
+        // The lines after it have moved down: the rows and their buttons say their new places.
+        for (const other of node.ownerDocument.querySelectorAll('[data-builder-choices] [data-at]')) {
+            if (other === node || Number(other.dataset.at) < place) continue
+
+            other.dataset.at = String(Number(other.dataset.at) + added.length)
+
+            if (other.dataset.index >= 0) other.dataset.index = String(Number(other.dataset.index) + added.length)
+        }
+
+        node.dataset.index = String(at)
+        arm(node.closest(FIELDS), lines)
+    }
+
+    lines[at] = value
+    change(lines, first)
 }
 
 /** Makes a word writable where it stands; false where it cannot be. */
@@ -353,7 +418,7 @@ function begin(node, point = null) {
 
     if (!page || !props.editable || !node) return false
 
-    end()
+    end(false, true)
 
     // Not on a page about to be replaced: what is typed there would go with it. A drawing that is only
     // for words already written is taken back, and asked for again when this writing ends.
@@ -376,9 +441,17 @@ function begin(node, point = null) {
     owner.setAttribute('data-builder-editing', t('builder.edit.editing', { place: t(SAID[place.name]) }))
 
     const { signal } = stop
-    node.addEventListener('input', () => { typed = true; push() }, { signal })
+    node.addEventListener('input', () => {
+        const first = !typed
+
+        typed = true
+        push(first)
+    }, { signal })
     node.addEventListener('keydown', (event) => {
-        if (event.key === 'Tab') {
+        if (place.name === 'option' && choiceKey(node, event)) {
+            event.preventDefault()
+            event.stopPropagation()
+        } else if (event.key === 'Tab') {
             event.preventDefault()
             event.stopPropagation()
             step(node, event.shiftKey ? -1 : 1)
@@ -431,8 +504,243 @@ function step(node, by) {
     begin(next)
 }
 
-/** Ends the writing; the page is drawn again as the site draws it, if anything was typed. */
-function end(back = false) {
+/** The keys a choice has of its own: Enter adds one after it, Backspace takes away an empty one, Alt and the arrows move it. */
+function choiceKey(node, event) {
+    const at = Number(node.dataset.index)
+
+    if (event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+        const next = at < 0 ? null : moved(shown.lines, answersOf(node.closest(FIELDS))?.answers ?? null, at, event.key === 'ArrowUp' ? -1 : 1)
+
+        if (next) {
+            end(false, true)
+            change(next.lines, 'alone')
+            drawChoices(next.lines)
+            begin(row(next.at))
+        }
+
+        return true
+    }
+
+    const empty = node.textContent.trim() === ''
+
+    if (event.key === 'Backspace' && empty) {
+        const before = rows().indexOf(node) - 1
+
+        end(false, true)
+
+        if (at >= 0) change(without(shown.lines, at), 'alone')
+
+        drawChoices(shown.lines)
+        begin(rows()[Math.max(0, before)])
+
+        return true
+    }
+
+    if (event.key === 'Enter' && !event.shiftKey && !empty) {
+        add(at + 1)
+
+        return true
+    }
+
+    return false
+}
+
+const rows = () => [...frame.value.contentDocument.querySelectorAll('[data-builder-choices] [data-edit="option"]')]
+const row = (at) => rows().find((node) => Number(node.dataset.index) === at)
+
+/** A new choice is written at a place of the lines: it has its line once it has a letter. */
+function add(place, heading = null) {
+    end(false, true)
+    drawChoices(shown.lines, { place, heading })
+    begin(rows().find((node) => node.dataset.index === '-1' && Number(node.dataset.at) === place && (node.dataset.heading ?? null) === heading))
+}
+
+/** A button of the list of choices: add, move up or down, remove. */
+function press(button) {
+    const what = button.dataset.builderChoice
+    const at = Number(button.dataset.at)
+
+    const answers = answersOf(button.closest(FIELDS))?.answers ?? null
+
+    end(false, true)
+
+    if (what === 'add') {
+        // Where the group ends now: what was just written may have moved it.
+        const group = groupsOf(shown.lines, answers)[Number(button.dataset.group)]
+
+        add(group.end, group.heading)
+
+        return
+    }
+
+    if (what === 'remove') {
+        change(without(shown.lines, at), 'alone')
+    } else {
+        const next = moved(shown.lines, answers, at, what === 'up' ? -1 : 1)
+
+        if (next) change(next.lines, 'alone')
+    }
+
+    drawChoices(shown.lines)
+}
+
+/** The list above a dependent one, as the page draws it: its name and the answers it offers; null for a list that depends on none. */
+function answersOf(field) {
+    const code = field.dataset.atriumDepends
+
+    if (!code) return null
+
+    const above = field.ownerDocument.querySelector(`[data-field="${CSS.escape(code)}"]`)
+    const drawn = [...(above?.querySelectorAll('option:not([value=""]), input[type="radio"]') ?? [])]
+    const answers = new Map(drawn.map((node) => [node.value, (node.closest('label') ?? node).textContent.trim()]))
+
+    return {
+        name: above?.querySelector('[data-edit="label"]')?.textContent.trim() || code,
+        answers: [...answers].map(([value, label]) => ({ value, label })),
+    }
+}
+
+function create(page, tag, attributes = {}, text = '') {
+    const node = page.createElement(tag)
+
+    for (const [name, value] of Object.entries(attributes)) {
+        if (value !== null) node.setAttribute(name, value)
+    }
+
+    node.textContent = text
+
+    return node
+}
+
+/** A button of the list: a sign, with its words for a screen reader and as a tooltip. */
+function choiceButton(page, what, words, sign, { at = null, group = null, disabled = false } = {}) {
+    const button = create(page, 'button', { type: 'button', tabindex: '-1', 'data-builder-choice': what, 'data-at': at, 'data-group': group, 'aria-label': words, title: words }, sign)
+
+    button.disabled = disabled
+
+    return button
+}
+
+/** What moves and removes the choice of a line; `first` and `last` among those it can change places with. */
+function choiceButtons(page, at, text, first, last) {
+    const named = (words) => `${words}: ${text}`
+
+    return [
+        choiceButton(page, 'up', named(t('fields.form_builder.move_up')), '↑', { at, disabled: first }),
+        choiceButton(page, 'down', named(t('fields.form_builder.move_down')), '↓', { at, disabled: last }),
+        choiceButton(page, 'remove', named(t('builder.form.choices.remove')), '✕', { at }),
+    ]
+}
+
+/** A choice of the list: the sign of its kind, its text, to be written, and its buttons. A new one has no line yet. */
+function choiceRow(page, sign, { at, place, heading = null, text = '', first = true, last = true }) {
+    const holder = create(page, 'div', { 'data-builder-row': '' })
+    const word = create(page, 'span', { 'data-edit': 'option', 'data-index': at, 'data-at': place, 'data-heading': heading, 'data-edit-empty': `✎ ${t('builder.form.choices.add')}` }, text)
+
+    holder.append(create(page, 'span', { 'aria-hidden': 'true' }, sign), word, ...(at >= 0 ? choiceButtons(page, at, text, first, last) : []))
+
+    return holder
+}
+
+/** A choice just given its line has its buttons at once, and those around it learn whether they are still first or last. */
+function arm(field, lines) {
+    for (const group of groupsOf(lines, answersOf(field)?.answers ?? null)) {
+        group.rows.forEach((at, order) => {
+            const holder = field.querySelector(`[data-builder-choices] [data-edit="option"][data-index="${at}"]`).parentElement
+
+            holder.querySelectorAll('button').forEach((node) => node.remove())
+            holder.append(...choiceButtons(field.ownerDocument, at, lines[at].trim(), order === 0, order === group.rows.length - 1))
+        })
+    }
+}
+
+/**
+ * The list of choices in the selected field, over what the page draws of them: every choice to
+ * be written, moved and removed, and for a dependent list under the answer it belongs to.
+ * `adding` is a new one being written, `{ place, heading }`. Choices taken from elsewhere stay as
+ * they are drawn, with where to change them.
+ */
+function drawChoices(lines, adding = null) {
+    const page = frame.value?.contentDocument
+
+    if (!page || !html.value) return
+
+    page.querySelectorAll('[data-builder-choices]').forEach((node) => node.remove())
+    page.querySelectorAll('[data-builder-replaced]').forEach((node) => node.removeAttribute('data-builder-replaced'))
+
+    const field = props.choices && props.editable ? page.querySelector(`[data-field-id="${CSS.escape(props.choices.mark)}"]`) : null
+
+    if (!field) {
+        shown = null
+
+        return
+    }
+
+    const set = field.querySelector('fieldset')
+    const list = create(page, 'div', { 'data-builder-choices': '' })
+
+    if (set) {
+        set.appendChild(list)
+    } else {
+        field.querySelector('select')?.after(list)
+    }
+
+    if (props.choices.from) {
+        shown = null
+        list.appendChild(create(page, 'p', { 'data-builder-note': '' }, `ⓘ ${props.choices.from}`))
+
+        return
+    }
+
+    shown = { mark: props.choices.mark, lines }
+    set?.querySelectorAll(':scope > label, :scope > [data-atrium-parent], :scope > [data-atrium-first]').forEach((node) => node.setAttribute('data-builder-replaced', ''))
+
+    const above = answersOf(field)
+    const sign = set ? '○' : '•'
+
+    for (const [number, group] of groupsOf(lines, above?.answers ?? null).entries()) {
+        if (above) {
+            const words = group.lost ? `⚠ ${t('builder.form.choices.lost', { field: above.name })}` : t('builder.form.choices.when', { field: above.name, answer: group.answer.label })
+
+            list.appendChild(create(page, 'p', { 'data-builder-when': '' }, words))
+        }
+
+        const made = group.rows.map((at, order) => choiceRow(page, sign, { at, place: at, text: lines[at].trim(), first: order === 0, last: order === group.rows.length - 1 }))
+
+        // Where a new one goes among them: after the line before it.
+        if (adding && !group.lost && adding.heading === group.heading && (group.rows.includes(adding.place - 1) || adding.place === group.end)) {
+            const after = group.rows.filter((at) => at < adding.place).length
+
+            made.splice(after, 0, choiceRow(page, sign, { at: -1, place: adding.place, heading: adding.heading }))
+        }
+
+        list.append(...made)
+
+        if (group.lost) continue
+
+        // A group with no choices has one to write in, for the keys and the finger alike.
+        list.appendChild(made.length
+            ? choiceButton(page, 'add', t('builder.form.choices.add'), `+ ${t('builder.form.choices.add')}`, { group: number })
+            : choiceRow(page, sign, { at: -1, place: group.end, heading: group.heading }))
+    }
+}
+
+/** The list of the choices the editor names, as the form holds them. */
+const listChoices = () => drawChoices(props.choices?.lines ?? [])
+
+/** The writing is over: emptied choices and a new one left empty are gone. */
+function settleChoices() {
+    if (!shown) return
+
+    const left = filled(shown.lines)
+
+    if (left.length !== shown.lines.length) change(left, false)
+
+    drawChoices(shown.lines)
+}
+
+/** Ends the writing; the page is drawn again as the site draws it, if anything was typed. With `on` the writing goes on in another word. */
+function end(back = false, on = false) {
     if (!element) return
 
     const node = element
@@ -452,7 +760,15 @@ function end(back = false) {
 
     element = null
     editing.value = null
-    if (typed || stale) {
+
+    // The list of choices is its own drawing: the page is not drawn again under it.
+    if (node.dataset.edit !== 'option') stale ||= typed
+
+    if (on) return
+
+    settleChoices()
+
+    if (stale) {
         stale = false
         behind = true
         schedule()
@@ -557,6 +873,14 @@ function picked(event) {
     event.preventDefault()
     event.stopPropagation()
 
+    const button = event.target.closest?.('[data-builder-choice]')
+
+    if (button) {
+        if (event.type === 'click') press(button)
+
+        return
+    }
+
     // A "+" says where the next field goes; the handle and the grip are for dragging, and the click that ends a drag picks nothing.
     const spot = event.target.closest?.('[data-builder-plus]')
 
@@ -571,8 +895,9 @@ function picked(event) {
     const word = event.target.closest?.(WORDS)
     const field = event.target.closest?.(FIELDS)
     const part = partOf(event.target)
+    const writes = event.type === 'click' && (part ? props.part === part : Boolean(word) && idOf(field) === props.selected)
 
-    end()
+    end(false, writes)
 
     if (event.type !== 'click') return
 
@@ -645,6 +970,7 @@ function loaded() {
     editing.value = null
     behind = false
     stale = false
+    outdated = false
 
     const style = page.createElement('style')
 
@@ -656,6 +982,10 @@ function loaded() {
     // What an empty hint says when its field is selected.
     page.querySelectorAll('[data-edit="hint"]').forEach((node) => node.setAttribute('data-edit-empty', `✎ ${t('builder.form.add_hint')}`))
     page.querySelectorAll('[data-field] input, [data-field] textarea').forEach(overlay)
+    // A press on another word or on a button of the list leaves the writing to the click that follows.
+    page.addEventListener('mousedown', (event) => {
+        if (element && !element.contains(event.target) && event.target.closest?.('[data-edit], [data-builder-choice]')) event.preventDefault()
+    }, true)
     page.addEventListener('click', picked, true)
     page.addEventListener('auxclick', picked, true)
     page.addEventListener('mouseover', (event) => touch.matches || hover(event.target.closest?.(FIELDS) ?? null))
@@ -667,6 +997,7 @@ function loaded() {
     fitForm()
     restore()
     mark(false)
+    listChoices()
     decorate()
     state.value = 'ready'
 }
@@ -675,7 +1006,7 @@ function loaded() {
 watch(() => [JSON.stringify(props.tree ?? null), props.language], () => {
     if (own) return
 
-    end()
+    end(false, true)
     // This drawing shows what the page does not hold.
     behind = false
     schedule()
@@ -698,6 +1029,14 @@ watch(() => [props.selected, props.part], ([id, part]) => {
     // Writing ends when something else is picked: another field, or another part of the form.
     if (element && (element.dataset.editForm === undefined ? element.closest(FIELDS)?.dataset.fieldId !== id : element.dataset.editForm !== part)) end()
 
+    // Choices changed in the list are not on the page under it: it is drawn again, as the list goes.
+    if (outdated) {
+        outdated = false
+        behind ||= state.value !== 'loading'
+        schedule()
+    }
+
+    listChoices()
     mark(true)
     decorate()
 })
@@ -717,7 +1056,7 @@ onBeforeUnmount(() => {
             <p class="text-sm text-muted" role="status">
                 <template v-if="state === 'loading'">⟳ {{ t('builder.preview.updating') }}</template>
                 <template v-else-if="dragging">{{ dragging }}</template>
-                <template v-else-if="writing">{{ t('builder.form.writing') }}</template>
+                <template v-else-if="writing">{{ editing === 'option' ? t('builder.form.writing_choice') : t('builder.form.writing') }}</template>
                 <template v-else-if="told">{{ told }}</template>
                 <template v-else-if="state === 'ready' && screen === 'phone'">{{ t('builder.form.phone_hint') }}</template>
                 <template v-else-if="state === 'ready'">{{ editable ? t('builder.form.pointer') : t('builder.preview.hint') }}</template>

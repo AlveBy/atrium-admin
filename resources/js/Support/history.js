@@ -45,6 +45,8 @@ export function useHistory(limit = 100) {
         canUndo: computed(() => past.value.length > 0),
         canRedo: computed(() => future.value.length > 0),
         record,
+        /** The next change is a step of its own, whatever it changes. */
+        cut: () => { last = null },
         /** The tree before this one; ask only when there is one. */
         undo: (current) => travel(past, future, current),
         redo: (current) => travel(future, past, current),

@@ -86,8 +86,3 @@ export function said(values, language, fallback) {
 
     return [language, fallback].map((code) => texts[code]).find((value) => typeof value === 'string' && value.trim() !== '') ?? ''
 }
-
-/** The options of a text, one to a line, as the list shows them. */
-export function linesOf(text) {
-    return [...new Set(String(text ?? '').split(/\r?\n/).map((line) => line.trim()).filter(Boolean))]
-}

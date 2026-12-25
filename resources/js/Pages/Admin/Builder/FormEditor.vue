@@ -16,7 +16,8 @@ import Sheet from '../../../Components/Admin/Builder/Sheet.vue'
 import { useContentLocale } from '../../../Support/contentLocale'
 import { ajaxHeaders } from '../../../Support/csrf'
 import { useDraft } from '../../../Support/draft'
-import { linesOf, locate, markOf, prepared, said, same, typed } from '../../../Support/formEditor'
+import { locate, markOf, prepared, said, same, typed } from '../../../Support/formEditor'
+import { linesOf } from '../../../Support/choices'
 import { letterOf } from '../../../Support/shortcut'
 import { t } from '../../../Support/i18n'
 
@@ -73,6 +74,7 @@ const KEYS = [
     ['form.keys.add', '+'],
     ['form.keys.write', 'Enter'],
     ['form.keys.words', 'Tab Shift+Tab'],
+    ['form.keys.choices', 'Enter Backspace Alt ↑ ↓'],
     [props.layer ? 'form.keys.out_layer' : 'form.keys.out', 'Esc'],
 ]
 
@@ -291,22 +293,49 @@ function setForm(name, value) {
 }
 
 /** A word written on the page goes where the form keeps it. */
-function written({ mark, name, index, value }) {
+function written({ mark, name, value }) {
     if (mark === null) return setForm(name, value)
 
     const at = locate(tree.value, mark)
 
     if (!at) return
 
-    if (name !== 'option') return list.value.setText(at.node._key, name, value)
-
-    // One choice of the list: the line of the field's options, in the language shown.
-    const texts = at.node.options ?? {}
-    const lines = linesOf(said(texts, locale.value, fallback.value))
-
-    lines.splice(index, 1, ...(value === '' ? [] : [value]))
-    list.value.setText(at.node._key, 'options', lines.join('\n'))
+    list.value.setText(at.node._key, name, value)
 }
+
+/**
+ * The choices of a list changed on the form. With `step` the change starts a step of the history;
+ * with 'alone' (a line added, removed or moved) nothing typed afterwards joins it either.
+ */
+async function arranged({ mark, lines, step }) {
+    const at = locate(tree.value, mark)
+
+    if (!at) return
+
+    if (step) past.cut()
+
+    list.value.setText(at.node._key, 'options', lines.join('\n'))
+
+    if (step === 'alone') {
+        await nextTick()
+        past.cut()
+    }
+}
+
+// What the canvas lists in the selected field, where it is one with choices.
+const choices = computed(() => {
+    const node = locate(tree.value, selected.value)?.node
+
+    if (!node || !props.field.choiceTypes.includes(node.type)) return null
+
+    if (node.source) {
+        const module = props.field.dynamic?.sources?.[node.source]?.label ?? node.source
+
+        return { mark: selected.value, from: node.source === '@target' ? t('builder.form.choices.target') : t('builder.form.choices.records', { module }) }
+    }
+
+    return { mark: selected.value, lines: linesOf(said(node.options, locale.value, fallback.value)) }
+})
 
 /** What the arrows pick: before or after the selected one, in the order of the form (the fields, the button, the message), the first when none is. */
 function neighbour(by) {
@@ -523,6 +552,7 @@ const input = 'mt-1 w-full rounded-md border border-field bg-surface px-3 py-2 f
                 :columns="field.columns"
                 :device="device"
                 :page="page"
+                :choices="choices"
                 :lowered="lowered"
                 @select="selected = $event"
                 @part="pickPart"
@@ -530,6 +560,7 @@ const input = 'mt-1 w-full rounded-md border border-field bg-surface px-3 py-2 f
                 @move="relocated"
                 @width="widened"
                 @text="written"
+                @choices="arranged"
                 @key="pressed"
             />
         </div>
