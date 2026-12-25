@@ -144,6 +144,7 @@ final class DashboardGadgetsTest extends TestCase
 
     public function test_the_summary_is_kept_for_five_minutes_by_default(): void
     {
+        $this->freezeSecond();
         $this->timings([100]);
         $this->assertSame(1, (new PageSpeedStats)->samples());
 

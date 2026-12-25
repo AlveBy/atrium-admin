@@ -337,6 +337,7 @@ final class CacheStoreTest extends TestCase
     public function test_an_entry_lives_for_its_time_and_not_longer(): void
     {
         foreach ([$this->tagged(), $this->plain()] as $store) {
+            $this->freezeSecond();
             $store->put('shelf', 'k', 'value', 60);
 
             $this->travel(59)->seconds();
