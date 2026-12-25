@@ -68,7 +68,7 @@ const emit = defineEmits(['select', 'drawn', 'edit', 'add', 'drop', 'move', 'ste
 
 // How much of a section's heading its name takes.
 const HEADING = 40
-const { box, frame, html, state, error, scale, size, schedule, restoreScroll } = useFrame({
+const { box, frame, html, state, error, scale, size, schedule, restore } = useFrame({
     url: () => props.url,
     body: () => ({ tree: props.tree ?? null, language: props.language }),
     screen: () => props.screen,
@@ -368,7 +368,8 @@ function end(back = false) {
 
 /** Starts writing in the selected text, for the editor's Enter; whether it could. */
 function write() {
-    if (!writable.value || editing.value) return false
+    // Not on a page about to be replaced: what is typed there would go with it.
+    if (!writable.value || editing.value || state.value === 'loading') return false
 
     begin(props.selected)
 
@@ -517,7 +518,7 @@ function loaded() {
     // Keys pressed in the page stay in its document: the editor is told of them.
     page.addEventListener('keydown', (event) => emit('key', event))
 
-    restoreScroll()
+    restore()
     emit('drawn', [...page.querySelectorAll('[data-block-id]')].map((node) => node.dataset.blockId))
     mark(false)
     state.value = 'ready'

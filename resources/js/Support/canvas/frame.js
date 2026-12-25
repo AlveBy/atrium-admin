@@ -117,6 +117,7 @@ export function useFrame({ url, body, screen, fit = null }) {
             }
 
             scrolled = frame.value?.contentWindow?.scrollY ?? 0
+            holdKeys()
             html.value = page
         } catch (problem) {
             if (mine !== request) return
@@ -132,9 +133,21 @@ export function useFrame({ url, body, screen, fit = null }) {
         timer = setTimeout(draw, PAUSE)
     }
 
-    /** Puts the frame back where it was scrolled before it was drawn again. */
-    function restoreScroll() {
+    /** A new page hears no keys until it has loaded: the box around the frame takes them to the editor meanwhile. */
+    function holdKeys() {
+        if (document.activeElement !== frame.value) return
+
+        box.value.tabIndex = -1
+        // The frame shows no ring of its own, so neither does the box that stands in for it.
+        box.value.style.outline = 'none'
+        box.value.focus({ preventScroll: true })
+    }
+
+    /** Puts the frame back as it was before it was drawn again: scrolled, and with the keys unless they went elsewhere. */
+    function restore() {
         frame.value.contentWindow.scrollTo(0, scrolled)
+
+        if (document.activeElement === box.value) frame.value.focus({ preventScroll: true })
     }
 
     onMounted(() => {
@@ -150,5 +163,5 @@ export function useFrame({ url, body, screen, fit = null }) {
         observer?.disconnect()
     })
 
-    return { box, frame, html, state, error, scale, size, wide, draw, schedule, restoreScroll }
+    return { box, frame, html, state, error, scale, size, wide, draw, schedule, restore }
 }

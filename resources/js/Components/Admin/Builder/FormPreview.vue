@@ -110,7 +110,7 @@ form.atrium-form button[data-builder-handle] { padding: 6px 12px; }
 `
 
 // The form is read at its own size: as wide as the room allows, from a phone's width to the form's own on the site.
-const { box, frame, html, state, error, scale, size, wide, schedule, restoreScroll } = useFrame({
+const { box, frame, html, state, error, scale, size, wide, schedule, restore } = useFrame({
     url: () => props.url,
     body: () => ({ tree: props.tree ?? null, language: props.language }),
     fit: { min: 320, max: 720 },
@@ -406,7 +406,8 @@ function end(back = false) {
 function write() {
     const page = frame.value?.contentDocument
 
-    if (!page || editing.value) return false
+    // Not on a page about to be replaced: what is typed there would go with it.
+    if (!page || editing.value || state.value === 'loading') return false
 
     if (props.part) return begin(page.querySelector(`[data-edit-form="${props.part}"]`))
 
@@ -557,7 +558,7 @@ function loaded() {
     // Keys pressed in the page stay in its document: the editor is told of them.
     page.addEventListener('keydown', (event) => emit('key', event))
 
-    restoreScroll()
+    restore()
     mark(false)
     decorate()
     state.value = 'ready'
