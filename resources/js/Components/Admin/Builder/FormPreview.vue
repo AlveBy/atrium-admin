@@ -63,6 +63,7 @@ const FIELDS = '[data-field-id]'
 const SAID = {
     label: 'builder.form.words.label',
     hint: 'builder.form.words.hint',
+    placeholder: 'builder.form.words.placeholder',
     option: 'builder.form.words.option',
     button_label: 'builder.form.words.button',
     success_message: 'builder.form.words.message',
@@ -112,6 +113,10 @@ form.atrium-form button[data-builder-handle] { max-width: calc(100% - 52px); pad
 .atrium-form > button[type="submit"] { cursor: pointer; }
 [data-edit="hint"]:empty { display: block; height: 1.25em; line-height: 1.25em; }
 [data-builder-selected] [data-edit="hint"]:empty::before { content: attr(data-edit-empty); color: var(--muted, #3F4652); font-style: italic; }
+[data-builder-box] { position: relative; display: grid; }
+[data-edit="placeholder"] { position: absolute; inset: 0; overflow: hidden; border-style: solid; border-color: transparent; color: var(--muted, #3F4652); white-space: nowrap; }
+textarea + [data-edit="placeholder"] { white-space: pre-wrap; overflow-wrap: anywhere; }
+[data-builder-selected] [data-edit="placeholder"]:empty::before { content: attr(data-edit-empty); font-style: italic; }
 [data-edit][contenteditable="true"], [data-edit-form][contenteditable="true"] { text-decoration: none; }
 @media (hover: hover) {
 [data-builder-selected] [data-edit]:hover, [data-edit-form]:hover { text-decoration: underline dotted; text-underline-offset: 3px; }
@@ -120,7 +125,7 @@ form.atrium-form button[data-builder-handle] { max-width: calc(100% - 52px); pad
 `
 
 // The form is read at its own size: as wide as the room allows, from a phone's width to the form's own on the site.
-const { box, frame, html, state, error, scale, size, wide, paged, schedule, restore } = useFrame({
+const { box, frame, html, state, error, scale, size, wide, paged, schedule, withdraw, restore } = useFrame({
     url: () => props.url,
     body: () => ({ tree: props.tree ?? null, language: props.language }),
     fit: { min: 320, max: 720, page: () => props.page },
@@ -145,6 +150,10 @@ const editing = ref(null)
 let element = null
 let before = ''
 let typed = false
+// Whether the drawing on its way is only for words already written, which the page holds as they are;
+// and whether such a drawing was taken back because another word is being written.
+let behind = false
+let stale = false
 let own = false
 let stop = null
 
@@ -346,6 +355,14 @@ function begin(node, point = null) {
 
     end()
 
+    // Not on a page about to be replaced: what is typed there would go with it. A drawing that is only
+    // for words already written is taken back, and asked for again when this writing ends.
+    if (state.value === 'loading') {
+        if (!behind || !withdraw()) return false
+
+        stale = true
+    }
+
     const place = placeOf(node)
     const owner = place.mark === null ? partNode(page, place.name) : node.closest(FIELDS)
 
@@ -361,7 +378,11 @@ function begin(node, point = null) {
     const { signal } = stop
     node.addEventListener('input', () => { typed = true; push() }, { signal })
     node.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' || (event.key === 'Enter' && !event.shiftKey)) {
+        if (event.key === 'Tab') {
+            event.preventDefault()
+            event.stopPropagation()
+            step(node, event.shiftKey ? -1 : 1)
+        } else if (event.key === 'Escape' || (event.key === 'Enter' && !event.shiftKey)) {
             event.preventDefault()
             event.stopPropagation()
             end(true)
@@ -396,6 +417,20 @@ function begin(node, point = null) {
     return true
 }
 
+/** Tab while writing: the next or previous text of the same field; past the last one the writing ends. */
+function step(node, by) {
+    const words = [...node.closest(FIELDS)?.querySelectorAll('[data-edit]') ?? []]
+    const next = words[words.indexOf(node) + by]
+
+    if (!next) {
+        end(true)
+
+        return
+    }
+
+    begin(next)
+}
+
 /** Ends the writing; the page is drawn again as the site draws it, if anything was typed. */
 function end(back = false) {
     if (!element) return
@@ -417,8 +452,9 @@ function end(back = false) {
 
     element = null
     editing.value = null
-
-    if (typed) {
+    if (typed || stale) {
+        stale = false
+        behind = true
         schedule()
     }
 
@@ -431,8 +467,7 @@ function end(back = false) {
 function write() {
     const page = frame.value?.contentDocument
 
-    // Not on a page about to be replaced: what is typed there would go with it.
-    if (!page || editing.value || state.value === 'loading') return false
+    if (!page || editing.value) return false
 
     if (props.part) return begin(page.querySelector(`[data-edit-form="${props.part}"]`))
 
@@ -452,6 +487,36 @@ function fitForm() {
     form.style.boxSizing = width && 'border-box'
     form.style.width = width
     form.style.maxWidth = width
+}
+
+// The kinds of field that have a text in them while they are empty.
+const PLACEHELD = ['text', 'email', 'tel', 'number', 'textarea']
+const LOOK = ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'textAlign', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth']
+
+/**
+ * The text of an empty field is written on the field: a drawn input takes no text of the page,
+ * so a word with the look of its placeholder lies over it, and the input's own is taken out.
+ */
+function overlay(input) {
+    if (!PLACEHELD.includes(input.type)) return
+
+    const page = input.ownerDocument
+    const box = page.createElement('span')
+    const word = page.createElement('span')
+    const style = page.defaultView.getComputedStyle(input)
+
+    box.setAttribute('data-builder-box', '')
+    word.setAttribute('data-edit', 'placeholder')
+    word.setAttribute('data-edit-empty', `✎ ${t('builder.form.add_placeholder')}`)
+    word.textContent = input.placeholder
+
+    for (const name of LOOK) {
+        word.style[name] = style[name]
+    }
+
+    input.placeholder = ''
+    input.replaceWith(box)
+    box.append(input, word)
 }
 
 /** Where the "+" of a place is, in the editor's own pixels; the frame is scrolled to show it. */
@@ -578,6 +643,8 @@ function loaded() {
     stop?.abort()
     element = null
     editing.value = null
+    behind = false
+    stale = false
 
     const style = page.createElement('style')
 
@@ -588,6 +655,7 @@ function loaded() {
     page.querySelectorAll('[data-edit-form="success_message"]').forEach((node) => node.setAttribute('data-edit-caption', `✓ ${t('builder.form.words.message')}`))
     // What an empty hint says when its field is selected.
     page.querySelectorAll('[data-edit="hint"]').forEach((node) => node.setAttribute('data-edit-empty', `✎ ${t('builder.form.add_hint')}`))
+    page.querySelectorAll('[data-field] input, [data-field] textarea').forEach(overlay)
     page.addEventListener('click', picked, true)
     page.addEventListener('auxclick', picked, true)
     page.addEventListener('mouseover', (event) => touch.matches || hover(event.target.closest?.(FIELDS) ?? null))
@@ -608,6 +676,8 @@ watch(() => [JSON.stringify(props.tree ?? null), props.language], () => {
     if (own) return
 
     end()
+    // This drawing shows what the page does not hold.
+    behind = false
     schedule()
 })
 watch(() => [props.inserting, screen.value], decorate)

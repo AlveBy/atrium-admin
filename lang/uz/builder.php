@@ -218,6 +218,7 @@ return [
         'fields' => 'Maydonlar',
         'field' => ':number-maydon: :label',
         'add_hint' => 'Izoh qo‘shish',
+        'add_placeholder' => 'Bo‘sh maydonga matn qo‘shish',
         'writing' => 'Yozish: terganingiz formani darhol o‘zgartiradi. Enter yoki Esc tugatadi.',
         'pointer' => 'Tanlash uchun maydonni, tugmani yoki yuborilgandan keyingi xabarni bosing. Tanlanganning so‘zini bosib, unda yozing.',
         'phone_hint' => 'Telefonda har bir maydon butun qatorni egallaydi, shuning uchun maydon kengligi kengroq ekranda belgilanadi. Maydonlarni bu yerda ham ko‘chirish va qo‘shish mumkin.',
@@ -245,6 +246,7 @@ return [
         'words' => [
             'label' => 'Nomi',
             'hint' => 'Izoh',
+            'placeholder' => 'Bo‘sh maydondagi matn',
             'option' => 'Variant',
             'button' => 'Tugma matni',
             'message' => 'Yuborilgandan keyingi xabar',
@@ -255,6 +257,7 @@ return [
             'width' => 'Tanlangan maydonni toraytirish yoki kengaytirish',
             'add' => 'Tanlangandan keyin maydon qo‘shish',
             'write' => 'Tanlangan maydon nomini yozish',
+            'words' => 'Yozayotganda: maydonning keyingi yoki oldingi matni',
             'out' => 'Yozishni tugatish, so‘ng tanlovni olib tashlash',
             'out_layer' => 'Yozishni tugatish; hech narsa yozilmasa — forma muharririni yopib, sahifaga qaytish',
         ],

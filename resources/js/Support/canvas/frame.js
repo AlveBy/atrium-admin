@@ -145,7 +145,8 @@ export function placeName(node) {
  * give how wide another page draws the form, `{ width, viewport }`: the frame is then wide
  * enough, or narrow enough, for the form to wrap as it does there, and `paged` tells that
  * width; it stays null where the frame would be too small to read. Draws once mounted; `schedule()` draws
- * again a moment after the last change, keeping the frame's scroll.
+ * again a moment after the last change, keeping the frame's scroll, and `withdraw()` takes that
+ * back while the new page has not come.
  */
 export function useFrame({ url, body, screen, fit = null }) {
     const box = ref(null)
@@ -189,6 +190,8 @@ export function useFrame({ url, body, screen, fit = null }) {
     let request = null
     let scrolled = 0
     let observer = null
+    // A new page is in the frame and has not loaded yet.
+    let coming = false
 
     async function draw() {
         request?.abort()
@@ -221,6 +224,7 @@ export function useFrame({ url, body, screen, fit = null }) {
 
             scrolled = frame.value?.contentWindow?.scrollY ?? 0
             holdKeys()
+            coming = true
             html.value = page
         } catch (problem) {
             if (mine !== request) return
@@ -236,6 +240,18 @@ export function useFrame({ url, body, screen, fit = null }) {
         timer = setTimeout(draw, PAUSE)
     }
 
+    /** Gives up a drawing asked for, for the page to stay as it is; false where the new page is already on its way into the frame. */
+    function withdraw() {
+        if (coming) return false
+
+        clearTimeout(timer)
+        request?.abort()
+        request = null
+        state.value = 'ready'
+
+        return true
+    }
+
     /** A new page hears no keys until it has loaded: the box around the frame takes them to the editor meanwhile. */
     function holdKeys() {
         if (document.activeElement !== frame.value) return
@@ -248,6 +264,8 @@ export function useFrame({ url, body, screen, fit = null }) {
 
     /** Puts the frame back as it was before it was drawn again: scrolled, and with the keys unless they went elsewhere. */
     function restore() {
+        coming = false
+
         // The fields of the page are drawn, not filled in: a caret in one of them would take the editor's keys.
         frame.value.contentDocument.querySelectorAll('input, textarea, select').forEach((control) => {
             control.tabIndex = -1
@@ -272,5 +290,5 @@ export function useFrame({ url, body, screen, fit = null }) {
         observer?.disconnect()
     })
 
-    return { box, frame, html, state, error, scale, size, wide, paged, draw, schedule, restore }
+    return { box, frame, html, state, error, scale, size, wide, paged, draw, schedule, withdraw, restore }
 }

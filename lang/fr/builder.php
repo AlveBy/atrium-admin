@@ -218,6 +218,7 @@ return [
         'fields' => 'Champs',
         'field' => 'Champ :number : :label',
         'add_hint' => 'Ajouter une aide',
+        'add_placeholder' => 'Ajouter un texte indicatif',
         'writing' => 'Écriture : ce que vous tapez modifie le formulaire aussitôt. Entrée ou Échap termine.',
         'pointer' => 'Cliquez sur un champ, le bouton ou le message après l’envoi pour le sélectionner. Cliquez sur un mot de l’élément sélectionné pour y écrire.',
         'phone_hint' => 'Sur un téléphone, chaque champ occupe toute la ligne : la largeur d\'un champ se règle donc sur un écran plus large. Les champs peuvent quand même être déplacés et ajoutés ici.',
@@ -245,6 +246,7 @@ return [
         'words' => [
             'label' => 'Libellé',
             'hint' => 'Aide',
+            'placeholder' => 'Texte indicatif',
             'option' => 'Choix',
             'button' => 'Texte du bouton',
             'message' => 'Message après l’envoi',
@@ -255,6 +257,7 @@ return [
             'width' => 'Rendre le champ choisi plus étroit ou plus large',
             'add' => 'Ajouter un champ après celui qui est choisi',
             'write' => 'Écrire le libellé du champ sélectionné',
+            'words' => 'Pendant la saisie : le texte suivant ou précédent du champ',
             'out' => 'Terminer l’écriture, puis désélectionner',
             'out_layer' => 'Terminer la saisie ; si rien n\'est saisi, fermer l\'éditeur du formulaire et revenir à la page',
         ],

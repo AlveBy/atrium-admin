@@ -218,6 +218,7 @@ return [
         'fields' => 'Alanlar',
         'field' => ':number. alan: :label',
         'add_hint' => 'İpucu ekle',
+        'add_placeholder' => 'Yer tutucu metin ekle',
         'writing' => 'Yazıyorsunuz: yazdığınız form hemen değişir. Enter veya Esc bitirir.',
         'pointer' => 'Seçmek için bir alana, düğmeye veya gönderim sonrası iletiye tıklayın. Seçilenin bir sözcüğüne tıklayıp içine yazın.',
         'phone_hint' => 'Telefonda her alan satırın tamamını kaplar, bu yüzden bir alanın genişliği daha geniş bir ekranda ayarlanır. Alanlar burada yine de taşınabilir ve eklenebilir.',
@@ -245,6 +246,7 @@ return [
         'words' => [
             'label' => 'Etiket',
             'hint' => 'İpucu',
+            'placeholder' => 'Yer tutucu metin',
             'option' => 'Seçenek',
             'button' => 'Düğme metni',
             'message' => 'Gönderildikten sonraki mesaj',
@@ -255,6 +257,7 @@ return [
             'width' => 'Seçili alanı daralt veya genişlet',
             'add' => 'Seçili alandan sonra alan ekle',
             'write' => 'Seçili alanın etiketini yaz',
+            'words' => 'Yazarken: alanın sonraki veya önceki metni',
             'out' => 'Yazmayı bitir, sonra seçimi kaldır',
             'out_layer' => 'Yazmayı bitir; hiçbir şey yazılmıyorsa form düzenleyiciyi kapatıp sayfaya dön',
         ],

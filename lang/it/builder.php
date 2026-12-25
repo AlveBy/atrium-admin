@@ -218,6 +218,7 @@ return [
         'fields' => 'Campi',
         'field' => 'Campo :number: :label',
         'add_hint' => 'Aggiungi un suggerimento',
+        'add_placeholder' => 'Aggiungi un testo segnaposto',
         'writing' => 'Scrittura: ciò che digiti cambia subito il modulo. Invio o Esc la termina.',
         'pointer' => 'Fai clic su un campo, sul pulsante o sul messaggio dopo l’invio per selezionarlo. Fai clic su una parola dell’elemento selezionato per scriverci.',
         'phone_hint' => 'Su un telefono ogni campo occupa tutta la riga, quindi la larghezza di un campo si imposta su uno schermo più largo. Qui i campi si possono comunque spostare e aggiungere.',
@@ -245,6 +246,7 @@ return [
         'words' => [
             'label' => 'Etichetta',
             'hint' => 'Suggerimento',
+            'placeholder' => 'Testo segnaposto',
             'option' => 'Scelta',
             'button' => 'Testo del pulsante',
             'message' => 'Messaggio dopo l’invio',
@@ -255,6 +257,7 @@ return [
             'width' => 'Rendi il campo scelto più stretto o più largo',
             'add' => 'Aggiungi un campo dopo quello scelto',
             'write' => 'Scrivere l’etichetta del campo selezionato',
+            'words' => 'Durante la scrittura: il testo successivo o precedente del campo',
             'out' => 'Finire di scrivere, poi deselezionare',
             'out_layer' => 'Termina la scrittura; se non si scrive nulla, chiudi l\'editor del modulo e torna alla pagina',
         ],

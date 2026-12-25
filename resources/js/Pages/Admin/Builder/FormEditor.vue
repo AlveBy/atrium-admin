@@ -72,6 +72,7 @@ const KEYS = [
     ['form.keys.width', 'Alt ← →'],
     ['form.keys.add', '+'],
     ['form.keys.write', 'Enter'],
+    ['form.keys.words', 'Tab Shift+Tab'],
     [props.layer ? 'form.keys.out_layer' : 'form.keys.out', 'Esc'],
 ]
 

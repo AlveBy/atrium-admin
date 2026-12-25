@@ -218,6 +218,7 @@ return [
         'fields' => 'Campos',
         'field' => 'Campo :number: :label',
         'add_hint' => 'Adicionar uma dica',
+        'add_placeholder' => 'Adicionar um texto de exemplo',
         'writing' => 'Escrevendo: o que você digita muda o formulário na hora. Enter ou Esc termina.',
         'pointer' => 'Clique em um campo, no botão ou na mensagem após o envio para selecioná-lo. Clique em uma palavra do selecionado para escrever nela.',
         'phone_hint' => 'No celular, cada campo ocupa a linha inteira, então a largura de um campo é definida em uma tela mais larga. Os campos ainda podem ser movidos e adicionados aqui.',
@@ -245,6 +246,7 @@ return [
         'words' => [
             'label' => 'Rótulo',
             'hint' => 'Dica',
+            'placeholder' => 'Texto de exemplo',
             'option' => 'Opção',
             'button' => 'Texto do botão',
             'message' => 'Mensagem após o envio',
@@ -255,6 +257,7 @@ return [
             'width' => 'Deixar o campo escolhido mais estreito ou mais largo',
             'add' => 'Adicionar um campo depois do escolhido',
             'write' => 'Escrever o rótulo do campo selecionado',
+            'words' => 'Ao escrever: o texto seguinte ou anterior do campo',
             'out' => 'Terminar de escrever e depois desmarcar',
             'out_layer' => 'Terminar de escrever; se nada estiver sendo escrito, fechar o editor do formulário e voltar à página',
         ],

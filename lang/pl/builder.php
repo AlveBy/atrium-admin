@@ -218,6 +218,7 @@ return [
         'fields' => 'Pola',
         'field' => 'Pole :number: :label',
         'add_hint' => 'Dodaj podpowiedź',
+        'add_placeholder' => 'Dodaj tekst podpowiedzi w polu',
         'writing' => 'Pisanie: to, co wpisujesz, od razu zmienia formularz. Enter lub Esc kończy.',
         'pointer' => 'Kliknij pole, przycisk lub komunikat po wysłaniu, aby je zaznaczyć. Kliknij słowo zaznaczonego elementu, aby w nim pisać.',
         'phone_hint' => 'Na telefonie każde pole zajmuje cały wiersz, dlatego szerokość pola ustawia się na szerszym ekranie. Pola można tu nadal przesuwać i dodawać.',
@@ -245,6 +246,7 @@ return [
         'words' => [
             'label' => 'Etykieta',
             'hint' => 'Podpowiedź',
+            'placeholder' => 'Tekst podpowiedzi w polu',
             'option' => 'Opcja',
             'button' => 'Tekst przycisku',
             'message' => 'Komunikat po wysłaniu',
@@ -255,6 +257,7 @@ return [
             'width' => 'Zwęź lub poszerz wybrane pole',
             'add' => 'Dodaj pole po wybranym',
             'write' => 'Pisać etykietę zaznaczonego pola',
+            'words' => 'Podczas pisania: następny lub poprzedni tekst pola',
             'out' => 'Zakończyć pisanie, potem odznaczyć',
             'out_layer' => 'Zakończ pisanie; gdy nic nie jest pisane, zamknij edytor formularza i wróć do strony',
         ],

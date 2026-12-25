@@ -223,6 +223,7 @@ return [
         'fields' => 'Fields',
         'field' => 'Field :number: :label',
         'add_hint' => 'Add a hint',
+        'add_placeholder' => 'Add a placeholder',
         'writing' => 'Writing: what you type changes the form at once. Enter or Esc ends it.',
         'pointer' => 'Click a field, the button or the message after sending to select it. Click a word of what is selected to write in it.',
         'phone_hint' => 'On a phone every field takes the whole row, so a field\'s width is set on a wider screen. Fields still move and are added here.',
@@ -250,6 +251,7 @@ return [
         'words' => [
             'label' => 'Label',
             'hint' => 'Hint',
+            'placeholder' => 'Placeholder',
             'option' => 'Choice',
             'button' => 'Button text',
             'message' => 'Message after sending',
@@ -260,6 +262,7 @@ return [
             'width' => 'Make the selected field narrower or wider',
             'add' => 'Add a field after the selected one',
             'write' => 'Write the label of the selected field',
+            'words' => 'While writing: the next or previous text of the field',
             'out' => 'Finish writing, then select nothing',
             'out_layer' => 'Finish writing; when nothing is being written, close the form editor and go back to the page',
         ],

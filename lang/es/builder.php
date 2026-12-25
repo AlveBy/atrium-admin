@@ -218,6 +218,7 @@ return [
         'fields' => 'Campos',
         'field' => 'Campo :number: :label',
         'add_hint' => 'Añadir una ayuda',
+        'add_placeholder' => 'Añadir un texto de ejemplo',
         'writing' => 'Escribiendo: lo que teclea cambia el formulario al instante. Enter o Esc lo termina.',
         'pointer' => 'Haga clic en un campo, el botón o el mensaje tras el envío para seleccionarlo. Haga clic en una palabra de lo seleccionado para escribir en ella.',
         'phone_hint' => 'En un teléfono cada campo ocupa toda la fila, así que el ancho de un campo se fija en una pantalla más ancha. Aquí se pueden mover y añadir campos igualmente.',
@@ -245,6 +246,7 @@ return [
         'words' => [
             'label' => 'Etiqueta',
             'hint' => 'Ayuda',
+            'placeholder' => 'Texto de ejemplo',
             'option' => 'Opción',
             'button' => 'Texto del botón',
             'message' => 'Mensaje tras el envío',
@@ -255,6 +257,7 @@ return [
             'width' => 'Hacer el campo elegido más estrecho o más ancho',
             'add' => 'Añadir un campo después del elegido',
             'write' => 'Escribir la etiqueta del campo seleccionado',
+            'words' => 'Al escribir: el texto siguiente o anterior del campo',
             'out' => 'Terminar de escribir y luego quitar la selección',
             'out_layer' => 'Terminar de escribir; si no se escribe nada, cerrar el editor del formulario y volver a la página',
         ],
