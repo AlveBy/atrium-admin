@@ -383,6 +383,8 @@ function pressed(event) {
         } else if (stage.value?.phone()) {
             // On the phone screen the width is the desktop's, hidden: it is left as it is, and the line above the form says why.
             stage.value.tell(t('builder.form.width_phone'))
+        } else if (stage.value?.stacked()) {
+            stage.value.tell(t('builder.form.width_narrow'))
         } else {
             widened({ mark: selected.value, columns: Math.min(props.field.columns, Math.max(1, (Number(at.node.width) || props.field.columns) + (event.key === 'ArrowRight' ? 1 : -1))) })
         }

@@ -224,6 +224,8 @@ return [
         'pointer' => 'Seçmek için bir alana, düğmeye veya gönderim sonrası iletiye tıklayın. Seçilenin bir sözcüğüne tıklayıp içine yazın.',
         'phone_hint' => 'Telefonda her alan satırın tamamını kaplar, bu yüzden bir alanın genişliği daha geniş bir ekranda ayarlanır. Alanlar burada yine de taşınabilir ve eklenebilir.',
         'width_phone' => 'Telefon ekranında genişlik masaüstününkidir ve burada değiştirilmez. Değiştirmek için masaüstü ekranına geçin.',
+        'narrow_hint' => 'Burası dar, bu yüzden her alan satırın tamamını kaplar ve sürüklenecek bir genişlik yoktur. Alanın genişliği saklanır ve formun daha geniş olduğu yerde görünür. Alanlar burada yine de taşınabilir ve eklenebilir.',
+        'width_narrow' => 'Burası dar, bu yüzden her alan satırın tamamını kaplar: genişlik burada değiştirilmez. Saklanır ve formun daha geniş olduğu yerde görünür.',
         'pending' => 'Formun yayınlanmamış değişiklikleri var. Sayfa formu yayınlanmış haliyle gösterir.',
         'publish_pending' => 'Formun değişikliklerini yayınla',
         'published' => 'Formun değişiklikleri yayınlandı, sayfa bunları gösteriyor.',

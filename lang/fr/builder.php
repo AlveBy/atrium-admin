@@ -224,6 +224,8 @@ return [
         'pointer' => 'Cliquez sur un champ, le bouton ou le message après l’envoi pour le sélectionner. Cliquez sur un mot de l’élément sélectionné pour y écrire.',
         'phone_hint' => 'Sur un téléphone, chaque champ occupe toute la ligne : la largeur d\'un champ se règle donc sur un écran plus large. Les champs peuvent quand même être déplacés et ajoutés ici.',
         'width_phone' => 'Sur l\'écran du téléphone, la largeur est celle du bureau et n\'est pas modifiée ici. Passez à l\'écran du bureau pour la changer.',
+        'narrow_hint' => 'La place est étroite : chaque champ occupe toute la ligne et il n\'y a pas de largeur à faire glisser. La largeur d\'un champ est conservée et se voit là où le formulaire est plus large. Les champs peuvent quand même être déplacés et ajoutés ici.',
+        'width_narrow' => 'La place est étroite : chaque champ occupe toute la ligne et la largeur n\'est pas modifiée ici. Elle est conservée et se voit là où le formulaire est plus large.',
         'pending' => 'Le formulaire a des modifications non publiées. La page l\'affiche tel qu\'il est publié.',
         'publish_pending' => 'Publier les modifications du formulaire',
         'published' => 'Les modifications du formulaire sont publiées, la page les affiche.',

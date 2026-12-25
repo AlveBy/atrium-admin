@@ -224,6 +224,8 @@ return [
         'pointer' => 'Clique em um campo, no botão ou na mensagem após o envio para selecioná-lo. Clique em uma palavra do selecionado para escrever nela.',
         'phone_hint' => 'No celular, cada campo ocupa a linha inteira, então a largura de um campo é definida em uma tela mais larga. Os campos ainda podem ser movidos e adicionados aqui.',
         'width_phone' => 'Na tela do celular a largura é a do computador e não é alterada aqui. Mude para a tela do computador para alterá-la.',
+        'narrow_hint' => 'Este espaço é estreito, então cada campo ocupa a linha inteira e não há largura para arrastar. A largura de um campo é mantida e aparece onde o formulário é mais largo. Os campos ainda podem ser movidos e adicionados aqui.',
+        'width_narrow' => 'Este espaço é estreito, então cada campo ocupa a linha inteira: a largura não é alterada aqui. Ela é mantida e aparece onde o formulário é mais largo.',
         'pending' => 'O formulário tem alterações não publicadas. A página mostra o formulário como está publicado.',
         'publish_pending' => 'Publicar as alterações do formulário',
         'published' => 'As alterações do formulário foram publicadas e a página as mostra.',

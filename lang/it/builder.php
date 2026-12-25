@@ -224,6 +224,8 @@ return [
         'pointer' => 'Fai clic su un campo, sul pulsante o sul messaggio dopo l’invio per selezionarlo. Fai clic su una parola dell’elemento selezionato per scriverci.',
         'phone_hint' => 'Su un telefono ogni campo occupa tutta la riga, quindi la larghezza di un campo si imposta su uno schermo più largo. Qui i campi si possono comunque spostare e aggiungere.',
         'width_phone' => 'Sullo schermo del telefono la larghezza è quella del desktop e qui non si cambia. Passa allo schermo desktop per modificarla.',
+        'narrow_hint' => 'Qui lo spazio è stretto, quindi ogni campo occupa tutta la riga e non c\'è una larghezza da trascinare. La larghezza di un campo resta salvata e si vede dove il modulo è più largo. Qui i campi si possono comunque spostare e aggiungere.',
+        'width_narrow' => 'Qui lo spazio è stretto, quindi ogni campo occupa tutta la riga: la larghezza qui non si cambia. Resta salvata e si vede dove il modulo è più largo.',
         'pending' => 'Il modulo ha modifiche non pubblicate. La pagina lo mostra come pubblicato.',
         'publish_pending' => 'Pubblica le modifiche del modulo',
         'published' => 'Le modifiche del modulo sono pubblicate e la pagina le mostra.',

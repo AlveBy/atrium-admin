@@ -224,6 +224,8 @@ return [
         'pointer' => 'Klicken Sie ein Feld, die Schaltfläche oder die Nachricht nach dem Absenden an, um es auszuwählen. Klicken Sie ein Wort des Gewählten an, um darin zu schreiben.',
         'phone_hint' => 'Auf einem Smartphone nimmt jedes Feld die ganze Zeile ein, die Breite eines Felds stellen Sie daher auf einem breiteren Bildschirm ein. Felder lassen sich auch hier verschieben und hinzufügen.',
         'width_phone' => 'Auf dem Smartphone-Bildschirm gilt die Breite des Desktops, sie wird hier nicht geändert. Wechseln Sie zum Desktop-Bildschirm, um sie zu ändern.',
+        'narrow_hint' => 'Hier ist wenig Platz, daher nimmt jedes Feld die ganze Zeile ein und es gibt keine Breite zu ziehen. Die Breite eines Felds bleibt erhalten und ist dort zu sehen, wo das Formular breiter ist. Felder lassen sich auch hier verschieben und hinzufügen.',
+        'width_narrow' => 'Hier ist wenig Platz, daher nimmt jedes Feld die ganze Zeile ein: Die Breite wird hier nicht geändert. Sie bleibt erhalten und ist dort zu sehen, wo das Formular breiter ist.',
         'pending' => 'Das Formular hat Änderungen, die nicht veröffentlicht sind. Die Seite zeigt es wie veröffentlicht.',
         'publish_pending' => 'Änderungen des Formulars veröffentlichen',
         'published' => 'Die Änderungen des Formulars sind veröffentlicht, die Seite zeigt sie.',

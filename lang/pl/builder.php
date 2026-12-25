@@ -224,6 +224,8 @@ return [
         'pointer' => 'Kliknij pole, przycisk lub komunikat po wysłaniu, aby je zaznaczyć. Kliknij słowo zaznaczonego elementu, aby w nim pisać.',
         'phone_hint' => 'Na telefonie każde pole zajmuje cały wiersz, dlatego szerokość pola ustawia się na szerszym ekranie. Pola można tu nadal przesuwać i dodawać.',
         'width_phone' => 'Na ekranie telefonu szerokość jest taka jak na komputerze i nie zmienia się tutaj. Przełącz się na ekran komputera, aby ją zmienić.',
+        'narrow_hint' => 'Tu jest wąsko, dlatego każde pole zajmuje cały wiersz i nie ma szerokości do przeciągania. Szerokość pola zostaje zapisana i widać ją tam, gdzie formularz jest szerszy. Pola można tu nadal przesuwać i dodawać.',
+        'width_narrow' => 'Tu jest wąsko, dlatego każde pole zajmuje cały wiersz: szerokość nie zmienia się tutaj. Zostaje zapisana i widać ją tam, gdzie formularz jest szerszy.',
         'pending' => 'Formularz ma zmiany, które nie są opublikowane. Strona pokazuje go w wersji opublikowanej.',
         'publish_pending' => 'Opublikuj zmiany formularza',
         'published' => 'Zmiany formularza są opublikowane, strona je pokazuje.',

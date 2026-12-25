@@ -224,6 +224,8 @@ return [
         'pointer' => 'Tanlash uchun maydonni, tugmani yoki yuborilgandan keyingi xabarni bosing. Tanlanganning so‘zini bosib, unda yozing.',
         'phone_hint' => 'Telefonda har bir maydon butun qatorni egallaydi, shuning uchun maydon kengligi kengroq ekranda belgilanadi. Maydonlarni bu yerda ham ko‘chirish va qo‘shish mumkin.',
         'width_phone' => 'Telefon ekranida kenglik kompyuternikidek qoladi va bu yerda o\'zgarmaydi. Uni o\'zgartirish uchun kompyuter ekraniga o\'ting.',
+        'narrow_hint' => 'Bu joy tor, shuning uchun har bir maydon butun qatorni egallaydi va tortiladigan kenglik yo‘q. Maydon kengligi saqlanadi va forma kengroq joyda ko‘rinadi. Maydonlarni bu yerda ham ko‘chirish va qo‘shish mumkin.',
+        'width_narrow' => 'Bu joy tor, shuning uchun har bir maydon butun qatorni egallaydi: kenglik bu yerda o‘zgarmaydi. U saqlanadi va forma kengroq joyda ko‘rinadi.',
         'pending' => 'Formada e\'lon qilinmagan o\'zgarishlar bor. Sahifa formani e\'lon qilingan holda ko\'rsatadi.',
         'publish_pending' => 'Forma o\'zgarishlarini e\'lon qilish',
         'published' => 'Forma o\'zgarishlari e\'lon qilindi, sahifa ularni ko\'rsatadi.',

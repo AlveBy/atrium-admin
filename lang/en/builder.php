@@ -229,6 +229,8 @@ return [
         'pointer' => 'Click a field, the button or the message after sending to select it. Click a word of what is selected to write in it.',
         'phone_hint' => 'On a phone every field takes the whole row, so a field\'s width is set on a wider screen. Fields still move and are added here.',
         'width_phone' => 'On the phone screen the width is the desktop\'s and is not changed here. Switch to the desktop screen to change it.',
+        'narrow_hint' => 'This place is narrow, so every field takes the whole row and there is no width to drag. A field\'s width is kept and shows where the form is wider. Fields still move and are added here.',
+        'width_narrow' => 'This place is narrow, so every field takes the whole row: the width is not changed here. It is kept and shows where the form is wider.',
         'pending' => 'The form has changes that are not published. The page shows it as published.',
         'publish_pending' => 'Publish the form\'s changes',
         'published' => 'The form\'s changes are published, the page shows them.',

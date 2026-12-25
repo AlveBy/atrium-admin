@@ -224,6 +224,8 @@ return [
         'pointer' => 'Haga clic en un campo, el botón o el mensaje tras el envío para seleccionarlo. Haga clic en una palabra de lo seleccionado para escribir en ella.',
         'phone_hint' => 'En un teléfono cada campo ocupa toda la fila, así que el ancho de un campo se fija en una pantalla más ancha. Aquí se pueden mover y añadir campos igualmente.',
         'width_phone' => 'En la pantalla de teléfono el ancho es el del escritorio y aquí no se cambia. Pase a la pantalla de escritorio para cambiarlo.',
+        'narrow_hint' => 'Aquí hay poco espacio, así que cada campo ocupa toda la fila y no hay ancho que arrastrar. El ancho de un campo se conserva y se ve donde el formulario es más ancho. Aquí se pueden mover y añadir campos igualmente.',
+        'width_narrow' => 'Aquí hay poco espacio, así que cada campo ocupa toda la fila: el ancho no se cambia aquí. Se conserva y se ve donde el formulario es más ancho.',
         'pending' => 'El formulario tiene cambios sin publicar. La página lo muestra tal como está publicado.',
         'publish_pending' => 'Publicar los cambios del formulario',
         'published' => 'Los cambios del formulario están publicados y la página los muestra.',

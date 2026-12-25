@@ -146,6 +146,8 @@ const { box, frame, html, state, error, scale, size, wide, paged, schedule, with
     screen: () => props.device,
 })
 const screen = computed(() => (wide.value < 600 ? 'phone' : 'desktop'))
+// Whether the form's own styles give every field the whole row where it is drawn, as in a narrow block of a page.
+const stacked = ref(false)
 // Why a key did nothing, said in the line above the form for a few seconds.
 const told = ref('')
 let telling = null
@@ -291,6 +293,7 @@ function decorate() {
     if (!page || !html.value) return
 
     page.querySelectorAll('[data-builder-plus], [data-builder-handle], [data-builder-edge]').forEach((node) => node.remove())
+    stacked.value = [...page.querySelectorAll('form.atrium-form > .atrium-form__field')].some((field) => page.defaultView.getComputedStyle(field).gridColumnEnd === '-1')
 
     if (!props.editable) return
 
@@ -325,8 +328,8 @@ function decorate() {
     grab(handle)
     node.appendChild(handle)
 
-    // On a phone the fields take the whole row, so there is no width to drag.
-    if (screen.value === 'phone') return
+    // On a phone, and in a narrow place, the fields take the whole row, so there is no width to drag.
+    if (screen.value === 'phone' || stacked.value) return
 
     const edge = page.createElement('button')
 
@@ -864,7 +867,7 @@ function focusPlus(at, ifFree = false) {
     page?.querySelector(`[data-builder-plus][data-at="${at}"]`)?.focus({ preventScroll: true })
 }
 
-defineExpose({ write, anchor, focusPlus, tell, phone: () => screen.value === 'phone', page: () => frame.value?.contentDocument })
+defineExpose({ write, anchor, focusPlus, tell, phone: () => screen.value === 'phone', stacked: () => stacked.value, page: () => frame.value?.contentDocument })
 
 function picked(event) {
     // The caret goes where the writing was clicked.
@@ -1012,18 +1015,20 @@ watch(() => [JSON.stringify(props.tree ?? null), props.language], () => {
     schedule()
 })
 watch(() => [props.inserting, screen.value], decorate)
-watch(() => paged.value?.width, () => {
+// The room for the form changes: what has the whole row, and so no width to drag, changes with it.
+watch(() => [wide.value, paged.value?.width], () => {
     fitForm()
     mark(false)
-})
+    decorate()
+}, { flush: 'post' })
 // The form is kept in sight above a sheet, and what is selected in it stays in the part that shows.
 watch(() => props.lowered, (low) => nextTick(() => {
     if (low) box.value?.scrollIntoView({ block: 'start' })
 
     mark(true)
 }))
-// What was said of the width is about the screen it was said on.
-watch(screen, () => { told.value = '' })
+// What was said of the width is about the screen and the place it was said on.
+watch([screen, stacked], () => { told.value = '' })
 watch(() => [props.selected, props.part], ([id, part]) => {
     told.value = ''
     // Writing ends when something else is picked: another field, or another part of the form.
@@ -1059,6 +1064,7 @@ onBeforeUnmount(() => {
                 <template v-else-if="writing">{{ editing === 'option' ? t('builder.form.writing_choice') : t('builder.form.writing') }}</template>
                 <template v-else-if="told">{{ told }}</template>
                 <template v-else-if="state === 'ready' && screen === 'phone'">{{ t('builder.form.phone_hint') }}</template>
+                <template v-else-if="state === 'ready' && stacked && editable">{{ t('builder.form.narrow_hint') }}</template>
                 <template v-else-if="state === 'ready'">{{ editable ? t('builder.form.pointer') : t('builder.preview.hint') }}</template>
             </p>
         </div>
