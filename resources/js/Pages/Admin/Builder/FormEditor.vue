@@ -379,7 +379,9 @@ function discard() {
 
 /** The form's changes are kept (or the editor says why not), before the editor over a page is put away. */
 async function settle() {
-    await keep()
+    // Until nothing is left: what is changed while a save is on its way is saved too.
+    do await keep()
+    while (dirty.value && unkept.value === null)
 
     return unkept.value === null
 }
