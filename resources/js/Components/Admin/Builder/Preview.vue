@@ -71,7 +71,7 @@ const emit = defineEmits(['select', 'drawn', 'edit', 'add', 'drop', 'move', 'ste
 
 // How much of a section's heading its name takes.
 const HEADING = 40
-const { box, frame, html, state, error, scale, size, schedule, restore } = useFrame({
+const { box, frame, html, state, error, scale, size, wide, schedule, restore } = useFrame({
     url: () => props.url,
     body: () => ({ tree: props.tree ?? null, language: props.language }),
     screen: () => props.screen,
@@ -119,6 +119,27 @@ const opening = computed(() => {
 
     return null
 })
+
+/**
+ * The editor to open, with how wide the page draws what it edits in the selected block, so
+ * that it is drawn as wide there: a page may have the same form at several places.
+ */
+function onPage(target) {
+    const node = target.element && frame.value?.contentDocument?.querySelector(`[data-block-id="${CSS.escape(props.selected)}"] ${target.element}`)
+
+    if (!node) return target
+
+    // A form that opens in a window is not on the page until then: it is measured open, and closed again at once.
+    const closed = node.closest('dialog:not([open])')
+
+    closed?.setAttribute('open', '')
+
+    const width = node.getBoundingClientRect().width
+
+    closed?.removeAttribute('open')
+
+    return width ? { ...target, page: { width, viewport: wide.value } } : target
+}
 
 // Whether the form of that block has changes kept as a draft: what the editor over the page last said, else what the server did.
 const unpublished = computed(() => props.pending[opening.value?.url] ?? opening.value?.pending ?? false)
@@ -660,13 +681,13 @@ onBeforeUnmount(() => {
             </div>
 
             <div v-if="opening" class="flex flex-wrap items-center gap-2" dusk="builder-opens">
-                <button type="button" :class="SMALL_BUTTON" data-control="opens" dusk="block-opens" @click="emit('open', opening)">
+                <button type="button" :class="SMALL_BUTTON" data-control="opens" dusk="block-opens" @click="emit('open', onPage(opening))">
                     <span aria-hidden="true">✎</span> {{ opening.label }}
                 </button>
                 <p v-if="opening.notice" class="text-sm font-medium text-fg" dusk="block-opens-notice">⚠ {{ opening.notice }}</p>
                 <template v-if="unpublished">
                     <p class="text-sm font-medium text-fg" dusk="block-opens-pending">⚠ {{ t('builder.form.pending') }}</p>
-                    <button type="button" :class="SMALL_BUTTON" :disabled="publishing" data-control="opens-publish" dusk="block-opens-publish" @click="emit('publish', opening)">
+                    <button type="button" :class="SMALL_BUTTON" :disabled="publishing" data-control="opens-publish" dusk="block-opens-publish" @click="emit('publish', onPage(opening))">
                         <span aria-hidden="true">{{ publishing ? '⟳' : '✓' }}</span> {{ t('builder.form.publish_pending') }}
                     </button>
                 </template>

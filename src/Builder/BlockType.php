@@ -150,12 +150,13 @@ abstract class BlockType
     /**
      * Where a setting of the block takes the editor to the record it names:
      * the form of a form block opens in the form editor. Per setting, per
-     * value of it: the address, the words of the link, a notice for what
-     * the page does not show now (null when it shows everything), and whether
+     * value of it: the address, the words of the link, the element of the
+     * block the editor draws (a CSS selector; the editor draws it as wide as
+     * the page does), a notice for what the page does not show now (null when it shows everything), and whether
      * the record has changes kept as a draft, not published. Only what the
      * administrator may open.
      *
-     * @return array<string,array<string,array{url:string,label:string,notice:?string,pending:bool}>>
+     * @return array<string,array<string,array{url:string,element?:string,label:string,notice:?string,pending:bool}>>
      */
     public function opens(): array
     {

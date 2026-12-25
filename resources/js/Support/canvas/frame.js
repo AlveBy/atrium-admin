@@ -21,6 +21,12 @@ import { t } from '../i18n'
  */
 export const PAGES = { desktop: 1100, tablet: 768, phone: 375 }
 const PAUSE = 400
+// The width under which the styles of a form and of the blocks give every part a row of its own (40rem).
+const STACKED = 640
+// Room beside a form for the margins of its page.
+const MARGINS = 64
+// A frame scaled down further than this is not to be read or written in.
+const READABLE = 0.75
 export const NODES = '[data-block-id], [data-column-id], [data-section-id]'
 // What the pointer is over, what is selected and the section around it: a
 // dashed, a solid and a dotted frame, each with its name in words, so that no
@@ -135,7 +141,10 @@ export function placeName(node) {
  * The frame's state: `url` takes the draft to be drawn as `body()` says,
  * `screen()` is the screen shown. With `fit` ({ min, max }) the page is as
  * wide as the room there is, within those widths, and is not scaled down: a
- * form is read at its own size, and on the phone screen at a phone's width. Draws once mounted; `schedule()` draws
+ * form is read at its own size, and on the phone screen at a phone's width. `fit.page()` may
+ * give how wide another page draws the form, `{ width, viewport }`: the frame is then wide
+ * enough, or narrow enough, for the form to wrap as it does there, and `paged` tells that
+ * width; it stays null where the frame would be too small to read. Draws once mounted; `schedule()` draws
  * again a moment after the last change, keeping the frame's scroll.
  */
 export function useFrame({ url, body, screen, fit = null }) {
@@ -146,7 +155,19 @@ export function useFrame({ url, body, screen, fit = null }) {
     const error = ref('')
     const width = ref(PAGES.desktop)
 
+    const paged = computed(() => {
+        const page = fit?.page?.()
+
+        if (!page || screen?.() === 'phone') return null
+
+        // A visitor's screen past the stacked width stays past it, however little room there is here.
+        const across = page.viewport > STACKED ? Math.max(STACKED + 1, Math.min(fit.max, width.value), Math.ceil(page.width) + MARGINS) : page.viewport
+
+        return width.value / across >= READABLE ? { frame: across, width: page.width } : null
+    })
     const wide = computed(() => {
+        if (paged.value) return paged.value.frame
+
         if (fit) {
             const room = Math.min(fit.max, Math.max(fit.min, width.value))
 
@@ -251,5 +272,5 @@ export function useFrame({ url, body, screen, fit = null }) {
         observer?.disconnect()
     })
 
-    return { box, frame, html, state, error, scale, size, wide, draw, schedule, restore }
+    return { box, frame, html, state, error, scale, size, wide, paged, draw, schedule, restore }
 }

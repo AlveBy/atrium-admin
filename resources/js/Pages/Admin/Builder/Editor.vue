@@ -268,6 +268,7 @@ const banner = 'mb-3 rounded-md border px-4 py-2 text-sm font-medium'
     <FormLayer
         v-if="layer"
         :url="layer.url"
+        :page="layer.page"
         @close="closeLayer"
         @published="stage?.redraw()"
         @pending="pending = { ...pending, [layer.url]: $event }"

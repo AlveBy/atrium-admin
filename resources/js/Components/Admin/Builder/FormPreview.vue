@@ -13,7 +13,8 @@ import { t } from '@atrium/Support/i18n'
  * The form as visitors see it: the server draws it with the theme of the site
  * from the form being edited, and a frame shows the result, without the
  * header and the footer of the site, as wide as the form is on the site (a
- * phone's width on a phone) and not scaled. A field, the button or the message
+ * phone's width on a phone) and not scaled. Over a page, the form is as wide
+ * as that page draws it (`page`), and wraps as the visitor of the page sees it. A field, the button or the message
  * after sending is picked with a click (its name shows inside its frame), and
  * the words of the form are written where they stand: the label, the hint, the
  * choices of radio buttons, the text of the button and the message. What is
@@ -48,6 +49,8 @@ const props = defineProps({
     columns: { type: Number, default: 12 },
     // The screen the form is shown on: the room there is (desktop), or a phone's width.
     device: { type: String, default: 'desktop' },
+    // How wide the page the editor was opened from draws the form, `{ width, viewport }`, or null.
+    page: { type: Object, default: null },
     // A sheet of the phone's bar covers the lower half of the screen: the form is kept above it.
     lowered: { type: Boolean, default: false },
 })
@@ -117,10 +120,10 @@ form.atrium-form button[data-builder-handle] { max-width: calc(100% - 52px); pad
 `
 
 // The form is read at its own size: as wide as the room allows, from a phone's width to the form's own on the site.
-const { box, frame, html, state, error, scale, size, wide, schedule, restore } = useFrame({
+const { box, frame, html, state, error, scale, size, wide, paged, schedule, restore } = useFrame({
     url: () => props.url,
     body: () => ({ tree: props.tree ?? null, language: props.language }),
-    fit: { min: 320, max: 720 },
+    fit: { min: 320, max: 720, page: () => props.page },
     screen: () => props.device,
 })
 const screen = computed(() => (wide.value < 600 ? 'phone' : 'desktop'))
@@ -438,6 +441,19 @@ function write() {
     return Boolean(field) && begin(field.querySelector('[data-edit="label"]'))
 }
 
+/** Over a page the form is as wide as the page draws it; else as wide as its own styles make it. */
+function fitForm() {
+    const form = frame.value?.contentDocument?.querySelector('form.atrium-form')
+
+    if (!form) return
+
+    const width = paged.value ? `${paged.value.width}px` : ''
+
+    form.style.boxSizing = width && 'border-box'
+    form.style.width = width
+    form.style.maxWidth = width
+}
+
 /** Where the "+" of a place is, in the editor's own pixels; the frame is scrolled to show it. */
 function anchor(at) {
     const spot = frame.value?.contentDocument?.querySelector(`[data-builder-plus][data-at="${at}"]`)
@@ -580,6 +596,7 @@ function loaded() {
     // Keys pressed in the page stay in its document: the editor is told of them.
     page.addEventListener('keydown', (event) => emit('key', event))
 
+    fitForm()
     restore()
     mark(false)
     decorate()
@@ -594,6 +611,10 @@ watch(() => [JSON.stringify(props.tree ?? null), props.language], () => {
     schedule()
 })
 watch(() => [props.inserting, screen.value], decorate)
+watch(() => paged.value?.width, () => {
+    fitForm()
+    mark(false)
+})
 // The form is kept in sight above a sheet, and what is selected in it stays in the part that shows.
 watch(() => props.lowered, (low) => nextTick(() => {
     if (low) box.value?.scrollIntoView({ block: 'start' })

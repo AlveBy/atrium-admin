@@ -56,6 +56,8 @@ const props = defineProps({
     urls: { type: Object, required: true },
     // Opened over the page editor, in FormLayer.
     layer: { type: Boolean, default: false },
+    // Over a page, how wide that page draws the form, `{ width, viewport }`.
+    page: { type: Object, default: null },
 })
 
 // 'close': Esc, over a page; 'reload': the form is asked for again; 'published': the form went to the site; 'pending': whether it has changes not published.
@@ -519,6 +521,7 @@ const input = 'mt-1 w-full rounded-md border border-field bg-surface px-3 py-2 f
                 :inserting="inserting"
                 :columns="field.columns"
                 :device="device"
+                :page="page"
                 :lowered="lowered"
                 @select="selected = $event"
                 @part="pickPart"

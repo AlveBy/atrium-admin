@@ -22,6 +22,8 @@ import { t } from '../../../Support/i18n'
 const props = defineProps({
     // Where the form editor is, as its own screen has it.
     url: { type: String, required: true },
+    // How wide the page draws the form of the block that was opened, `{ width, viewport }`.
+    page: { type: Object, default: null },
 })
 
 const emit = defineEmits(['close', 'published', 'pending'])
@@ -35,7 +37,7 @@ const opened = ref(null)
 // A form asked for again after another person's change.
 const attempt = ref(0)
 let closing = false
-let page = null
+let under = null
 const version = usePage().version
 
 async function load() {
@@ -80,16 +82,16 @@ function trap(event) {
 }
 
 onMounted(() => {
-    page = document.getElementById('app')
+    under = document.getElementById('app')
 
-    if (page) page.inert = true
+    if (under) under.inert = true
 
     nextTick(() => closer.value?.focus())
     load()
 })
 
 onBeforeUnmount(() => {
-    if (page) page.inert = false
+    if (under) under.inert = false
 })
 </script>
 
@@ -130,6 +132,7 @@ onBeforeUnmount(() => {
                     ref="editor"
                     v-bind="opened"
                     layer
+                    :page="page"
                     @close="close"
                     @reload="load"
                     @published="emit('published')"
