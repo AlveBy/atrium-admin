@@ -101,7 +101,7 @@ provide('aiModule', props.routeName?.replace(/^admin\./, '') || null)
 // both: a second call would replace the first.
 let changedOnly = onlyChanged(allFields(), initialData)
 form.transform((data) => {
-    const sent = Object.fromEntries(Object.entries(data).filter(([name]) => !props.builders[name]))
+    const sent = Object.fromEntries(Object.entries(data).filter(([name]) => !Object.hasOwn(props.builders, name)))
 
     return changedOnly ? changedOnly(sent) : sent
 })

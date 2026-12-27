@@ -47,7 +47,7 @@ const multilingual = computed(() => languages.value.length > 1)
 
 // Where the page editor of each layout field of the record is.
 const builders = inject('builders', ref({}))
-const editor = computed(() => builders.value?.[props.name] ?? null)
+const editor = computed(() => (Object.hasOwn(builders.value, props.name) ? builders.value[props.name] : null))
 
 const sections = computed(() => sectionsOf(props.modelValue))
 const blocks = computed(() => sections.value.flatMap(columnsOf).flatMap(blocksOf).length)

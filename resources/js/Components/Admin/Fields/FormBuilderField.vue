@@ -52,7 +52,7 @@ const emit = defineEmits(['update:modelValue', 'select'])
 
 // Where the form editor of each form field of the record is.
 const editors = inject('editors', ref({}))
-const editor = computed(() => editors.value?.[props.name] ?? null)
+const editor = computed(() => (Object.hasOwn(editors.value, props.name) ? editors.value[props.name] : null))
 
 const page = usePage()
 const languages = computed(() => page.props.contentLocales || [])

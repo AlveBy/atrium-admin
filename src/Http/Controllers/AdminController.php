@@ -1362,13 +1362,14 @@ abstract class AdminController extends Controller
             'actionUrls' => $this->actionUrls([$item]),
             'historyUrl' => HistoryController::urlFor($this->model::getAdminRouteName(), $id),
             // The page editor of each layout field, for those who may change the record.
-            'builders' => $this->abilities()[Permissions::UPDATE]
+            // An object, empty too: the form looks fields up in it by name.
+            'builders' => (object) ($this->abilities()[Permissions::UPDATE]
                 ? BuilderController::urlsFor($this->model::getAdminRouteName(), $id, $this->contextFields('edit'))
-                : [],
+                : []),
             // The form editor of each form field, for those who may change the record.
-            'editors' => $this->abilities()[Permissions::UPDATE]
+            'editors' => (object) ($this->abilities()[Permissions::UPDATE]
                 ? BuilderController::editorsFor($this->model::getAdminRouteName(), $id, $this->contextFields('edit'))
-                : [],
+                : []),
             // Blocks other modules draw on the record (atrium.ui.panels).
             'panels' => app(Panels::class)->for($item, $admin instanceof AdminUser ? $admin : null),
             ...$this->resourceProps(),
